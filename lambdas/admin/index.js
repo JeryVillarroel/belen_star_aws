@@ -1,0 +1,301 @@
+'use strict';
+// admin Lambda. Routes: GET /admin/users (task 15.1).
+// PUT /admin/users/{userSub}/status and the statistics routes are added by tasks 15.2 and 15.3.
+const crypto = require('node:crypto');
+const { QueryCommand, ScanCommand, GetCommand, PutCommand, UpdateCommand } = require('@aws-sdk/lib-dynamodb');
+const { wrap, res, parseBody, HttpError } = require('../shared/http');
+const { safeLog } = require('../shared/log');
+const { buildEvent, recordActivity } = require('../shared/activity');
+const { needGroup } = require('../shared/auth');
+const { routeKeyOf } = require('../shared/guard');
+const { doc } = require('../shared/db');
+const { resolveRange, eventKeyBounds, emptyStats, aggregate, mergeStats } = require('../shared/stats');
+const { publicProfile, buildProfile, profileFromGroups } = require('../shared/userProfile');
+
+const table = (n) => process.env[n];
+const STATUSES = ['ENABLED', 'DISABLED'];
+const INDEX = 'status-createdAt-index';
+const INDEX_KEYS = ['createdAt', 'status', 'userSub'];
+const TABLE_KEYS = ['userSub'];
+
+function parseLimit(raw) {
+  if (raw === undefined || raw === null || raw === '') return 50;
+  if (!/^\d+$/.test(String(raw))) throw new HttpError(400, 'Datos inválidos', ['limit']);
+  const n = Number(raw);
+  if (n < 1 || n > 100) throw new HttpError(400, 'Datos inválidos', ['limit']);
+  return n;
+}
+
+function encodeToken(key) {
+  return Buffer.from(JSON.stringify(key), 'utf8').toString('base64url');
+}
+
+// Decodes a nextToken and checks it has exactly the key attributes of what is being read.
+function decodeToken(raw, keys, status) {
+  const bad = () => new HttpError(400, 'Datos inválidos', ['nextToken']);
+  if (typeof raw !== 'string' || !/^[A-Za-z0-9_-]+$/.test(raw)) throw bad();
+  let key;
+  try {
+    key = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8'));
+  } catch {
+    throw bad();
+  }
+  if (!key || typeof key !== 'object' || Array.isArray(key)) throw bad();
+  const names = Object.keys(key).sort();
+  if (names.length !== keys.length || names.some((k, i) => k !== keys[i])) throw bad();
+  if (names.some((k) => typeof key[k] !== 'string' || key[k] === '')) throw bad();
+  if (status && key.status !== status) throw bad();
+  return key;
+}
+
+async function listUsers(event) {
+  needGroup(event, 'Administrador');
+  const qs = event.queryStringParameters || {};
+  const limit = parseLimit(qs.limit);
+  const status = qs.status;
+  if (status !== undefined && !STATUSES.includes(status)) throw new HttpError(400, 'Datos inválidos', ['status']);
+  const keys = status ? INDEX_KEYS : TABLE_KEYS;
+  let start;
+  if (qs.nextToken !== undefined) start = decodeToken(qs.nextToken, keys, status);
+
+  // Read limit + 1 items so nextToken is returned exactly when more items exist.
+  const items = [];
+  let lek = start;
+  do {
+    const params = { TableName: table('TABLE_USERS'), Limit: limit + 1 - items.length };
+    if (lek) params.ExclusiveStartKey = lek;
+    let out;
+    if (status) {
+      out = await doc.send(new QueryCommand({
+        ...params,
+        IndexName: INDEX,
+        KeyConditionExpression: '#s = :s',
+        ExpressionAttributeNames: { '#s': 'status' },
+        ExpressionAttributeValues: { ':s': status },
+        ScanIndexForward: false,
+      }));
+    } else {
+      out = await doc.send(new ScanCommand(params));
+    }
+    items.push(...(out.Items || []));
+    lek = out.LastEvaluatedKey;
+  } while (items.length < limit + 1 && lek);
+
+  const page = items.slice(0, limit);
+  const body = { items: page.map((p) => publicProfile(p, { includeDocument: false })) };
+  if (items.length > limit) {
+    const last = page[page.length - 1];
+    const key = {};
+    for (const k of keys) key[k] = last[k];
+    body.nextToken = encodeToken(key);
+  }
+  return res(200, body);
+}
+
+// ---- PUT /admin/users/{userSub}/status (task 15.2) ----
+const cognito = { client: null };
+function cognitoSend(Cmd, input) {
+  const sdk = require('@aws-sdk/client-cognito-identity-provider');
+  if (!cognito.client) cognito.client = new sdk.CognitoIdentityProviderClient({});
+  return cognito.client.send(new sdk[Cmd]({ UserPoolId: process.env.USER_POOL_ID, ...input }));
+}
+const isNotFound = (e) => e && (e.name === 'UserNotFoundException' || e.name === 'InvalidParameterException');
+const bad = (fields) => new HttpError(400, 'Datos inválidos', fields);
+
+function fail502(step, err) {
+  safeLog('admin_status_step_failed', { step, name: err && err.name });
+  return new HttpError(502, 'Falló un paso del cambio de estado', [], { code: 'STEP_FAILED', extra: { step } });
+}
+
+async function listGroupMembers(group) {
+  const users = [];
+  let token;
+  do {
+    const out = await cognitoSend('ListUsersInGroupCommand', { GroupName: group, NextToken: token });
+    users.push(...(out.Users || []));
+    token = out.NextToken;
+  } while (token);
+  return users;
+}
+
+async function putStatus(event, auth) {
+  const caller = needGroup(event, 'Administrador');
+  const userSub = event.pathParameters && event.pathParameters.userSub;
+  if (typeof userSub !== 'string' || userSub === '' || userSub.length > 128) throw bad(['userSub']);
+  const body = parseBody(event);
+  const fields = [];
+  if (!STATUSES.includes(body.status)) fields.push('status');
+  if (body.reason !== undefined && (typeof body.reason !== 'string' || body.reason.length > 500)) fields.push('reason');
+  if (fields.length) throw bad(fields);
+  const target = body.status;
+
+  // 404: the user must exist in the User_Pool.
+  let cu;
+  try {
+    cu = await cognitoSend('AdminGetUserCommand', { Username: userSub });
+  } catch (err) {
+    if (isNotFound(err)) throw new HttpError(404, 'Usuario no encontrado');
+    throw fail502('AdminGetUser', err);
+  }
+  const attrs = { userSub };
+  for (const a of cu.UserAttributes || []) attrs[a.Name] = a.Value;
+  const sub = attrs.sub || userSub;
+
+  const read = () => doc.send(new GetCommand({ TableName: table('TABLE_USERS'), Key: { userSub } }));
+  let profile = (await read()).Item;
+  if (!profile) {
+    let groups;
+    try {
+      const g = await cognitoSend('AdminListGroupsForUserCommand', { Username: userSub });
+      groups = (g.Groups || []).map((x) => x.GroupName);
+    } catch (err) {
+      throw fail502('AdminListGroupsForUser', err);
+    }
+    profile = buildProfile({ ...attrs, userSub: sub }, profileFromGroups(groups) || 'Denunciante', Date.now());
+    if (!profile) throw fail502('profile_create', new Error('invalid attributes'));
+    if (cu.Enabled === false) profile.status = 'DISABLED';
+    try {
+      await doc.send(new PutCommand({
+        TableName: table('TABLE_USERS'), Item: profile, ConditionExpression: 'attribute_not_exists(userSub)',
+      }));
+    } catch (err) {
+      if (!err || err.name !== 'ConditionalCheckFailedException') throw fail502('profile_create', err);
+      profile = (await read()).Item || profile;
+    }
+  }
+
+  const previous = profile.status === 'DISABLED' ? 'DISABLED' : 'ENABLED';
+  if (previous === target) return res(200, publicProfile(profile, { includeDocument: false }));
+
+  if (target === 'DISABLED') {
+    if (userSub === caller.sub) throw new HttpError(409, 'No puede deshabilitarse a sí mismo', [], { code: 'CANNOT_DISABLE_SELF' });
+    let members;
+    try {
+      members = await listGroupMembers('Administrador');
+    } catch (err) {
+      throw fail502('ListUsersInGroup', err);
+    }
+    const enabled = members.filter((m) => m.Enabled !== false);
+    if (enabled.some((m) => m.Username === userSub || m.Username === sub) && enabled.length === 1) {
+      throw new HttpError(409, 'Es el único administrador habilitado', [], { code: 'LAST_ADMIN' });
+    }
+  }
+
+  const disabling = target === 'DISABLED';
+  const undo = []; // reverts of completed steps, applied in reverse order
+  const revert = async () => {
+    for (const fn of undo.reverse()) {
+      try { await fn(); } catch (e) { safeLog('admin_status_revert_failed', { name: e && e.name }); }
+    }
+  };
+  const step = async (name, fn, revertFn) => {
+    try {
+      await fn();
+    } catch (err) {
+      await revert();
+      throw fail502(name, err);
+    }
+    if (revertFn) undo.push(revertFn);
+  };
+
+  const now = new Date().toISOString();
+  const updated = { ...profile, status: target, updatedAt: now };
+  if (disabling) {
+    await step('AdminDisableUser', () => cognitoSend('AdminDisableUserCommand', { Username: userSub }),
+      () => cognitoSend('AdminEnableUserCommand', { Username: userSub }));
+    await step('AdminUserGlobalSignOut', () => cognitoSend('AdminUserGlobalSignOutCommand', { Username: userSub }));
+  } else {
+    await step('AdminEnableUser', () => cognitoSend('AdminEnableUserCommand', { Username: userSub }),
+      () => cognitoSend('AdminDisableUserCommand', { Username: userSub }));
+  }
+  await step('UsersTableUpdate', () => doc.send(new UpdateCommand({
+    TableName: table('TABLE_USERS'),
+    Key: { userSub },
+    UpdateExpression: 'SET #s = :s, updatedAt = :u',
+    ExpressionAttributeNames: { '#s': 'status' },
+    ExpressionAttributeValues: { ':s': target, ':u': now },
+  })));
+
+  const attr = { actorSub: caller.sub, targetSub: userSub, previousStatus: previous, newStatus: target };
+  if (body.reason !== undefined && body.reason !== '') attr.reason = body.reason;
+  await recordActivity(
+    buildEvent('ADMIN_USER_STATUS_CHANGED', caller.sub, attr, now, crypto.randomUUID()),
+  );
+  return res(200, publicProfile(updated, { includeDocument: false }));
+}
+
+// ---- GET /admin/stats and GET /admin/users/{userSub}/stats (task 15.3) ----
+function rangeFrom(event) {
+  const qs = event.queryStringParameters || {};
+  const r = resolveRange(qs.from, qs.to, Date.now());
+  if (!r.ok) throw new HttpError(400, r.message, [r.parameter]);
+  return r;
+}
+
+async function queryAll(params) {
+  const items = [];
+  let lek;
+  do {
+    const out = await doc.send(new QueryCommand(lek ? { ...params, ExclusiveStartKey: lek } : params));
+    items.push(...(out.Items || []));
+    lek = out.LastEvaluatedKey;
+  } while (lek);
+  return items;
+}
+
+function daysOf(from, to) {
+  const days = [];
+  for (let t = Date.parse(`${from}T00:00:00.000Z`); t <= Date.parse(`${to}T00:00:00.000Z`); t += 86400000) {
+    days.push(new Date(t).toISOString().slice(0, 10));
+  }
+  return days;
+}
+
+async function globalStats(event) {
+  needGroup(event, 'Administrador');
+  const { from, to } = rangeFrom(event);
+  const parts = [];
+  for (const day of daysOf(from, to)) {
+    const items = await queryAll({
+      TableName: table('TABLE_ACTIVITY'),
+      IndexName: 'day-eventKey-index',
+      KeyConditionExpression: '#d = :d',
+      ExpressionAttributeNames: { '#d': 'day' },
+      ExpressionAttributeValues: { ':d': day },
+    });
+    parts.push(aggregate(items, day, day));
+  }
+  const merged = mergeStats([emptyStats(from, to), ...parts]);
+  return res(200, { ...merged, from, to });
+}
+
+async function userStats(event) {
+  needGroup(event, 'Administrador');
+  const userSub = event.pathParameters && event.pathParameters.userSub;
+  if (typeof userSub !== 'string' || userSub === '' || userSub.length > 128) throw bad(['userSub']);
+  const { from, to } = rangeFrom(event);
+  const u = await doc.send(new GetCommand({ TableName: table('TABLE_USERS'), Key: { userSub } }));
+  if (!u.Item) throw new HttpError(404, 'Usuario no encontrado');
+  const b = eventKeyBounds(from, to);
+  const items = await queryAll({
+    TableName: table('TABLE_ACTIVITY'),
+    KeyConditionExpression: 'userSub = :u AND eventKey BETWEEN :a AND :b',
+    ExpressionAttributeValues: { ':u': userSub, ':a': b.start, ':b': b.end },
+  });
+  return res(200, aggregate(items, from, to));
+}
+
+const ROUTES = {
+  'GET /admin/users': listUsers,
+  'PUT /admin/users/{userSub}/status': putStatus,
+  'GET /admin/stats': globalStats,
+  'GET /admin/users/{userSub}/stats': userStats,
+};
+
+const handler = wrap(async (event, context, auth) => {
+  const fn = ROUTES[routeKeyOf(event)];
+  if (!fn) throw new HttpError(404, 'Ruta no encontrada');
+  return fn(event, auth);
+});
+
+module.exports = { handler, listUsers, putStatus, globalStats, userStats, cognito };

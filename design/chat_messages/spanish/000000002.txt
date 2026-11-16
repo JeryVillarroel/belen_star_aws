@@ -1,0 +1,1 @@
+Ejecuta la tarea 1.2 'Crear el ayudante de registro de mensajes de chat y los registros' de la especificacion missing-persons-serverless-platform.

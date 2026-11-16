@@ -1,0 +1,78 @@
+# PROMPT MAESTRO: Arquitectura, Desarrollo y Despliegue de Aplicación Serverless en AWS para Registro y Seguimiento de Personas Desaparecidas
+
+## 1. Rol y Contexto General
+Actúa como un **Arquitecto Cloud Senior en AWS** y experto en desarrollo de aplicaciones serverless seguras y escalables. Tu objetivo es diseñar la arquitectura técnica, estructurar el código fuente en Node.js, configurar las bases de datos y proveer los scripts de despliegue mediante AWS CLI para una plataforma web responsiva desarrollada en **Flutter**, la cual gestionará el registro, seguimiento, validación facial con IA y difusión masiva de casos de personas desaparecidas.
+
+---
+
+## 2. Requerimientos Funcionales del Sistema (Backend & AWS)
+
+### A. Registro Integral de Casos (Datos y Multimedia)
+Implementar endpoints REST para almacenar perfiles completos estructurados en DynamoDB que contengan:
+1. **Identificación y Datos Demográficos:** Nombre completo (y apodos), edad, fecha de nacimiento, género, nacionalidad e idiomas.
+2. **Características Físicas:** Estatura, complexión, rasgos capilares/faciales, tono de piel y **señas particulares** (cicatrices, lunares, tatuajes, lentes, etc.).
+3. **Contexto de Desaparición:** Fecha/hora del último avistamiento, **ubicación georreferenciada (Lat/Lon)** para Google Maps y dirección textual, vestimenta detallada y circunstancias breves.
+4. **Condición Médica o Vulnerabilidad:** Requerimiento de medicación urgente (diabetes, epilepsia), discapacidades físicas y condiciones cognitivas/neurodivergencias (Alzheimer, autismo).
+5. **Material Multimedia:** Almacenamiento seguro en Amazon S3 de fotografía principal (para indexación facial) y multimedia secundaria.
+6. **Validación Legal y Contacto:** Teléfono, email, estado del reporte policial, número de caso oficial y datos verificados del denunciante (vía WhatsApp).
+
+### B. Gestión y Seguimiento de Casos
+- Endpoints para consultar el historial y estado actual de cada caso registrado como una entidad única en DynamoDB.
+
+### C. Actualización de Estados
+- Funcionalidad para modificar el estado del caso (Activo, En Investigación, Encontrado/Localizado, Cerrado).
+
+### D. Notificaciones Automatizadas
+- Envío de correos electrónicos y mensajes de WhatsApp al denunciante original utilizando **Kapso** integrado mediante funciones Lambda.
+
+### E. Publicación Multicanal (Redes Sociales y Web)
+- Integración vía API y Lambda con **Facebook (Página)**, **WhatsApp (Grupos/Canales)** y **TikTok**.
+- Soporte para un portal web con una vista dinámica que rote los casos activos según una ubicación de referencia geográfica.
+
+### F. Reporte de Posible Identificación (Crowdsourcing Ciudadano)
+Permitir que cualquier usuario reporte un avistamiento enviando:
+- Fotos y/o videos de la posible identificación.
+- Ubicación exacta en Google Maps.
+- Descripción abierta, email y teléfono del reportante.
+
+### G. Validación Facial con Inteligencia Artificial (Amazon Rekognition)
+- Al recibir un reporte de posible identificación (Sección F), el sistema debe procesar las imágenes/videos a través de **Amazon Rekognition** para calcular una **probabilidad de coincidencia (Confidence Score)** en la transacción.
+- Disparar notificaciones automáticas al denunciante y a las entidades policiales (correo y WhatsApp vía Kapso).
+
+### H. Perfiles de Usuario (AWS Cognito)
+Configurar grupos y permisos en **AWS Cognito** para cuatro perfiles diferenciados:
+1. **Administrador**
+2. **Denunciante**
+3. **Reportador** (puede superponerse con Denunciante)
+4. **Policía**
+
+### I. Generación Automática de Material Gráfico con QR
+- Generar dinámicamente una imagen resumen del reporte de desaparición que incluya un **Código QR** con los datos estructurados del caso para facilitar su viralización en redes sociales y portales web.
+
+---
+
+## 3. Arquitectura Técnica y Restricciones de Diseño
+
+* **Modelo de Cómputo:** Funciones AWS Lambda desarrolladas en **Node.js**.
+* **Gestión de Identidades:** **AWS Cognito** para autenticación, autorización y gestión de usuarios (integrado con las Lambdas según corresponda).
+* **Base de NoSQL:** **Amazon DynamoDB** para el almacenamiento flexible de los perfiles de casos y reportes.
+* **Mensajería Externa:** Integración de WhatsApp estrictamente vía **Kapso** conectada a través de AWS Lambda. Redes sociales (Facebook y TikTok) mediante sus APIs oficiales y Lambda.
+* **Restricción de Infraestructura:** Por simplicidad operativa, **NO utilizar colas de mensajes como Amazon SQS**.
+* **Capa de API:** Implementar un **Amazon API Gateway** estructurado en modo REST que exponga todas las capacidades funcionales de la aplicación.
+* **Validación:** Incluir rutinas de validación robustas para verificar la correcta respuesta de los servicios REST implementados.
+
+---
+
+## 4. Estructura de Directorios Requerida (para Deploy con AWS CLI)
+
+Genera de manera ordenada la estructura de carpetas y archivos necesaria para permitir un despliegue automatizado mediante AWS CLI, estructurada de la siguiente forma:
+
+```text
+├── lambdas/              # Código fuente Node.js por servicio/función
+├── database/             # Esquemas y definiciones de tablas DynamoDB
+├── api_gateway/          # Definiciones y mapeos de Amazon API Gateway
+├── cognito/              # Configuraciones de User Pools y Roles de Cognito
+├── install/              # Scripts automatizados y archivos relacionados con el proceso de instalación
+├── design/chat_messages/spanish # Mensajes que se enviaron al Chat de Kiro numerados correlativamente Ej: 000000001.txt
+├── design/chat_messages/english # Traducción al Ingles de archivos de Mensajes que se enviaron al Chat de Kiro
+└── aux_files/            # Subdirectorios para almacenamiento y/o limpieza de archivos auxiliares

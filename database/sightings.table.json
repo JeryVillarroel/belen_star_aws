@@ -1,0 +1,22 @@
+{
+  "TableName": "__PREFIX__-sightings",
+  "BillingMode": "PAY_PER_REQUEST",
+  "AttributeDefinitions": [
+    { "AttributeName": "sightingId", "AttributeType": "S" },
+    { "AttributeName": "caseId", "AttributeType": "S" },
+    { "AttributeName": "createdAt", "AttributeType": "S" }
+  ],
+  "KeySchema": [{ "AttributeName": "sightingId", "KeyType": "HASH" }],
+  "GlobalSecondaryIndexes": [
+    {
+      "IndexName": "caseId-createdAt-index",
+      "KeySchema": [
+        { "AttributeName": "caseId", "KeyType": "HASH" },
+        { "AttributeName": "createdAt", "KeyType": "RANGE" }
+      ],
+      "Projection": { "ProjectionType": "ALL" }
+    }
+  ],
+  "SSESpecification": { "Enabled": true },
+  "Tags": [{ "Key": "app", "Value": "__PREFIX__" }]
+}

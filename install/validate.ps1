@@ -1,0 +1,218 @@
+# Valida las respuestas REST del API desplegado.
+# Uso:
+#   .\install\validate.ps1 -OwnerEmail denunciante@x.org -OtherEmail otro@x.org -PoliceEmail policia@x.org `
+#       -AdminEmail admin@x.org -UnverifiedEmail sinverificar@x.org -DisableEmail deshabilitar@x.org -Password 'Clave#12345'
+# Todos los usuarios deben existir y estar confirmados (perfil en la tabla users, creado por el trigger
+# PostConfirmation). Policia y Administrador deben estar en su grupo (cognito\assign-group.ps1).
+# Prepara fixtures con AWS CLI, ejecuta api_gateway\validate-api.js y devuelve su código de salida.
+# Un fixture faltante cuenta como check fallido (el script sale distinto de 0), no se omite.
+param(
+  [Parameter(Mandatory)][string]$OwnerEmail,        # Denunciante verificado (dueño del caso fixture)
+  [Parameter(Mandatory)][string]$Password,
+  [string]$OtherEmail,                              # otro Denunciante verificado
+  [string]$PoliceEmail,
+  [string]$AdminEmail,                              # el Administrador que ejecuta el validador; nunca se deshabilita
+  [string]$UnverifiedEmail,                         # usuario con whatsappVerified = false
+  [string]$DisableEmail                             # usuario que se deshabilita y se rehabilita al terminar
+)
+$ErrorActionPreference = 'Stop'
+$Utf8 = New-Object Text.UTF8Encoding($false)
+$Root = Split-Path $PSScriptRoot -Parent
+
+if (-not (Test-Path "$PSScriptRoot\config.ps1")) { Write-Host 'ERROR: falta install\config.ps1' -ForegroundColor Red; exit 1 }
+if (-not (Test-Path "$PSScriptRoot\.outputs.json")) { Write-Host 'ERROR: falta install\.outputs.json (ejecute deploy.ps1)' -ForegroundColor Red; exit 1 }
+. "$PSScriptRoot\config.ps1"
+$o = Get-Content "$PSScriptRoot\.outputs.json" -Raw | ConvertFrom-Json
+$Region = $o.region
+if ($Profile) { $env:AWS_PROFILE = $Profile }
+$env:AWS_DEFAULT_REGION = $Region
+$Tmp = Join-Path ([IO.Path]::GetTempPath()) "validate-$([guid]::NewGuid().ToString('N'))"
+New-Item -ItemType Directory -Force $Tmp | Out-Null
+
+$FixtureFailures = New-Object Collections.Generic.List[string]
+function FixtureFail($msg) { $script:FixtureFailures.Add($msg); Write-Host "  FALLA fixture: $msg" -ForegroundColor Red }
+
+# AWS CLI: devuelve la salida o $null si falla (con el error en $script:LastAwsError).
+function AwsCli {
+  $ErrorActionPreference = 'Continue'
+  $out = & aws @args 2>&1
+  if ($LASTEXITCODE -ne 0) { $script:LastAwsError = (($out | Out-String).Trim()); return $null }
+  $text = (($out | Where-Object { $_ -isnot [Management.Automation.ErrorRecord] }) | Out-String).Trim()
+  if ($text) { $text } else { ' ' }
+}
+
+$TUsers = "$($o.prefix)-users"; $TCases = "$($o.prefix)-cases"; $TVer = "$($o.prefix)-verifications"
+
+function Get-IdToken($email) {
+  $r = AwsCli cognito-idp initiate-auth --client-id $o.appClientId --auth-flow USER_PASSWORD_AUTH `
+    --auth-parameters "USERNAME=$email,PASSWORD=$Password" --query 'AuthenticationResult.IdToken' --output text
+  if (-not $r) { return $null }
+  $r.Trim()
+}
+
+# Valor de PowerShell a JSON de DynamoDB.
+function ConvertTo-Ddb($v) {
+  if ($null -eq $v) { return @{ NULL = $true } }
+  if ($v -is [bool]) { return @{ BOOL = $v } }
+  if ($v -is [int] -or $v -is [long] -or $v -is [double]) { return @{ N = [string]$v } }
+  if ($v -is [string]) { return @{ S = $v } }
+  if ($v -is [System.Collections.IDictionary]) {
+    $m = @{}; foreach ($k in $v.Keys) { $m[$k] = ConvertTo-Ddb $v[$k] }; return @{ M = $m }
+  }
+  if ($v -is [System.Collections.IEnumerable]) { return @{ L = @($v | ForEach-Object { ConvertTo-Ddb $_ }) } }
+  return @{ S = [string]$v }
+}
+function WriteJsonFile($name, $obj) {
+  $p = Join-Path $Tmp $name
+  [IO.File]::WriteAllText($p, ($obj | ConvertTo-Json -Depth 30 -Compress), $Utf8)
+  "file://$($p -replace '\\', '/')"
+}
+
+# Lee el perfil del usuario en la tabla users; $null (y fixture fallido) si no existe.
+function Get-Profile($label, $email) {
+  if (-not $email) { return $null }
+  $sub = AwsCli cognito-idp admin-get-user --user-pool-id $o.userPoolId --username $email --query "UserAttributes[?Name=='sub'].Value | [0]" --output text
+  if (-not $sub -or $sub.Trim() -eq 'None') { FixtureFail "$label ($email): usuario inexistente en Cognito"; return $null }
+  $sub = $sub.Trim()
+  $item = AwsCli dynamodb get-item --table-name $TUsers --key (WriteJsonFile "key-$label.json" @{ userSub = @{ S = $sub } }) --output json
+  if (-not $item) { FixtureFail "$label ($email): no se pudo leer la tabla users: $script:LastAwsError"; return $null }
+  $j = $item | ConvertFrom-Json
+  if (-not $j.Item) { FixtureFail "$label ($email): sin perfil en la tabla users"; return $null }
+  [pscustomobject]@{ Sub = $sub; Phone = $j.Item.phone.S; Email = $email; Status = $j.Item.status.S }
+}
+
+function Set-UserFlags($label, $p, [string]$verified, [string]$status, [string]$phone) {
+  # verified: 'true' | 'false' | ''; status: 'ENABLED' | 'DISABLED' | ''; phone: nuevo teléfono o ''
+  $sets = @(); $names = @{}; $vals = @{}
+  if ($verified) { $sets += '#w = :w'; $names['#w'] = 'whatsappVerified'; $vals[':w'] = @{ BOOL = ($verified -eq 'true') } }
+  if ($status) { $sets += '#s = :s'; $names['#s'] = 'status'; $vals[':s'] = @{ S = $status } }
+  if ($phone) { $sets += '#p = :p'; $names['#p'] = 'phone'; $vals[':p'] = @{ S = $phone } }
+  $expr = 'SET ' + ($sets -join ', ')
+  if ($verified -eq 'true') { $expr += ', whatsappVerifiedAt = :t'; $vals[':t'] = @{ S = (Get-Date).ToUniversalTime().ToString('o') } }
+  $r = AwsCli dynamodb update-item --table-name $TUsers --key (WriteJsonFile "k-$label.json" @{ userSub = @{ S = $p.Sub } }) `
+    --update-expression $expr --expression-attribute-names (WriteJsonFile "n-$label.json" $names) `
+    --expression-attribute-values (WriteJsonFile "v-$label.json" $vals) `
+    --condition-expression 'attribute_exists(userSub)'
+  if (-not $r) { FixtureFail "${label}: no se pudo actualizar el perfil: $script:LastAwsError"; return $false }
+  $true
+}
+
+function Get-CodeHash($purpose, $sub, $phone, $code) {
+  $h = New-Object Security.Cryptography.HMACSHA256 (, $Utf8.GetBytes($VerificationHmacSecret))
+  try { -join ($h.ComputeHash($Utf8.GetBytes("${purpose}:${sub}:${phone}:${code}")) | ForEach-Object { $_.ToString('x2') }) } finally { $h.Dispose() }
+}
+
+# Registro de verificación con hash conocido. lastSentAt antiguo para no activar RESEND_TOO_SOON.
+function Put-VerificationRecord($label, $p, $purpose, $code) {
+  $now = [DateTimeOffset]::UtcNow
+  $item = @{
+    userSub = $p.Sub; purpose = $purpose; codeHash = (Get-CodeHash $purpose $p.Sub $p.Phone $code); phone = $p.Phone
+    expiresAt = $now.AddMinutes(10).ToString('o'); attempts = 0; lastSentAt = $now.AddHours(-1).ToString('o')
+    sentLog = @(); ttl = [long]$now.AddHours(24).ToUnixTimeSeconds()
+  }
+  $ddb = @{}; foreach ($k in $item.Keys) { $ddb[$k] = ConvertTo-Ddb $item[$k] }
+  if (-not (AwsCli dynamodb put-item --table-name $TVer --item (WriteJsonFile "ver-$label-$purpose.json" $ddb))) {
+    FixtureFail "${label}: no se pudo escribir el registro $purpose`: $script:LastAwsError"; return $false
+  }
+  $true
+}
+
+$FixtureCaseId = $null
+$DisabledProfile = $null
+$exitCode = 1
+try {
+  Write-Host 'Preparando fixtures...'
+  if (-not $VerificationHmacSecret) { FixtureFail 'VerificationHmacSecret vacío en config.ps1' }
+  if (-not $ValidationWhatsappPhone) { FixtureFail 'ValidationWhatsappPhone vacío en config.ps1' }
+
+  # El usuario a deshabilitar nunca es el administrador del validador ni otro usuario de la corrida.
+  if ($DisableEmail) {
+    foreach ($e in @($AdminEmail, $OwnerEmail, $OtherEmail, $PoliceEmail, $UnverifiedEmail)) {
+      if ($e -and $e.Trim().ToLower() -eq $DisableEmail.Trim().ToLower()) { FixtureFail "DisableEmail ($DisableEmail) coincide con otro usuario del validador"; $DisableEmail = $null; break }
+    }
+  }
+  foreach ($pair in @(@('AdminEmail', $AdminEmail), @('PoliceEmail', $PoliceEmail), @('OtherEmail', $OtherEmail), @('UnverifiedEmail', $UnverifiedEmail), @('DisableEmail', $DisableEmail))) {
+    if (-not $pair[1]) { FixtureFail "falta $($pair[0]): fixture no disponible" }
+  }
+
+  $owner = Get-Profile 'owner' $OwnerEmail
+  $other = Get-Profile 'other' $OtherEmail
+  $police = Get-Profile 'police' $PoliceEmail
+  $admin = Get-Profile 'admin' $AdminEmail
+  $unver = Get-Profile 'unverified' $UnverifiedEmail
+  $dis = Get-Profile 'disable' $DisableEmail
+
+  # Denunciantes y personal verificados
+  foreach ($pair in @(@('owner', $owner), @('other', $other), @('police', $police), @('admin', $admin), @('disable', $dis))) {
+    if ($pair[1]) { [void](Set-UserFlags $pair[0] $pair[1] 'true' 'ENABLED' '') }
+  }
+  # Usuario sin verificar, con el teléfono de pruebas y un código conocido (WHATSAPP_VERIFY)
+  $whatsappCode = '123456'; $caseCode = '654321'
+  if ($unver) {
+    if (Set-UserFlags 'unverified' $unver 'false' 'ENABLED' $ValidationWhatsappPhone) {
+      $unver.Phone = $ValidationWhatsappPhone
+      [void](Put-VerificationRecord 'unverified' $unver 'WHATSAPP_VERIFY' $whatsappCode)
+    }
+  }
+  # Dueño verificado con un código conocido para CASE_CREATION
+  if ($owner) { [void](Put-VerificationRecord 'owner' $owner 'CASE_CREATION' $caseCode) }
+
+  # Caso abierto del dueño con un Publish_Result failed
+  if ($owner) {
+    $FixtureCaseId = [guid]::NewGuid().ToString()
+    $ts = (Get-Date).ToUniversalTime().ToString('o')
+    $case = @{
+      caseId = $FixtureCaseId; status = 'ACTIVO'; ownerSub = $owner.Sub; createdAt = $ts; updatedAt = $ts
+      person = @{ fullName = 'Fixture de Validación'; nicknames = @(); age = 12; gender = 'F'; nationality = 'GT'; languages = @('es') }
+      physical = @{ heightCm = 140; build = 'delgada'; hair = 'castaño'; skinTone = 'trigueña'; distinguishingMarks = @() }
+      disappearance = @{ lastSeenAt = (Get-Date).ToUniversalTime().AddHours(-2).ToString('o'); location = @{ lat = 14.6349; lon = -90.5069; address = 'Fixture' }; clothing = 'Suéter azul'; circumstances = 'Fixture del validador' }
+      medical = @{ needsUrgentMedication = $false; cognitiveConditions = @() }
+      legal = @{ policeReportStatus = 'EN_TRAMITE'; complainantWhatsappVerified = $true }
+      complainant = @{ fullName = 'Fixture'; phone = $owner.Phone; email = $owner.Email }
+      media = @{ mainPhotoKey = $null; secondaryKeys = @() }
+      publishResults = @{ facebook = @{ channel = 'facebook'; status = 'failed'; reason = 'fixture'; step = 'facebook_publish_failed'; message = 'fixture'; attemptedAt = $ts } }
+    }
+    $ddb = @{}; foreach ($k in $case.Keys) { $ddb[$k] = ConvertTo-Ddb $case[$k] }
+    if (-not (AwsCli dynamodb put-item --table-name $TCases --item (WriteJsonFile 'case.json' $ddb) --condition-expression 'attribute_not_exists(caseId)')) {
+      FixtureFail "caso fixture: no se pudo crear: $script:LastAwsError"; $FixtureCaseId = $null
+    } else { Write-Host "  caso fixture: $FixtureCaseId (publishResults.facebook = failed)" }
+  }
+
+  # Tokens (el del usuario a deshabilitar se obtiene antes de deshabilitarlo)
+  $env:API_URL = $o.apiUrl
+  foreach ($t in @(@('TOKEN_OWNER', $OwnerEmail, $owner), @('TOKEN_OTHER', $OtherEmail, $other), @('TOKEN_POLICE', $PoliceEmail, $police),
+      @('TOKEN_ADMIN', $AdminEmail, $admin), @('TOKEN_UNVERIFIED', $UnverifiedEmail, $unver), @('TOKEN_DISABLED', $DisableEmail, $dis))) {
+    if (-not $t[2]) { Remove-Item "Env:\$($t[0])" -ErrorAction SilentlyContinue; continue }
+    $tok = Get-IdToken $t[1]
+    if ($tok) { Set-Item "Env:\$($t[0])" $tok } else { Remove-Item "Env:\$($t[0])" -ErrorAction SilentlyContinue; FixtureFail "$($t[0]): login falló para $($t[1])" }
+  }
+  if ($FixtureCaseId) { $env:CASE_ID = $FixtureCaseId } else { Remove-Item Env:\CASE_ID -ErrorAction SilentlyContinue }
+  Remove-Item Env:\CASE_TOKEN -ErrorAction SilentlyContinue
+  if ($unver) { $env:WHATSAPP_CODE = $whatsappCode } else { Remove-Item Env:\WHATSAPP_CODE -ErrorAction SilentlyContinue }
+  if ($owner) { $env:CASE_VERIFY_CODE = $caseCode } else { Remove-Item Env:\CASE_VERIFY_CODE -ErrorAction SilentlyContinue }
+
+  # Deshabilitar el usuario fixture (la guarda lee la tabla users en cada petición)
+  if ($dis -and $env:TOKEN_DISABLED) {
+    if (Set-UserFlags 'disable' $dis '' 'DISABLED' '') { $DisabledProfile = $dis }
+  }
+
+  if (-not $env:TOKEN_OWNER) { FixtureFail 'TOKEN_OWNER no disponible; validate-api.js no puede ejecutarse'; $apiExit = 2 }
+  else {
+    Write-Host "`nEjecutando validate-api.js..."
+    node "$Root\api_gateway\validate-api.js"
+    $apiExit = $LASTEXITCODE
+  }
+  if ($FixtureFailures.Count -gt 0) {
+    Write-Host "`nFixtures fallidos ($($FixtureFailures.Count)):" -ForegroundColor Red
+    $FixtureFailures | ForEach-Object { Write-Host "  - $_" -ForegroundColor Red }
+  }
+  $exitCode = if ($apiExit -ne 0) { $apiExit } elseif ($FixtureFailures.Count -gt 0) { 1 } else { 0 }
+} finally {
+  # Limpieza: rehabilitar al usuario fixture y borrar el caso fixture
+  if ($DisabledProfile) {
+    if (-not (Set-UserFlags 'reenable' $DisabledProfile '' 'ENABLED' '')) { Write-Host "ADVERTENCIA: rehabilite manualmente a $($DisabledProfile.Email)" -ForegroundColor Yellow }
+  }
+  if ($FixtureCaseId) { [void](AwsCli dynamodb delete-item --table-name $TCases --key (WriteJsonFile 'del.json' @{ caseId = @{ S = $FixtureCaseId } })) }
+  Remove-Item -Recurse -Force $Tmp -ErrorAction SilentlyContinue
+}
+exit $exitCode

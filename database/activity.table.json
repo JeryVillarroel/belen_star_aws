@@ -1,0 +1,25 @@
+{
+  "TableName": "__PREFIX__-activity",
+  "BillingMode": "PAY_PER_REQUEST",
+  "AttributeDefinitions": [
+    { "AttributeName": "userSub", "AttributeType": "S" },
+    { "AttributeName": "eventKey", "AttributeType": "S" },
+    { "AttributeName": "day", "AttributeType": "S" }
+  ],
+  "KeySchema": [
+    { "AttributeName": "userSub", "KeyType": "HASH" },
+    { "AttributeName": "eventKey", "KeyType": "RANGE" }
+  ],
+  "GlobalSecondaryIndexes": [
+    {
+      "IndexName": "day-eventKey-index",
+      "KeySchema": [
+        { "AttributeName": "day", "KeyType": "HASH" },
+        { "AttributeName": "eventKey", "KeyType": "RANGE" }
+      ],
+      "Projection": { "ProjectionType": "ALL" }
+    }
+  ],
+  "SSESpecification": { "Enabled": true },
+  "Tags": [{ "Key": "app", "Value": "__PREFIX__" }]
+}

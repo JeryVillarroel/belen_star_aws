@@ -1,0 +1,26 @@
+PROMPT MAESTRO: Arquitectura, Desarrollo y Despliegue de Aplicación Serverless en AWS para Registro y Seguimiento de Personas Desaparecidas
+
+Rol: Arquitecto Cloud Senior en AWS, experto en aplicaciones serverless seguras y escalables. Diseñar la arquitectura, estructurar el código Node.js, configurar bases de datos y proveer scripts de despliegue con AWS CLI para una plataforma web responsiva en Flutter (registro, seguimiento, validación facial con IA y difusión masiva de casos de personas desaparecidas).
+
+Requerimientos funcionales (Backend & AWS)
+A. Registro integral de casos (DynamoDB): identificación y datos demográficos (nombre, apodos, edad, fecha de nacimiento, género, nacionalidad, idiomas); características físicas (estatura, complexión, rasgos capilares/faciales, tono de piel, señas particulares); contexto de desaparición (fecha/hora último avistamiento, ubicación Lat/Lon, dirección, vestimenta, circunstancias); condición médica o vulnerabilidad (medicación urgente, discapacidades, condiciones cognitivas); multimedia en S3 (foto principal para indexación facial y multimedia secundaria); validación legal y contacto (teléfono, email, estado del reporte policial, número de caso oficial, datos verificados del denunciante vía WhatsApp).
+B. Gestión y seguimiento: endpoints para consultar historial y estado actual de cada caso (entidad única en DynamoDB).
+C. Actualización de estados: Activo, En Investigación, Encontrado/Localizado, Cerrado.
+D. Notificaciones automatizadas: correo y WhatsApp al denunciante con Kapso, mediante Lambda.
+E. Publicación multicanal: Facebook (Página), WhatsApp (Grupos/Canales) y TikTok vía API y Lambda. Portal web con vista dinámica que rota los casos activos según una ubicación geográfica de referencia.
+F. Reporte de posible identificación (crowdsourcing): fotos/videos, ubicación exacta en Google Maps, descripción, email y teléfono del reportante.
+G. Validación facial con Amazon Rekognition: al recibir un reporte, calcular un Confidence Score de coincidencia; notificar al denunciante y a la policía (correo y WhatsApp vía Kapso).
+H. Perfiles en AWS Cognito: Administrador, Denunciante, Reportador (puede superponerse con Denunciante), Policía.
+I. Material gráfico con QR: generar una imagen resumen del reporte con un código QR con los datos estructurados del caso.
+
+Arquitectura y restricciones
+- Cómputo: AWS Lambda en Node.js.
+- Identidades: AWS Cognito.
+- NoSQL: Amazon DynamoDB.
+- WhatsApp solo vía Kapso (con Lambda). Facebook y TikTok con APIs oficiales y Lambda.
+- NO usar colas como Amazon SQS.
+- API: Amazon API Gateway en modo REST que exponga todas las capacidades.
+- Incluir rutinas de validación robustas para verificar la correcta respuesta de los servicios REST.
+
+Estructura de directorios requerida (deploy con AWS CLI)
+lambdas/ (código Node.js por función), database/ (esquemas DynamoDB), api_gateway/ (definiciones de API Gateway), cognito/ (User Pools y roles), install/ (scripts de instalación), design/chat_messages/spanish (mensajes enviados al chat de Kiro numerados correlativamente, ej. 000000001.txt), design/chat_messages/english (traducción al inglés), aux_files/ (almacenamiento y/o limpieza de archivos auxiliares).

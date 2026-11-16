@@ -1,0 +1,6 @@
+[
+  { "GroupName": "Administrador", "Description": "Administra la plataforma, usuarios y casos", "Precedence": 1 },
+  { "GroupName": "Policia", "Description": "Entidades policiales: consulta casos, cambia estados, publica y recibe alertas", "Precedence": 2 },
+  { "GroupName": "Denunciante", "Description": "Registra y da seguimiento a sus propios casos", "Precedence": 3 },
+  { "GroupName": "Reportador", "Description": "Reporta posibles identificaciones; puede coincidir con Denunciante", "Precedence": 4 }
+]

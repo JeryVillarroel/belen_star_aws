@@ -1,0 +1,14 @@
+{
+  "TableName": "__PREFIX__-history",
+  "BillingMode": "PAY_PER_REQUEST",
+  "AttributeDefinitions": [
+    { "AttributeName": "caseId", "AttributeType": "S" },
+    { "AttributeName": "ts", "AttributeType": "S" }
+  ],
+  "KeySchema": [
+    { "AttributeName": "caseId", "KeyType": "HASH" },
+    { "AttributeName": "ts", "KeyType": "RANGE" }
+  ],
+  "SSESpecification": { "Enabled": true },
+  "Tags": [{ "Key": "app", "Value": "__PREFIX__" }]
+}

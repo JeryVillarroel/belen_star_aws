@@ -1,0 +1,14 @@
+{
+  "TableName": "__PREFIX__-verifications",
+  "BillingMode": "PAY_PER_REQUEST",
+  "AttributeDefinitions": [
+    { "AttributeName": "userSub", "AttributeType": "S" },
+    { "AttributeName": "purpose", "AttributeType": "S" }
+  ],
+  "KeySchema": [
+    { "AttributeName": "userSub", "KeyType": "HASH" },
+    { "AttributeName": "purpose", "KeyType": "RANGE" }
+  ],
+  "SSESpecification": { "Enabled": true },
+  "Tags": [{ "Key": "app", "Value": "__PREFIX__" }]
+}

@@ -1,0 +1,477 @@
+{
+    "users":  {
+                  "Version":  "2012-10-17",
+                  "Statement":  [
+                                    {
+                                        "Sid":  "Users",
+                                        "Effect":  "Allow",
+                                        "Action":  [
+                                                       "dynamodb:GetItem",
+                                                       "dynamodb:PutItem",
+                                                       "dynamodb:UpdateItem",
+                                                       "dynamodb:DeleteItem"
+                                                   ],
+                                        "Resource":  [
+                                                         "arn:aws:dynamodb:__REGION__:__ACCOUNT__:table/__PREFIX__-users"
+                                                     ]
+                                    },
+                                    {
+                                        "Sid":  "Verifications",
+                                        "Effect":  "Allow",
+                                        "Action":  [
+                                                       "dynamodb:GetItem",
+                                                       "dynamodb:PutItem",
+                                                       "dynamodb:UpdateItem",
+                                                       "dynamodb:DeleteItem"
+                                                   ],
+                                        "Resource":  [
+                                                         "arn:aws:dynamodb:__REGION__:__ACCOUNT__:table/__PREFIX__-verifications"
+                                                     ]
+                                    },
+                                    {
+                                        "Sid":  "PhoneClaims",
+                                        "Effect":  "Allow",
+                                        "Action":  [
+                                                       "dynamodb:GetItem",
+                                                       "dynamodb:PutItem",
+                                                       "dynamodb:DeleteItem",
+                                                       "dynamodb:ConditionCheckItem"
+                                                   ],
+                                        "Resource":  [
+                                                         "arn:aws:dynamodb:__REGION__:__ACCOUNT__:table/__PREFIX__-phone-claims"
+                                                     ]
+                                    }
+                                ]
+              },
+    "admin":  {
+                  "Version":  "2012-10-17",
+                  "Statement":  [
+                                    {
+                                        "Sid":  "Users",
+                                        "Effect":  "Allow",
+                                        "Action":  [
+                                                       "dynamodb:GetItem",
+                                                       "dynamodb:PutItem",
+                                                       "dynamodb:UpdateItem",
+                                                       "dynamodb:Scan"
+                                                   ],
+                                        "Resource":  [
+                                                         "arn:aws:dynamodb:__REGION__:__ACCOUNT__:table/__PREFIX__-users"
+                                                     ]
+                                    },
+                                    {
+                                        "Sid":  "UsersStatusIndex",
+                                        "Effect":  "Allow",
+                                        "Action":  [
+                                                       "dynamodb:Query"
+                                                   ],
+                                        "Resource":  [
+                                                         "arn:aws:dynamodb:__REGION__:__ACCOUNT__:table/__PREFIX__-users/index/status-createdAt-index"
+                                                     ]
+                                    },
+                                    {
+                                        "Sid":  "Activity",
+                                        "Effect":  "Allow",
+                                        "Action":  [
+                                                       "dynamodb:PutItem",
+                                                       "dynamodb:Query"
+                                                   ],
+                                        "Resource":  [
+                                                         "arn:aws:dynamodb:__REGION__:__ACCOUNT__:table/__PREFIX__-activity",
+                                                         "arn:aws:dynamodb:__REGION__:__ACCOUNT__:table/__PREFIX__-activity/index/day-eventKey-index"
+                                                     ]
+                                    },
+                                    {
+                                        "Sid":  "CognitoAdmin",
+                                        "Effect":  "Allow",
+                                        "Action":  [
+                                                       "cognito-idp:AdminDisableUser",
+                                                       "cognito-idp:AdminEnableUser",
+                                                       "cognito-idp:AdminUserGlobalSignOut",
+                                                       "cognito-idp:ListUsersInGroup",
+                                                       "cognito-idp:AdminGetUser",
+                                                       "cognito-idp:AdminListGroupsForUser"
+                                                   ],
+                                        "Resource":  [
+                                                         "arn:aws:cognito-idp:__REGION__:__ACCOUNT__:userpool/__USER_POOL_ID__"
+                                                     ]
+                                    }
+                                ]
+              },
+    "auth_trigger":  {
+                         "Version":  "2012-10-17",
+                         "Statement":  [
+                                           {
+                                               "Sid":  "Users",
+                                               "Effect":  "Allow",
+                                               "Action":  [
+                                                              "dynamodb:GetItem",
+                                                              "dynamodb:PutItem",
+                                                              "dynamodb:UpdateItem"
+                                                          ],
+                                               "Resource":  [
+                                                                "arn:aws:dynamodb:__REGION__:__ACCOUNT__:table/__PREFIX__-users"
+                                                            ]
+                                           },
+                                           {
+                                               "Sid":  "UsersEmailIndex",
+                                               "Effect":  "Allow",
+                                               "Action":  [
+                                                              "dynamodb:Query"
+                                                          ],
+                                               "Resource":  [
+                                                                "arn:aws:dynamodb:__REGION__:__ACCOUNT__:table/__PREFIX__-users/index/email-index"
+                                                            ]
+                                           },
+                                           {
+                                               "Sid":  "PhoneClaimsRead",
+                                               "Effect":  "Allow",
+                                               "Action":  [
+                                                              "dynamodb:GetItem"
+                                                          ],
+                                               "Resource":  [
+                                                                "arn:aws:dynamodb:__REGION__:__ACCOUNT__:table/__PREFIX__-phone-claims"
+                                                            ]
+                                           },
+                                           {
+                                               "Sid":  "CognitoGroup",
+                                               "Effect":  "Allow",
+                                               "Action":  [
+                                                              "cognito-idp:AdminAddUserToGroup"
+                                                          ],
+                                               "Resource":  [
+                                                                "arn:aws:cognito-idp:__REGION__:__ACCOUNT__:userpool/__USER_POOL_ID__"
+                                                            ]
+                                           }
+                                       ]
+                     },
+    "cases":  {
+                  "Version":  "2012-10-17",
+                  "Statement":  [
+                                    {
+                                        "Sid":  "UsersGuard",
+                                        "Effect":  "Allow",
+                                        "Action":  [
+                                                       "dynamodb:GetItem"
+                                                   ],
+                                        "Resource":  [
+                                                         "arn:aws:dynamodb:__REGION__:__ACCOUNT__:table/__PREFIX__-users"
+                                                     ]
+                                    },
+                                    {
+                                        "Sid":  "ActivityWrite",
+                                        "Effect":  "Allow",
+                                        "Action":  [
+                                                       "dynamodb:PutItem"
+                                                   ],
+                                        "Resource":  [
+                                                         "arn:aws:dynamodb:__REGION__:__ACCOUNT__:table/__PREFIX__-activity"
+                                                     ]
+                                    },
+                                    {
+                                        "Sid":  "Cases",
+                                        "Effect":  "Allow",
+                                        "Action":  [
+                                                       "dynamodb:GetItem",
+                                                       "dynamodb:PutItem",
+                                                       "dynamodb:UpdateItem",
+                                                       "dynamodb:Query",
+                                                       "dynamodb:Scan"
+                                                   ],
+                                        "Resource":  [
+                                                         "arn:aws:dynamodb:__REGION__:__ACCOUNT__:table/__PREFIX__-cases",
+                                                         "arn:aws:dynamodb:__REGION__:__ACCOUNT__:table/__PREFIX__-cases/index/status-createdAt-index",
+                                                         "arn:aws:dynamodb:__REGION__:__ACCOUNT__:table/__PREFIX__-cases/index/ownerSub-createdAt-index"
+                                                     ]
+                                    },
+                                    {
+                                        "Sid":  "History",
+                                        "Effect":  "Allow",
+                                        "Action":  [
+                                                       "dynamodb:PutItem",
+                                                       "dynamodb:Query"
+                                                   ],
+                                        "Resource":  [
+                                                         "arn:aws:dynamodb:__REGION__:__ACCOUNT__:table/__PREFIX__-history"
+                                                     ]
+                                    },
+                                    {
+                                        "Sid":  "CaseToken",
+                                        "Effect":  "Allow",
+                                        "Action":  [
+                                                       "dynamodb:GetItem",
+                                                       "dynamodb:UpdateItem"
+                                                   ],
+                                        "Resource":  [
+                                                         "arn:aws:dynamodb:__REGION__:__ACCOUNT__:table/__PREFIX__-verifications"
+                                                     ]
+                                    },
+                                    {
+                                        "Sid":  "Media",
+                                        "Effect":  "Allow",
+                                        "Action":  [
+                                                       "s3:GetObject",
+                                                       "s3:PutObject"
+                                                   ],
+                                        "Resource":  [
+                                                         "arn:aws:s3:::__BUCKET__/*"
+                                                     ]
+                                    },
+                                    {
+                                        "Sid":  "MediaHead",
+                                        "Effect":  "Allow",
+                                        "Action":  [
+                                                       "s3:ListBucket"
+                                                   ],
+                                        "Resource":  [
+                                                         "arn:aws:s3:::__BUCKET__"
+                                                     ]
+                                    },
+                                    {
+                                        "Sid":  "Rekognition",
+                                        "Effect":  "Allow",
+                                        "Action":  [
+                                                       "rekognition:IndexFaces",
+                                                       "rekognition:DeleteFaces"
+                                                   ],
+                                        "Resource":  [
+                                                         "arn:aws:rekognition:__REGION__:__ACCOUNT__:collection/__REKOGNITION_COLLECTION__"
+                                                     ]
+                                    },
+                                    {
+                                        "Sid":  "InvokeTargets",
+                                        "Effect":  "Allow",
+                                        "Action":  [
+                                                       "lambda:InvokeFunction"
+                                                   ],
+                                        "Resource":  [
+                                                         "arn:aws:lambda:__REGION__:__ACCOUNT__:function:__PREFIX__-notifier",
+                                                         "arn:aws:lambda:__REGION__:__ACCOUNT__:function:__PREFIX__-publisher"
+                                                     ]
+                                    }
+                                ]
+              },
+    "sightings":  {
+                      "Version":  "2012-10-17",
+                      "Statement":  [
+                                        {
+                                            "Sid":  "UsersGuard",
+                                            "Effect":  "Allow",
+                                            "Action":  [
+                                                           "dynamodb:GetItem"
+                                                       ],
+                                            "Resource":  [
+                                                             "arn:aws:dynamodb:__REGION__:__ACCOUNT__:table/__PREFIX__-users"
+                                                         ]
+                                        },
+                                        {
+                                            "Sid":  "ActivityWrite",
+                                            "Effect":  "Allow",
+                                            "Action":  [
+                                                           "dynamodb:PutItem"
+                                                       ],
+                                            "Resource":  [
+                                                             "arn:aws:dynamodb:__REGION__:__ACCOUNT__:table/__PREFIX__-activity"
+                                                         ]
+                                        },
+                                        {
+                                            "Sid":  "Cases",
+                                            "Effect":  "Allow",
+                                            "Action":  [
+                                                           "dynamodb:GetItem"
+                                                       ],
+                                            "Resource":  [
+                                                             "arn:aws:dynamodb:__REGION__:__ACCOUNT__:table/__PREFIX__-cases"
+                                                         ]
+                                        },
+                                        {
+                                            "Sid":  "Sightings",
+                                            "Effect":  "Allow",
+                                            "Action":  [
+                                                           "dynamodb:PutItem",
+                                                           "dynamodb:Query"
+                                                       ],
+                                            "Resource":  [
+                                                             "arn:aws:dynamodb:__REGION__:__ACCOUNT__:table/__PREFIX__-sightings",
+                                                             "arn:aws:dynamodb:__REGION__:__ACCOUNT__:table/__PREFIX__-sightings/index/caseId-createdAt-index"
+                                                         ]
+                                        },
+                                        {
+                                            "Sid":  "Media",
+                                            "Effect":  "Allow",
+                                            "Action":  [
+                                                           "s3:GetObject",
+                                                           "s3:PutObject"
+                                                       ],
+                                            "Resource":  [
+                                                             "arn:aws:s3:::__BUCKET__/*"
+                                                         ]
+                                        },
+                                        {
+                                            "Sid":  "Rekognition",
+                                            "Effect":  "Allow",
+                                            "Action":  [
+                                                           "rekognition:CompareFaces"
+                                                       ],
+                                            "Resource":  "*"
+                                        },
+                                        {
+                                            "Sid":  "InvokeTargets",
+                                            "Effect":  "Allow",
+                                            "Action":  [
+                                                           "lambda:InvokeFunction"
+                                                       ],
+                                            "Resource":  [
+                                                             "arn:aws:lambda:__REGION__:__ACCOUNT__:function:__PREFIX__-notifier"
+                                                         ]
+                                        }
+                                    ]
+                  },
+    "poster":  {
+                   "Version":  "2012-10-17",
+                   "Statement":  [
+                                     {
+                                         "Sid":  "UsersGuard",
+                                         "Effect":  "Allow",
+                                         "Action":  [
+                                                        "dynamodb:GetItem"
+                                                    ],
+                                         "Resource":  [
+                                                          "arn:aws:dynamodb:__REGION__:__ACCOUNT__:table/__PREFIX__-users"
+                                                      ]
+                                     },
+                                     {
+                                         "Sid":  "ActivityWrite",
+                                         "Effect":  "Allow",
+                                         "Action":  [
+                                                        "dynamodb:PutItem"
+                                                    ],
+                                         "Resource":  [
+                                                          "arn:aws:dynamodb:__REGION__:__ACCOUNT__:table/__PREFIX__-activity"
+                                                      ]
+                                     },
+                                     {
+                                         "Sid":  "Cases",
+                                         "Effect":  "Allow",
+                                         "Action":  [
+                                                        "dynamodb:GetItem"
+                                                    ],
+                                         "Resource":  [
+                                                          "arn:aws:dynamodb:__REGION__:__ACCOUNT__:table/__PREFIX__-cases"
+                                                      ]
+                                     },
+                                     {
+                                         "Sid":  "Media",
+                                         "Effect":  "Allow",
+                                         "Action":  [
+                                                        "s3:GetObject",
+                                                        "s3:PutObject"
+                                                    ],
+                                         "Resource":  [
+                                                          "arn:aws:s3:::__BUCKET__/*"
+                                                      ]
+                                     }
+                                 ]
+               },
+    "publisher":  {
+                      "Version":  "2012-10-17",
+                      "Statement":  [
+                                        {
+                                            "Sid":  "UsersGuard",
+                                            "Effect":  "Allow",
+                                            "Action":  [
+                                                           "dynamodb:GetItem"
+                                                       ],
+                                            "Resource":  [
+                                                             "arn:aws:dynamodb:__REGION__:__ACCOUNT__:table/__PREFIX__-users"
+                                                         ]
+                                        },
+                                        {
+                                            "Sid":  "ActivityWrite",
+                                            "Effect":  "Allow",
+                                            "Action":  [
+                                                           "dynamodb:PutItem"
+                                                       ],
+                                            "Resource":  [
+                                                             "arn:aws:dynamodb:__REGION__:__ACCOUNT__:table/__PREFIX__-activity"
+                                                         ]
+                                        },
+                                        {
+                                            "Sid":  "Cases",
+                                            "Effect":  "Allow",
+                                            "Action":  [
+                                                           "dynamodb:GetItem",
+                                                           "dynamodb:UpdateItem"
+                                                       ],
+                                            "Resource":  [
+                                                             "arn:aws:dynamodb:__REGION__:__ACCOUNT__:table/__PREFIX__-cases"
+                                                         ]
+                                        },
+                                        {
+                                            "Sid":  "Media",
+                                            "Effect":  "Allow",
+                                            "Action":  [
+                                                           "s3:GetObject"
+                                                       ],
+                                            "Resource":  [
+                                                             "arn:aws:s3:::__BUCKET__/*"
+                                                         ]
+                                        },
+                                        {
+                                            "Sid":  "InvokeTargets",
+                                            "Effect":  "Allow",
+                                            "Action":  [
+                                                           "lambda:InvokeFunction"
+                                                       ],
+                                            "Resource":  [
+                                                             "arn:aws:lambda:__REGION__:__ACCOUNT__:function:__PREFIX__-poster"
+                                                         ]
+                                        }
+                                    ]
+                  },
+    "notifier":  {
+                     "Version":  "2012-10-17",
+                     "Statement":  [
+                                       {
+                                           "Sid":  "ActivityWrite",
+                                           "Effect":  "Allow",
+                                           "Action":  [
+                                                          "dynamodb:PutItem"
+                                                      ],
+                                           "Resource":  [
+                                                            "arn:aws:dynamodb:__REGION__:__ACCOUNT__:table/__PREFIX__-activity"
+                                                        ]
+                                       },
+                                       {
+                                           "Sid":  "Cases",
+                                           "Effect":  "Allow",
+                                           "Action":  [
+                                                          "dynamodb:GetItem"
+                                                      ],
+                                           "Resource":  [
+                                                            "arn:aws:dynamodb:__REGION__:__ACCOUNT__:table/__PREFIX__-cases"
+                                                        ]
+                                       },
+                                       {
+                                           "Sid":  "SightingsRead",
+                                           "Effect":  "Allow",
+                                           "Action":  [
+                                                          "dynamodb:Query"
+                                                      ],
+                                           "Resource":  [
+                                                            "arn:aws:dynamodb:__REGION__:__ACCOUNT__:table/__PREFIX__-sightings/index/caseId-createdAt-index"
+                                                        ]
+                                       },
+                                       {
+                                           "Sid":  "Email",
+                                           "Effect":  "Allow",
+                                           "Action":  [
+                                                          "ses:SendEmail"
+                                                      ],
+                                           "Resource":  [
+                                                            "arn:aws:ses:__REGION__:__ACCOUNT__:identity/*"
+                                                        ]
+                                       }
+                                   ]
+                 }
+}

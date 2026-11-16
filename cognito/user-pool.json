@@ -1,0 +1,30 @@
+{
+  "PoolName": "__PREFIX__-users",
+  "UsernameAttributes": ["email"],
+  "AutoVerifiedAttributes": ["email"],
+  "MfaConfiguration": "OFF",
+  "Policies": {
+    "PasswordPolicy": {
+      "MinimumLength": 10,
+      "RequireUppercase": true,
+      "RequireLowercase": true,
+      "RequireNumbers": true,
+      "RequireSymbols": false
+    }
+  },
+  "Schema": [
+    { "Name": "name", "AttributeDataType": "String", "Required": true, "Mutable": true, "StringAttributeConstraints": { "MinLength": "1", "MaxLength": "100" } },
+    { "Name": "email", "AttributeDataType": "String", "Required": true, "Mutable": true },
+    { "Name": "phone_number", "AttributeDataType": "String", "Required": true, "Mutable": true },
+    { "Name": "country", "AttributeDataType": "String", "Required": false, "Mutable": true, "StringAttributeConstraints": { "MinLength": "1", "MaxLength": "100" } },
+    { "Name": "profile", "AttributeDataType": "String", "Required": false, "Mutable": false, "StringAttributeConstraints": { "MinLength": "1", "MaxLength": "20" } },
+    { "Name": "document", "AttributeDataType": "String", "Required": false, "Mutable": true, "StringAttributeConstraints": { "MinLength": "0", "MaxLength": "50" } }
+  ],
+  "AccountRecoverySetting": { "RecoveryMechanisms": [{ "Priority": 1, "Name": "verified_email" }] },
+  "LambdaConfig": {
+    "PreSignUp": "__PRE_SIGN_UP_LAMBDA_ARN__",
+    "PostConfirmation": "__POST_CONFIRMATION_LAMBDA_ARN__",
+    "PreAuthentication": "__PRE_AUTHENTICATION_LAMBDA_ARN__",
+    "PostAuthentication": "__POST_AUTHENTICATION_LAMBDA_ARN__"
+  }
+}

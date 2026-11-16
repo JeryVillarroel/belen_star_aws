@@ -1,0 +1,12 @@
+node_modules/
+install/config.ps1
+install/.outputs.json
+aux_files/build/
+lambdas/poster/fonts/
+
+.env
+.env.*
+*.pem
+*.key
+secrets.*
+install/config.ps1

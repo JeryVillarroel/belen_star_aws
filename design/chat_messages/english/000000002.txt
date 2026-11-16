@@ -1,0 +1,1 @@
+Execute task 1.2 'Create the chat message record helper and records' from the missing-persons-serverless-platform spec.

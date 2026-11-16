@@ -1,0 +1,26 @@
+MASTER PROMPT: Architecture, Development and Deployment of a Serverless AWS Application for Registering and Tracking Missing Persons
+
+Role: Senior AWS Cloud Architect, expert in secure and scalable serverless applications. Design the architecture, structure the Node.js code, configure the databases and provide AWS CLI deployment scripts for a responsive Flutter web platform that handles registration, tracking, AI facial validation and mass dissemination of missing-person cases.
+
+Functional requirements (Backend & AWS)
+A. Full case registration (DynamoDB): identification and demographics (name, nicknames, age, date of birth, gender, nationality, languages); physical traits (height, build, hair/facial features, skin tone, distinguishing marks); disappearance context (date/time of last sighting, Lat/Lon location, address, clothing, circumstances); medical condition or vulnerability (urgent medication, disabilities, cognitive conditions); media in S3 (main photo for face indexing and secondary media); legal validation and contact (phone, email, police report status, official case number, complainant data verified via WhatsApp).
+B. Case management and tracking: endpoints to query the history and current status of each case (a single entity in DynamoDB).
+C. Status updates: Active, Under Investigation, Found/Located, Closed.
+D. Automated notifications: email and WhatsApp to the complainant using Kapso, through Lambda.
+E. Multichannel publishing: Facebook (Page), WhatsApp (Groups/Channels) and TikTok via API and Lambda. Web portal with a dynamic view that rotates active cases based on a reference geographic location.
+F. Possible-identification report (crowdsourcing): photos/videos, exact Google Maps location, description, reporter email and phone.
+G. Facial validation with Amazon Rekognition: on receiving a report, compute a match Confidence Score; notify the complainant and police (email and WhatsApp via Kapso).
+H. AWS Cognito profiles: Administrator, Complainant, Reporter (may overlap with Complainant), Police.
+I. Graphic material with QR: generate an image summarizing the report with a QR code holding the structured case data.
+
+Architecture and constraints
+- Compute: AWS Lambda in Node.js.
+- Identity: AWS Cognito.
+- NoSQL: Amazon DynamoDB.
+- WhatsApp only through Kapso (with Lambda). Facebook and TikTok through their official APIs and Lambda.
+- Do NOT use queues such as Amazon SQS.
+- API: Amazon API Gateway in REST mode exposing all capabilities.
+- Include robust validation routines to verify that the REST services respond correctly.
+
+Required directory structure (AWS CLI deploy)
+lambdas/ (Node.js code per function), database/ (DynamoDB schemas), api_gateway/ (API Gateway definitions), cognito/ (User Pools and roles), install/ (installation scripts), design/chat_messages/spanish (messages sent to the Kiro chat, numbered sequentially, e.g. 000000001.txt), design/chat_messages/english (English translation), aux_files/ (storage and/or cleanup of auxiliary files).

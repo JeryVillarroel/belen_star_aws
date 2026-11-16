@@ -1,0 +1,10 @@
+{
+  "TableName": "__PREFIX__-phone-claims",
+  "BillingMode": "PAY_PER_REQUEST",
+  "AttributeDefinitions": [
+    { "AttributeName": "phone", "AttributeType": "S" }
+  ],
+  "KeySchema": [{ "AttributeName": "phone", "KeyType": "HASH" }],
+  "SSESpecification": { "Enabled": true },
+  "Tags": [{ "Key": "app", "Value": "__PREFIX__" }]
+}
