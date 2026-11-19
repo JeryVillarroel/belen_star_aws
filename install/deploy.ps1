@@ -21,6 +21,32 @@ $required = [ordered]@{
 $empty = @($required.Keys | Where-Object { -not ([string]$required[$_]).Trim() })
 if ($empty.Count) { Fail "Valores obligatorios vacíos en install\config.ps1: $($empty -join ', ')" }
 if ($Prefix -notmatch '^[a-z0-9][a-z0-9-]*$') { Fail 'Prefix inválido: use minúsculas, números y guiones.' }
+
+# ---------- 0.1 Sincronización Oracle: validación local (solo si $OracleSyncEnabled = 'true')
+$SyncEnabled = ([string]$OracleSyncEnabled).Trim().ToLowerInvariant() -eq 'true'
+$WalletKey = 'wallet/wallet.zip'   # clave del Wallet en el Wallet_Bucket (la usan los roles IAM y la Replicator)
+if ($SyncEnabled) {
+  $oracleRequired = [ordered]@{
+    OracleWalletZipPath = $OracleWalletZipPath; OracleWalletPassword = $OracleWalletPassword
+    OracleServiceName = $OracleServiceName; OracleAdminUser = $OracleAdminUser; OracleAdminPassword = $OracleAdminPassword
+    OracleAppPassword = $OracleAppPassword; OracleReaderPassword = $OracleReaderPassword
+  }
+  $oracleEmpty = @($oracleRequired.Keys | Where-Object { -not ([string]$oracleRequired[$_]).Trim() })
+  if ($oracleEmpty.Count) { Fail "La sincronización Oracle está habilitada y faltan valores obligatorios en install\config.ps1: $($oracleEmpty -join ', ')" }
+  if (([string]$OracleAppUser).Trim() -and ([string]$OracleAppUser).Trim() -cne 'BELENSTAR') { Fail 'OracleAppUser debe ser BELENSTAR; el nombre del esquema no se puede cambiar.' }
+  if (-not (Test-Path -LiteralPath $OracleWalletZipPath -PathType Leaf)) { Fail "No existe el archivo del Wallet de Oracle: $OracleWalletZipPath" }
+  if (-not (Test-Path -LiteralPath "$PSScriptRoot\oracle-install.ps1" -PathType Leaf)) { Fail 'Falta install\oracle-install.ps1.' }
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  $walletZip = $null
+  try {
+    try { $walletZip = [IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $OracleWalletZipPath).Path) }
+    catch { Fail "El Wallet de Oracle no es un ZIP válido: $OracleWalletZipPath" }
+    $walletNames = @($walletZip.Entries | ForEach-Object { $_.Name.ToLowerInvariant() })
+    foreach ($req in 'ewallet.pem', 'tnsnames.ora') {
+      if ($walletNames -notcontains $req) { Fail "El ZIP del Wallet de Oracle no contiene $req." }
+    }
+  } finally { if ($walletZip) { $walletZip.Dispose() } }
+}
 if (-not (Get-Command aws -ErrorAction SilentlyContinue)) { Fail 'No se encontró AWS CLI (aws).' }
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Fail 'No se encontró Node.js (node).' }
 if (-not (Get-Command mvn -ErrorAction SilentlyContinue)) { Fail 'No se encontró Apache Maven (mvn); es necesario para compilar la Lambda Java de reportes.' }
@@ -108,6 +134,123 @@ Step '[3/10] DynamoDB (7 tablas)' {
   }
 }
 
+# ==========================================================================
+# SINCRONIZACIÓN ORACLE (condicional por $OracleSyncEnabled)
+# Tareas 9.6 y 9.7 agregan aquí abajo, en este orden: Wallet bucket, secretos, DLQ, SNS y alarmas,
+# (roles, empaquetado y Lambdas se integran en los pasos 6 a 8), ESM, backfill y Scheduler.
+# Variables disponibles: $SyncEnabled, $WalletKey, $WalletBucket, $SyncDlqName, $SyncDlqArn.
+# ==========================================================================
+$WalletBucket = ''; $SyncDlqName = ''; $SyncDlqArn = ''
+if ($SyncEnabled) {
+  $WalletBucket = "$Prefix-oracle-wallet-$Account"
+  $SyncDlqName = "$Prefix-sync-dlq"
+  $SyncDlqArn = "arn:aws:sqs:${Region}:${Account}:$SyncDlqName"
+
+  Step '[Oracle 1/2] Streams de DynamoDB (cases, sightings, history)' {
+    foreach ($f in 'cases', 'sightings', 'history') {
+      $name = $TableNames[$f]
+      $viewType = (Aws dynamodb describe-table --table-name $name --query 'Table.StreamSpecification.StreamViewType' --output text).Trim()
+      $enabled = (Aws dynamodb describe-table --table-name $name --query 'Table.StreamSpecification.StreamEnabled' --output text).Trim()
+      if ($enabled -eq 'True' -and $viewType -eq 'NEW_AND_OLD_IMAGES') { Write-Host "  stream conservado: $name"; continue }
+      if ($enabled -eq 'True') {
+        throw "La tabla $name ya tiene un stream con StreamViewType '$viewType'. Se requiere NEW_AND_OLD_IMAGES; cambiarlo exige deshabilitar el stream y se perderían los registros pendientes. Ajuste el stream manualmente y vuelva a ejecutar."
+      }
+      Aws dynamodb update-table --table-name $name --stream-specification 'StreamEnabled=true,StreamViewType=NEW_AND_OLD_IMAGES' | Out-Null
+      Aws dynamodb wait table-exists --table-name $name
+      Write-Host "  stream habilitado: $name"
+    }
+  }
+
+  Step '[Oracle 2/2] Instalación del esquema BELENSTAR (oracle-install.ps1)' {
+    $oracleArgs = @{
+      SchemaPassword = (ConvertTo-SecureString -String ([string]$OracleAppPassword) -AsPlainText -Force)
+      ReaderPassword = (ConvertTo-SecureString -String ([string]$OracleReaderPassword) -AsPlainText -Force)
+      WalletZipPath  = $OracleWalletZipPath
+      WalletPassword = (ConvertTo-SecureString -String ([string]$OracleWalletPassword) -AsPlainText -Force)
+      ServiceName    = $OracleServiceName
+      AdminUser      = $OracleAdminUser
+      AdminPassword  = (ConvertTo-SecureString -String ([string]$OracleAdminPassword) -AsPlainText -Force)
+    }
+    if (([string]$OracleResetSchemaPassword).Trim().ToLowerInvariant() -eq 'true') { $oracleArgs['ResetPassword'] = $true }
+    & "$PSScriptRoot\oracle-install.ps1" @oracleArgs
+    if ($LASTEXITCODE -ne 0) { throw "oracle-install.ps1 terminó con el código $LASTEXITCODE; no se crean secretos, Lambdas ni mapeos de eventos." }
+  }
+
+  # ---- Recursos AWS de sincronización (9.6): Wallet_Bucket, secretos y DLQ
+  $SyncDlqUrl = ''; $SecretWalletName = "$Prefix/oracle/wallet-password"; $SecretAppName = "$Prefix/oracle/app-credentials"
+  $SecretWalletArn = ''; $SecretAppArn = ''
+  Step '[Oracle 3/3] Wallet bucket, secretos y DLQ' {
+    # Wallet_Bucket: privado, cifrado, versionado y solo TLS
+    if (-not (AwsTry s3api head-bucket --bucket $WalletBucket)) {
+      if ($Region -eq 'us-east-1') { Aws s3api create-bucket --bucket $WalletBucket | Out-Null }
+      else { Aws s3api create-bucket --bucket $WalletBucket --create-bucket-configuration "LocationConstraint=$Region" | Out-Null }
+      Write-Host "  bucket creado: $WalletBucket"
+    } else { Write-Host "  bucket existente: $WalletBucket" }
+    Aws s3api put-public-access-block --bucket $WalletBucket --public-access-block-configuration 'BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true' | Out-Null
+    Aws s3api put-bucket-encryption --bucket $WalletBucket --server-side-encryption-configuration '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"}}]}' | Out-Null
+    Aws s3api put-bucket-versioning --bucket $WalletBucket --versioning-configuration 'Status=Enabled' | Out-Null
+    WriteJson "$Build\wallet-bucket-policy.json" @{
+      Version = '2012-10-17'
+      Statement = @(@{
+        Sid = 'DenyInsecureTransport'; Effect = 'Deny'; Principal = '*'; Action = 's3:*'
+        Resource = @("arn:aws:s3:::$WalletBucket", "arn:aws:s3:::$WalletBucket/*")
+        Condition = @{ Bool = @{ 'aws:SecureTransport' = 'false' } }
+      })
+    }
+    Aws s3api put-bucket-policy --bucket $WalletBucket --policy "file://$(Fwd "$Build\wallet-bucket-policy.json")" | Out-Null
+
+    # Subida del Wallet (se omite si el contenido no cambió, para no acumular versiones)
+    $walletPath = (Resolve-Path -LiteralPath $OracleWalletZipPath).Path
+    $md5 = (Get-FileHash -LiteralPath $walletPath -Algorithm MD5).Hash.ToLowerInvariant()
+    $etag = AwsTry s3api head-object --bucket $WalletBucket --key $WalletKey --query ETag --output text
+    if ($etag -and $etag.Trim().Trim('"') -eq $md5) { Write-Host "  Wallet sin cambios: $WalletKey" }
+    else {
+      Aws s3api put-object --bucket $WalletBucket --key $WalletKey --body $walletPath --server-side-encryption AES256 | Out-Null
+      Write-Host "  Wallet subido: $WalletKey"
+    }
+
+    # Secretos: el valor viaja por un archivo temporal (nunca por argumento ni salida) que se elimina siempre
+    $secrets = @(
+      @{ Name = $SecretWalletName; Value = [string]$OracleWalletPassword; Var = 'SecretWalletArn' }
+      @{ Name = $SecretAppName; Value = (@{ user = 'BELENSTAR'; password = [string]$OracleAppPassword } | ConvertTo-Json -Compress); Var = 'SecretAppArn' }
+    )
+    foreach ($s in $secrets) {
+      $tmp = "$Build\secret-$([guid]::NewGuid().ToString('N')).tmp"
+      try {
+        WriteText $tmp $s.Value
+        if (AwsTry secretsmanager describe-secret --secret-id $s.Name) {
+          Aws secretsmanager put-secret-value --secret-id $s.Name --secret-string "file://$(Fwd $tmp)" | Out-Null
+          Write-Host "  secreto actualizado: $($s.Name)"
+        } else {
+          Aws secretsmanager create-secret --name $s.Name --secret-string "file://$(Fwd $tmp)" | Out-Null
+          Write-Host "  secreto creado: $($s.Name)"
+        }
+      } finally { Remove-Item $tmp -Force -ErrorAction SilentlyContinue }
+      Set-Variable -Name $s.Var -Value (Aws secretsmanager describe-secret --secret-id $s.Name --query ARN --output text).Trim() -Scope Script
+    }
+
+    # DLQ: cifrada con SSE de SQS y retención de 14 días
+    WriteJson "$Build\sync-dlq-attrs.json" @{ SqsManagedSseEnabled = 'true'; MessageRetentionPeriod = '1209600' }
+    Aws sqs create-queue --queue-name $SyncDlqName --attributes "file://$(Fwd "$Build\sync-dlq-attrs.json")" | Out-Null
+    $script:SyncDlqUrl = (Aws sqs get-queue-url --queue-name $SyncDlqName --query QueueUrl --output text).Trim()
+    Write-Host "  DLQ lista: $SyncDlqName"
+
+    $Outputs['walletBucket'] = $WalletBucket
+    $Outputs['syncDlqUrl'] = $script:SyncDlqUrl
+    $Outputs['walletPasswordSecretArn'] = $SecretWalletArn
+    $Outputs['appCredentialsSecretArn'] = $SecretAppArn
+  }
+}
+# ---------- fin del bloque Oracle (inicio); 9.7 continúa con ESM, alarmas, backfill y Scheduler
+
+# Funciones de sincronización: se suman a las demás para reutilizar roles, empaquetado y despliegue (pasos 6 a 8)
+$SyncFunctions = @()
+if ($SyncEnabled) {
+  $SyncFunctions = @('replicator', 'backfiller', 'reconciler')
+  foreach ($f in $SyncFunctions) { $fnName[$f] = "$Prefix-$f" }
+  $functions = @($functions) + $SyncFunctions
+}
+
 # ---------- 4. Rekognition
 Step '[4/10] Rekognition' {
   if (-not (AwsTry rekognition describe-collection --collection-id $Collection)) {
@@ -167,6 +310,7 @@ Step '[6/10] IAM (un rol por Lambda)' {
   $policies = (Template "$PSScriptRoot\iam-policy.json" @{
     '__REGION__' = $Region; '__ACCOUNT__' = $Account; '__PREFIX__' = $Prefix; '__BUCKET__' = $Bucket
     '__USER_POOL_ID__' = $PoolId; '__REKOGNITION_COLLECTION__' = $Collection
+    '__WALLET_BUCKET__' = $WalletBucket; '__WALLET_KEY__' = $WalletKey; '__DLQ_ARN__' = $SyncDlqArn
   }) | ConvertFrom-Json
   $created = $false
   foreach ($fn in $functions) {
@@ -248,12 +392,27 @@ Step '[8/10] Lambdas' {
     report       = @{ TZ_NAME = $ReportTimeZone }
     jasper_renderer = @{ JAVA_TOOL_OPTIONS = '-Djava.awt.headless=true -XX:+TieredCompilation -XX:TieredStopAtLevel=1' }
   }
+  if ($SyncEnabled) {
+    $keepConn = if (([string]$OracleKeepConnection).Trim()) { ([string]$OracleKeepConnection).Trim().ToLowerInvariant() } else { 'true' }
+    $syncEnv = @{
+      TABLE_CASES = $TableNames['cases']; TABLE_HISTORY = $TableNames['history']; TABLE_SIGHTINGS = $TableNames['sightings']
+      WALLET_BUCKET = $WalletBucket; WALLET_KEY = $WalletKey
+      SECRET_WALLET_PASSWORD = $SecretWalletName; SECRET_APP_CREDENTIALS = $SecretAppName
+      ORACLE_SERVICE_NAME = [string]$OracleServiceName; ORACLE_KEEP_CONNECTION = $keepConn
+      SYNC_PREFIX = $Prefix; SYNC_DLQ_URL = $SyncDlqUrl
+    }
+    if (([string]$OraclePurgeDays).Trim()) { $syncEnv['ORACLE_PURGE_DAYS'] = ([string]$OraclePurgeDays).Trim() }
+    foreach ($f in $SyncFunctions) { $extra[$f] = $syncEnv }
+  }
   $spec = @{ users = @(15, 256); admin = @(30, 256); auth_trigger = @(10, 256); cases = @(30, 512); sightings = @(60, 512); poster = @(30, 1024); publisher = @(60, 512); notifier = @(60, 256)
              report = @(60, 512); jasper_renderer = @(60, 1536) }   # API Gateway corta a los 29 s
+  if ($SyncEnabled) { $spec['replicator'] = @(60, 512); $spec['backfiller'] = @(300, 512); $spec['reconciler'] = @(300, 512) }
 
   foreach ($fn in $functions) {
     $name = $fnName[$fn]
-    $vars = @{}; foreach ($k in $common.Keys) { $vars[$k] = [string]$common[$k] }
+    $vars = @{}
+    # Las funciones de sincronización reciben solo sus variables (sin credenciales de Kapso ni de otros servicios)
+    if ($SyncFunctions -notcontains $fn) { foreach ($k in $common.Keys) { $vars[$k] = [string]$common[$k] } }
     foreach ($k in $extra[$fn].Keys) { if ($extra[$fn][$k]) { $vars[$k] = [string]$extra[$fn][$k] } }
     $envFile = "$Build\$fn.env.json"
     WriteJson $envFile @{ Variables = $vars }
@@ -291,7 +450,162 @@ Step '[8/10] Lambdas' {
         }
         Write-Host "  versión $ver publicada con alias live: $name"
       }
+      if ($SyncFunctions -contains $fn) {
+        # Retención de logs de 30 días (se crea el grupo si aún no existe)
+        AwsTry logs create-log-group --log-group-name "/aws/lambda/$name" | Out-Null
+        Aws logs put-retention-policy --log-group-name "/aws/lambda/$name" --retention-in-days 30 | Out-Null
+        if ($fn -eq 'replicator') {
+          $rc = if (([string]$SyncReservedConcurrency).Trim()) { ([string]$SyncReservedConcurrency).Trim() } else { '1' }
+          Aws lambda put-function-concurrency --function-name $name --reserved-concurrent-executions $rc | Out-Null
+          Write-Host "  concurrencia reservada ${rc}: $name"
+        }
+      }
     } finally { Remove-Item $envFile -ErrorAction SilentlyContinue }   # contiene secretos
+  }
+}
+
+# ==========================================================================
+# SINCRONIZACIÓN ORACLE (continuación, 9.7): ESM, alarmas, backfill y Scheduler.
+# Se ejecuta solo si $OracleSyncEnabled = 'true' y después de desplegar las Lambdas.
+# Nombres: alarmas y programaciones "<prefijo>-sync-*", tema SNS "<prefijo>-sync-alarms",
+# rol del Scheduler "<prefijo>-sync-scheduler-role" (destroy.ps1 los elimina por ese prefijo).
+# ==========================================================================
+if ($SyncEnabled) {
+  function SyncNum($value, $default) { $v = ([string]$value).Trim(); if ($v -match '^-?\d+$') { [int]$v } else { $default } }
+  $SyncTopicArn = "arn:aws:sns:${Region}:${Account}:$Prefix-sync-alarms"
+  $SyncNamePrefix = "$Prefix-sync-"
+
+  Step '[Oracle ESM] Event Source Mappings (cases, sightings, history)' {
+    $batchSize = SyncNum $SyncBatchSize 100
+    $window = SyncNum $SyncBatchWindowSeconds 5
+    $retries = SyncNum $SyncMaxRetryAttempts 5   # -1 = reintentos infinitos
+    WriteJson "$Build\sync-esm-destination.json" @{ OnFailure = @{ Destination = $SyncDlqArn } }
+    $dest = "file://$(Fwd "$Build\sync-esm-destination.json")"
+    foreach ($f in 'cases', 'sightings', 'history') {
+      $streamArn = (Aws dynamodb describe-table --table-name $TableNames[$f] --query 'Table.LatestStreamArn' --output text).Trim()
+      if (-not $streamArn -or $streamArn -eq 'None') { throw "La tabla $($TableNames[$f]) no tiene stream habilitado." }
+      $uuid = (Aws lambda list-event-source-mappings --function-name $fnName['replicator'] --event-source-arn $streamArn --query 'EventSourceMappings[0].UUID' --output text).Trim()
+      $common = @('--batch-size', $batchSize, '--maximum-batching-window-in-seconds', $window, '--parallelization-factor', 1,
+                  '--function-response-types', 'ReportBatchItemFailures', '--bisect-batch-on-function-error',
+                  '--maximum-retry-attempts', $retries, '--maximum-record-age-in-seconds', 86400, '--destination-config', $dest)
+      if ($uuid -and $uuid -ne 'None') {
+        for ($i = 1; $true; $i++) {   # un mapeo en transición (Creating/Updating) rechaza cambios
+          try { Aws lambda update-event-source-mapping --uuid $uuid --function-name $fnName['replicator'] @common | Out-Null; break }
+          catch { if ($i -ge 8 -or $_.Exception.Message -notmatch 'ResourceInUse') { throw }; Start-Sleep 10 }
+        }
+        Write-Host "  mapeo actualizado: $f ($uuid)"
+      } else {
+        for ($i = 1; $true; $i++) {
+          try {
+            $uuid = (Aws lambda create-event-source-mapping --function-name $fnName['replicator'] --event-source-arn $streamArn `
+              --starting-position TRIM_HORIZON @common --query UUID --output text).Trim()
+            break
+          } catch { if ($i -ge 4 -or $_.Exception.Message -notmatch 'cannot be assumed|InvalidParameterValue|ResourceConflict') { throw }; Start-Sleep 10 }
+        }
+        Write-Host "  mapeo creado: $f ($uuid)"
+      }
+    }
+  }
+
+  Step '[Oracle SNS] Tema y suscripción de alarmas' {
+    $script:SyncTopicArn = (Aws sns create-topic --name "$Prefix-sync-alarms" --query TopicArn --output text).Trim()
+    Write-Host "  tema: $($script:SyncTopicArn)"
+    $email = ([string]$SyncAlarmEmail).Trim()
+    if ($email) {
+      Aws sns subscribe --topic-arn $script:SyncTopicArn --protocol email --notification-endpoint $email | Out-Null
+      Write-Host "  suscripción solicitada a $email (confirme el correo recibido)"
+    }
+    $Outputs['syncTopicArn'] = $script:SyncTopicArn
+  }
+
+  Step '[Oracle Alarmas] CloudWatch' {
+    $actions = @('--alarm-actions', $script:SyncTopicArn)
+    $ns = "$Prefix/OracleSync"
+    # IteratorAge: umbral 300 s (la métrica está en milisegundos)
+    Aws cloudwatch put-metric-alarm --alarm-name "$Prefix-sync-iterator-age" --namespace AWS/Lambda --metric-name IteratorAge `
+      --dimensions "Name=FunctionName,Value=$($fnName['replicator'])" --statistic Maximum --period 60 --evaluation-periods 1 `
+      --threshold 300000 --comparison-operator GreaterThanThreshold --treat-missing-data notBreaching @actions | Out-Null
+    # DLQ con mensajes visibles
+    Aws cloudwatch put-metric-alarm --alarm-name "$Prefix-sync-dlq-visible" --namespace AWS/SQS --metric-name ApproximateNumberOfMessagesVisible `
+      --dimensions "Name=QueueName,Value=$SyncDlqName" --statistic Maximum --period 60 --evaluation-periods 1 `
+      --threshold 0 --comparison-operator GreaterThanThreshold --treat-missing-data notBreaching @actions | Out-Null
+    # Errores de la Replicator en 5 minutos
+    Aws cloudwatch put-metric-alarm --alarm-name "$Prefix-sync-replicator-errors" --namespace AWS/Lambda --metric-name Errors `
+      --dimensions "Name=FunctionName,Value=$($fnName['replicator'])" --statistic Sum --period 300 --evaluation-periods 1 `
+      --threshold 0 --comparison-operator GreaterThanThreshold --treat-missing-data notBreaching @actions | Out-Null
+    # Fallos de autenticación en Oracle (métrica EMF con dimensión Table, una alarma por tabla)
+    foreach ($f in 'cases', 'sightings', 'history') {
+      Aws cloudwatch put-metric-alarm --alarm-name "$Prefix-sync-auth-failures-$f" --namespace $ns --metric-name AuthFailures `
+        --dimensions "Name=Table,Value=$f" --statistic Sum --period 300 --evaluation-periods 1 `
+        --threshold 0 --comparison-operator GreaterThanThreshold --treat-missing-data notBreaching @actions | Out-Null
+    }
+    Write-Host '  alarmas: iterator-age, dlq-visible, replicator-errors, auth-failures-(cases|sightings|history)'
+  }
+
+  Step '[Oracle Backfill] Carga inicial de datos existentes' {
+    if (([string]$OracleSkipBackfill).Trim().ToLowerInvariant() -eq 'true') { Write-Host '  omitida ($OracleSkipBackfill = true)'; return }
+    $table = 'cases'; $startKey = $null; $total = 0
+    $payloadFile = "$Build\backfill-payload.json"; $outFile = "$Build\backfill-out.json"
+    try {
+      while ($table) {
+        $payload = @{ table = $table }
+        if ($startKey) { $payload['startKey'] = $startKey }
+        WriteJson $payloadFile $payload
+        $fe = (Aws lambda invoke --function-name $fnName['backfiller'] --payload "fileb://$(Fwd $payloadFile)" --cli-read-timeout 400 --cli-connect-timeout 60 `
+          --query FunctionError --output text $outFile).Trim()
+        $res = Get-Content $outFile -Raw | ConvertFrom-Json
+        if (($fe -and $fe -ne 'None') -or ($res.PSObject.Properties['ok'] -and $res.ok -eq $false)) {
+          throw "El Backfiller falló en la tabla ${table}: $(if ($res.error) { $res.error } else { $fe })"
+        }
+        $total += [int]$res.applied
+        if ($res.done) {
+          Write-Host "  tabla completada: $table"
+          $table = $res.nextTable; $startKey = $null
+        } else {
+          $startKey = $res.lastEvaluatedKey
+          if (-not $startKey) { throw "El Backfiller no devolvió lastEvaluatedKey para continuar la tabla $table." }
+        }
+      }
+      Write-Host "  registros aplicados: $total"
+    } finally { Remove-Item $payloadFile, $outFile -ErrorAction SilentlyContinue }
+  }
+
+  Step '[Oracle Scheduler] Reconciliación programada' {
+    $expr = ([string]$OracleReconcileSchedule).Trim()
+    $schedName = "$Prefix-sync-reconcile"
+    $roleName = "$Prefix-sync-scheduler-role"
+    if (-not $expr) {
+      if (AwsTry scheduler get-schedule --name $schedName) { Aws scheduler delete-schedule --name $schedName | Out-Null; Write-Host "  programación eliminada: $schedName" }
+      else { Write-Host '  sin $OracleReconcileSchedule: no se crea programación' }
+      return
+    }
+    $reconcilerArn = "arn:aws:lambda:${Region}:${Account}:function:$($fnName['reconciler'])"
+    WriteJson "$Build\sync-scheduler-trust.json" @{
+      Version = '2012-10-17'
+      Statement = @(@{ Effect = 'Allow'; Principal = @{ Service = 'scheduler.amazonaws.com' }; Action = 'sts:AssumeRole'
+        Condition = @{ StringEquals = @{ 'aws:SourceAccount' = $Account } } })
+    }
+    $roleCreated = $false
+    if (-not (AwsTry iam get-role --role-name $roleName)) {
+      Aws iam create-role --role-name $roleName --assume-role-policy-document "file://$(Fwd "$Build\sync-scheduler-trust.json")" | Out-Null
+      $roleCreated = $true
+    }
+    WriteJson "$Build\sync-scheduler-policy.json" @{
+      Version = '2012-10-17'
+      Statement = @(@{ Effect = 'Allow'; Action = 'lambda:InvokeFunction'; Resource = @($reconcilerArn, "${reconcilerArn}:*") })
+    }
+    Aws iam put-role-policy --role-name $roleName --policy-name "$Prefix-inline" --policy-document "file://$(Fwd "$Build\sync-scheduler-policy.json")" | Out-Null
+    if ($roleCreated) { Write-Host '  esperando propagación del rol...'; Start-Sleep 12 }
+    WriteJson "$Build\sync-scheduler-target.json" @{ Arn = $reconcilerArn; RoleArn = "arn:aws:iam::${Account}:role/$roleName"; Input = '{}' }
+    $verb = if (AwsTry scheduler get-schedule --name $schedName) { 'update-schedule' } else { 'create-schedule' }
+    for ($i = 1; $true; $i++) {
+      try {
+        Aws scheduler $verb --name $schedName --schedule-expression $expr --flexible-time-window 'Mode=OFF' `
+          --target "file://$(Fwd "$Build\sync-scheduler-target.json")" --state ENABLED | Out-Null
+        break
+      } catch { if ($i -ge 4 -or $_.Exception.Message -notmatch 'assume|role|not authorized') { throw }; Start-Sleep 10 }
+    }
+    Write-Host "  programación lista: $schedName ($expr)"
   }
 }
 

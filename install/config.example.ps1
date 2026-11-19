@@ -38,3 +38,38 @@ $FontBoldUrl    = 'https://github.com/notofonts/notofonts.github.io/raw/main/fon
 # Reporte PDF (JasperReports): la Lambda Java se compila con Maven durante deploy.ps1
 $JavaHome       = ''              # Ruta de un JDK 17 o superior (vacío = variable de entorno JAVA_HOME), ej. C:\Program Files\Java\jdk-17
 $ReportTimeZone = 'America/Guatemala'   # Zona horaria de las fechas impresas en el reporte
+
+# ---------------------------------------------------------------------------
+# Sincronización DynamoDB -> Oracle Autonomous Database (ADB)
+# ---------------------------------------------------------------------------
+$OracleSyncEnabled = 'false'      # 'true' habilita la sincronización; con 'false' se ignoran las demás variables Oracle
+
+# Wallet de ADB (ZIP descargado desde la consola de OCI: "Database connection" > "Download wallet")
+$OracleWalletZipPath = ''         # Ruta al ZIP del Wallet; debe contener ewallet.pem y tnsnames.ora. Nunca se versiona (*.wallet.zip, Wallet_*.zip)
+# OJO: esta es la contraseña que eligió al DESCARGAR el Wallet. NO es la contraseña del usuario ADMIN.
+$OracleWalletPassword = ''
+$OracleServiceName    = ''        # Alias de tnsnames.ora, ej. belenstar_high
+
+# Administrador de ADB: solo lo usa el instalador para crear el esquema y los usuarios (no se guarda en AWS)
+$OracleAdminUser     = 'ADMIN'
+$OracleAdminPassword = ''         # Contraseña del usuario ADMIN de la base (distinta de la del Wallet)
+
+# Esquema de la aplicación
+$OracleAppUser = 'BELENSTAR'      # CONSTANTE: el esquema siempre se llama BELENSTAR. NO cambie este valor.
+# Reglas de contraseña (aplican a $OracleAppPassword, 17.4): 12 a 30 caracteres; al menos una mayúscula,
+# una minúscula y un dígito; sin comillas dobles (") ni espacios; sin la palabra BELENSTAR en ninguna
+# combinación de mayúsculas y minúsculas. Este archivo (config.ps1) NO se versiona.
+$OracleAppPassword    = ''
+$OracleReaderPassword = ''        # Contraseña del usuario de solo lectura; mismas reglas que $OracleAppPassword
+$OracleResetSchemaPassword = 'false'   # 'true' restablece la contraseña del esquema BELENSTAR si ya existe
+
+# Operación de la sincronización
+$OraclePurgeDays         = '30'   # Días de retención de registros de sincronización/historial antes de purgar
+$SyncBatchSize           = '100'  # Máximo de registros del stream por lote
+$SyncBatchWindowSeconds  = '5'    # Ventana máxima (s) para completar un lote
+$SyncReservedConcurrency = '1'    # Concurrencia reservada de la Lambda replicadora (1 preserva el orden)
+$SyncMaxRetryAttempts    = '5'    # Reintentos antes de enviar el lote a la DLQ
+$OracleSkipBackfill      = 'false'   # 'true' omite la carga inicial de datos existentes
+$OracleReconcileSchedule = ''     # Expresión de EventBridge Scheduler, ej. rate(1 day); vacío = sin reconciliación programada
+$SyncAlarmEmail          = ''     # Correo que recibe las alarmas de sincronización (SNS); vacío = sin suscripción
+$OracleKeepConnection    = 'true' # 'true' reutiliza la conexión entre invocaciones de la Lambda

@@ -1,0 +1,520 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Crear `database/oracle/001_schema.sql` y `002_indexes.sql`": [
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103398617
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103411976
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103507073
+      }
+    ],
+    "1.2 Crear `003_views.sql`, `004_reader_grants.sql`, `900_purge.sql` y `queries.example.sql`": [
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103398935
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103512474
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103591731
+      }
+    ],
+    "2.1 Implementar `lambdas/shared/oracleSync/transform.js`": [
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103399221
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103412893
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103507435
+      }
+    ],
+    "2.2 Implementar `sequence.js` y `errors.js` en `lambdas/shared/oracleSync/`": [
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103399715
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103413458
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103507775
+      }
+    ],
+    "3.1 Implementar `sql.js` y el doble `tests/helpers/fakeOracle.js`": [
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103400112
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103512886
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103592619
+      }
+    ],
+    "3.2 Implementar `wallet.js`": [
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103400401
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103513279
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103593417
+      }
+    ],
+    "3.4 Implementar `connection.js`": [
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103400635
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103601125
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103664529
+      }
+    ],
+    "3.5 Implementar `apply.js`": [
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103400915
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103669313
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103716081
+      }
+    ],
+    "3.8 Implementar `dlq.js` y `metrics.js`": [
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103401355
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103601889
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103665136
+      }
+    ],
+    "3.10 Implementar la Lambda `lambdas/replicator/index.js` y `package.json`": [
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103401734
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103719467
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795111779821
+      }
+    ],
+    "4. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103402240
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795111782970
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795111802063
+      }
+    ],
+    "5.1 Implementar `lambdas/backfiller/index.js` y `package.json`": [
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103402569
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795111805757
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795111891350
+      }
+    ],
+    "6.1 Implementar `lambdas/reconciler/index.js` y `package.json`": [
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103402993
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795111806626
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795111892848
+      }
+    ],
+    "7.1 Implementar módulos puros `install/lib/password-policy.js` y `install/lib/ownership.js`": [
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103403311
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795111807490
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795111894317
+      }
+    ],
+    "7.5 Implementar el ayudante `install/lib/oracle-install.js`": [
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103403673
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795111897461
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795111965250
+      }
+    ],
+    "7.6 Implementar `install/oracle-install.ps1`": [
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103403904
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795111968662
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795112049768
+      }
+    ],
+    "8. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103404148
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795112053536
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795112073462
+      }
+    ],
+    "9.1 Habilitar DynamoDB Streams en `database/*.table.json`": [
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103404336
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795112077109
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795112126948
+      }
+    ],
+    "9.2 Actualizar `install/config.example.ps1` y `.gitignore`": [
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103404513
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795112078616
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795112128304
+      }
+    ],
+    "9.3 Agregar documentos `replicator`, `backfiller` y `reconciler` a `install/iam-policy.json`": [
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103404690
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795112079089
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795112129710
+      }
+    ],
+    "9.5 Modificar `install/deploy.ps1`: validación local e invocación del instalador": [
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103404873
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795112133545
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795112198452
+      }
+    ],
+    "9.6 Modificar `install/deploy.ps1`: recursos AWS de sincronización": [
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103405187
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795112201998
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795112353382
+      }
+    ],
+    "9.7 Modificar `install/deploy.ps1`: ESM, alarmas, backfill y Scheduler": [
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103405424
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795112356627
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795112463541
+      }
+    ],
+    "9.8 Modificar `install/destroy.ps1`": [
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103405771
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795112202790
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795112352161
+      }
+    ],
+    "9.9 Modificar `install/validate.ps1`": [
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103406117
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795112203487
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795112351166
+      }
+    ],
+    "10.1 Crear `install/README-oracle-sync.md`": [
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103406427
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795112467380
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795112544216
+      }
+    ],
+    "11. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103406647
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795112548263
+      },
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795112566915
+      }
+    ],
+    "2. Módulos puros de transformación, secuencia y errores": [
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103508354
+      }
+    ],
+    "1. Esquema Oracle `BELENSTAR` (scripts SQL)": [
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795103592145
+      }
+    ],
+    "3. Núcleo de la Replicator": [
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795111780264
+      }
+    ],
+    "5. Backfiller": [
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795111892142
+      }
+    ],
+    "6. Reconciler": [
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795111893421
+      }
+    ],
+    "7. Instalador del esquema BELENSTAR (`install/oracle-install.ps1`)": [
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795112050302
+      }
+    ],
+    "9. Integración en `install/`": [
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795112464049
+      }
+    ],
+    "10. Documentación operativa": [
+      {
+        "executionId": "1aeda01d-9925-407b-aee0-c4345269241f",
+        "chatSessionId": "sess_85670483-aaa4-45dd-9c6f-7e95e2c309cb",
+        "timestamp": 1795112544620
+      }
+    ]
+  }
+}

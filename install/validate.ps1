@@ -117,6 +117,105 @@ function Put-VerificationRecord($label, $p, $purpose, $code) {
   $true
 }
 
+$SyncEnabled = ([string]$OracleSyncEnabled).Trim().ToLowerInvariant() -eq 'true'
+
+# Invoca la Replicator con QUERY_PROBE (solo lectura); devuelve el objeto de respuesta o $null.
+function Invoke-Probe($payload) {
+  $out = Join-Path $Tmp "probe-$([guid]::NewGuid().ToString('N')).json"
+  $pl = Join-Path $Tmp "probe-in-$([guid]::NewGuid().ToString('N')).json"
+  [IO.File]::WriteAllText($pl, ($payload | ConvertTo-Json -Depth 10 -Compress), $Utf8)
+  $r = AwsCli lambda invoke --function-name "$($o.prefix)-replicator" --cli-binary-format raw-in-base64-out `
+    --payload "file://$($pl -replace '\\', '/')" $out
+  if (-not $r) { FixtureFail "Oracle: no se pudo invocar la Replicator: $script:LastAwsError"; return $null }
+  try { $j = Get-Content $out -Raw -Encoding UTF8 | ConvertFrom-Json } catch { return $null }
+  if (-not $j -or $j.ok -ne $true) { FixtureFail "Oracle: QUERY_PROBE falló: $($j.error) $($j.ora) $($j.errorMessage)"; return $null }
+  $j
+}
+
+# Espera hasta $timeoutSec a que $test (scriptblock sobre la respuesta del probe) sea verdadero.
+function Wait-Probe($keys, [scriptblock]$test, [int]$timeoutSec = 60) {
+  $deadline = (Get-Date).AddSeconds($timeoutSec); $last = $null
+  do {
+    $last = Invoke-Probe @{ action = 'QUERY_PROBE'; keys = $keys }
+    if ($last -and (& $test $last)) { return $last }
+    Start-Sleep -Seconds 3
+  } while ((Get-Date) -lt $deadline)
+  $null
+}
+
+# Instalador idempotente + propiedad por BELENSTAR + extremo a extremo (solo con $OracleSyncEnabled = 'true').
+function Test-OracleSync($owner) {
+  Write-Host "`n[Oracle] Idempotencia del instalador (2 ejecuciones)..."
+  for ($i = 1; $i -le 2; $i++) {
+    $oracleArgs = @{
+      SchemaPassword = (ConvertTo-SecureString -String ([string]$OracleAppPassword) -AsPlainText -Force)
+      ReaderPassword = (ConvertTo-SecureString -String ([string]$OracleReaderPassword) -AsPlainText -Force)
+      WalletZipPath  = $OracleWalletZipPath
+      WalletPassword = (ConvertTo-SecureString -String ([string]$OracleWalletPassword) -AsPlainText -Force)
+      ServiceName    = $OracleServiceName
+      AdminUser      = $OracleAdminUser
+      AdminPassword  = (ConvertTo-SecureString -String ([string]$OracleAdminPassword) -AsPlainText -Force)
+    }
+    & "$PSScriptRoot\oracle-install.ps1" @oracleArgs
+    if ($LASTEXITCODE -ne 0) { FixtureFail "Oracle: oracle-install.ps1 ejecución $i terminó con código $LASTEXITCODE"; return }
+    Write-Host "  ejecución ${i}: OK"
+  }
+
+  Write-Host '[Oracle] Propiedad de las tablas...'
+  $p = Invoke-Probe @{ action = 'QUERY_PROBE'; ownership = $true }
+  if (-not $p) { return }
+  foreach ($t in 'CASES', 'SIGHTINGS', 'CASE_HISTORY', 'SYNC_CONTROL', 'SYNC_ERROR_LOG') {
+    $row = @($p.ownership | Where-Object { $_.name -eq $t })
+    if ($row.Count -ne 1) { FixtureFail "Oracle: tabla $t no encontrada (o duplicada) en ALL_TABLES" }
+    elseif ($row[0].owner -cne 'BELENSTAR') { FixtureFail "Oracle: $t pertenece a $($row[0].owner), no a BELENSTAR" }
+    else { Write-Host "  $t -> BELENSTAR" }
+  }
+
+  if (-not $owner) { FixtureFail 'Oracle: sin perfil del dueño; no se puede ejecutar la prueba extremo a extremo'; return }
+  Write-Host '[Oracle] Prueba extremo a extremo (máx. 60 s por paso)...'
+  $caseId = [guid]::NewGuid().ToString(); $sightId = [guid]::NewGuid().ToString()
+  $ts = (Get-Date).ToUniversalTime().ToString('o')
+  try {
+    $case = @{
+      caseId = $caseId; status = 'ACTIVO'; ownerSub = $owner.Sub; createdAt = $ts; updatedAt = $ts
+      person = @{ fullName = 'Fixture Oracle Sync'; nicknames = @(); age = 12; gender = 'F'; nationality = 'GT'; languages = @('es') }
+      physical = @{ heightCm = 140; build = 'delgada'; hair = 'castaño'; skinTone = 'trigueña'; distinguishingMarks = @() }
+      disappearance = @{ lastSeenAt = (Get-Date).ToUniversalTime().AddHours(-2).ToString('o'); location = @{ lat = 14.6349; lon = -90.5069; address = 'Fixture' }; clothing = 'Suéter azul'; circumstances = 'Fixture oracle sync' }
+      medical = @{ needsUrgentMedication = $false; cognitiveConditions = @() }
+      legal = @{ policeReportStatus = 'EN_TRAMITE'; complainantWhatsappVerified = $true }
+      complainant = @{ fullName = 'Fixture'; phone = $owner.Phone; email = $owner.Email }
+      media = @{ mainPhotoKey = $null; secondaryKeys = @() }
+    }
+    $sight = @{
+      sightingId = $sightId; caseId = $caseId; reporterSub = $owner.Sub; createdAt = $ts
+      description = 'Hallazgo fixture oracle sync'; location = @{ lat = 14.64; lon = -90.51 }
+      reporter = @{ email = 'fixture@example.org'; phone = '+50255512345' }; mediaKeys = @()
+      matchScore = 0; likelyMatch = $false
+    }
+    foreach ($e in @(@('cases', $TCases, $case, 'oc.json'), @('sightings', "$($o.prefix)-sightings", $sight, 'os.json'))) {
+      $ddb = @{}; foreach ($k in $e[2].Keys) { $ddb[$k] = ConvertTo-Ddb $e[2][$k] }
+      if (-not (AwsCli dynamodb put-item --table-name $e[1] --item (WriteJsonFile $e[3] $ddb))) { FixtureFail "Oracle: no se pudo crear $($e[0]) de prueba: $script:LastAwsError"; return }
+    }
+    $keys = @{ cases = @($caseId); sightings = @($sightId) }
+    $r = Wait-Probe $keys { param($x) @($x.rows.cases).Count -eq 1 -and @($x.rows.sightings).Count -eq 1 }
+    if (-not $r) { FixtureFail 'Oracle: el caso o el hallazgo no aparecieron en Oracle en 60 s'; return }
+    $c = $r.rows.cases[0]; $s = $r.rows.sightings[0]
+    if ($c.status -cne 'ACTIVO') { FixtureFail "Oracle: CASES.STATUS = '$($c.status)', se esperaba 'ACTIVO'" }
+    if ($c.is_deleted -cne 'N') { FixtureFail "Oracle: CASES.IS_DELETED = '$($c.is_deleted)', se esperaba 'N'" }
+    if ($s.case_id -cne $caseId) { FixtureFail "Oracle: SIGHTINGS.CASE_ID = '$($s.case_id)', se esperaba '$caseId'" }
+    if ($s.is_deleted -cne 'N') { FixtureFail "Oracle: SIGHTINGS.IS_DELETED = '$($s.is_deleted)', se esperaba 'N'" }
+    Write-Host '  caso y hallazgo replicados con los valores esperados'
+  } finally {
+    # Borrado en DynamoDB (también limpia si la prueba falló a medias) y comprobación del tombstone
+    [void](AwsCli dynamodb delete-item --table-name "$($o.prefix)-sightings" --key (WriteJsonFile 'odel-s.json' @{ sightingId = @{ S = $sightId } }))
+    [void](AwsCli dynamodb delete-item --table-name $TCases --key (WriteJsonFile 'odel-c.json' @{ caseId = @{ S = $caseId } }))
+  }
+  $keys = @{ cases = @($caseId); sightings = @($sightId) }
+  $t = Wait-Probe $keys { param($x) @($x.rows.cases).Count -eq 1 -and @($x.rows.sightings).Count -eq 1 -and $x.rows.cases[0].is_deleted -ceq 'Y' -and $x.rows.sightings[0].is_deleted -ceq 'Y' }
+  if ($t) { Write-Host '  tombstone (IS_DELETED = Y) confirmado para caso y hallazgo' }
+  else { FixtureFail 'Oracle: no se confirmó el tombstone (IS_DELETED = Y) en 60 s tras borrar en DynamoDB' }
+}
+
 $FixtureCaseId = $null
 $DisabledProfile = $null
 $exitCode = 1
@@ -202,6 +301,7 @@ try {
     node "$Root\api_gateway\validate-api.js"
     $apiExit = $LASTEXITCODE
   }
+  if ($SyncEnabled) { Test-OracleSync $owner }
   if ($FixtureFailures.Count -gt 0) {
     Write-Host "`nFixtures fallidos ($($FixtureFailures.Count)):" -ForegroundColor Red
     $FixtureFailures | ForEach-Object { Write-Host "  - $_" -ForegroundColor Red }

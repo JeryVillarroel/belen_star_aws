@@ -9,4 +9,8 @@ lambdas/poster/fonts/
 *.pem
 *.key
 secrets.*
-install/config.ps1
+
+# Wallet de Oracle ADB
+*.wallet.zip
+Wallet_*.zip
+wallet/

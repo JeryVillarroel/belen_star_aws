@@ -17,6 +17,7 @@
       "Projection": { "ProjectionType": "ALL" }
     }
   ],
+  "StreamSpecification": { "StreamEnabled": true, "StreamViewType": "NEW_AND_OLD_IMAGES" },
   "SSESpecification": { "Enabled": true },
   "Tags": [{ "Key": "app", "Value": "__PREFIX__" }]
 }

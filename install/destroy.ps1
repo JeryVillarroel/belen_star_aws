@@ -23,7 +23,7 @@ if ($null -eq $answer -or $answer.Trim() -cne $Expected) {
 
 # ---------- Utilidades
 # Falla (y detiene el script) ante cualquier error del CLI, salvo "no existe" (recurso ya eliminado).
-$NotFound = 'ResourceNotFoundException|NoSuchEntity|NotFoundException|NoSuchBucket|NoSuchKey|InvalidParameterException.*not found|does not exist|Not Found|404'
+$NotFound = 'ResourceNotFoundException|NonExistentQueue|QueueDoesNotExist|NoSuchEntity|NotFoundException|NoSuchBucket|NoSuchKey|InvalidParameterException.*not found|does not exist|Not Found|404'
 function Aws {
   $ErrorActionPreference = 'Continue'
   $o = & aws @args 2>&1
@@ -77,6 +77,107 @@ Step '[3/8] Cognito' {
   }
   if ($poolId) { AwsDelete cognito-idp delete-user-pool --user-pool-id $poolId | Out-Null }
   else { Write-Host '  pool no encontrado' }
+}
+
+# ---------- Sincronización Oracle (Req. 9.10): se elimina siempre, exista o no; lo inexistente se tolera.
+# NO toca Oracle_DB (esquema BELENSTAR, usuarios ni datos); eso se administra fuera de AWS.
+$SyncFunctions = 'replicator', 'backfiller', 'reconciler'
+$SyncFnName = @{}; foreach ($f in $SyncFunctions) { $SyncFnName[$f] = "$Prefix-$f" }
+$WalletBucket = "$Prefix-oracle-wallet-$Account"
+$SyncDlqName = "$Prefix-sync-dlq"
+$SyncTopicArn = "arn:aws:sns:${Region}:${Account}:$Prefix-sync-alarms"
+# Alarmas y programaciones de sincronización usan el prefijo "<prefijo>-sync-".
+$SyncNamePrefix = "$Prefix-sync-"
+
+Step '[Oracle 1/6] EventBridge Scheduler y alarmas de CloudWatch' {
+  $schedules = @()
+  try {
+    $json = Aws scheduler list-schedules --name-prefix $SyncNamePrefix --query 'Schedules[].{N:Name,G:GroupName}' --output json
+    if ($json) { $schedules = @($json | ConvertFrom-Json) }
+  } catch { if ($_.Exception.Message -notmatch $NotFound) { throw } }
+  foreach ($s in $schedules) {
+    Write-Host "  schedule $($s.N)"
+    AwsDelete scheduler delete-schedule --name $s.N --group-name $s.G | Out-Null
+  }
+  $alarms = @()
+  $json = Aws cloudwatch describe-alarms --alarm-name-prefix $SyncNamePrefix --query 'MetricAlarms[].AlarmName' --output json
+  if ($json) { $alarms = @($json | ConvertFrom-Json) }
+  for ($i = 0; $i -lt $alarms.Count; $i += 100) {
+    $chunk = @($alarms[$i..([Math]::Min($i + 99, $alarms.Count - 1))])
+    Write-Host "  alarmas: $($chunk -join ', ')"
+    AwsDelete cloudwatch delete-alarms --alarm-names @chunk | Out-Null
+  }
+  if (-not $schedules.Count -and -not $alarms.Count) { Write-Host '  (ninguna)' }
+}
+
+Step '[Oracle 2/6] Event Source Mappings, Lambdas, grupos de logs y roles' {
+  foreach ($f in $SyncFunctions) {
+    $fn = $SyncFnName[$f]
+    Write-Host "  $fn"
+    $uuids = @()
+    try {
+      $json = Aws lambda list-event-source-mappings --function-name $fn --query 'EventSourceMappings[].UUID' --output json
+      if ($json) { $uuids = @($json | ConvertFrom-Json) }
+    } catch { if ($_.Exception.Message -notmatch $NotFound) { throw } }
+    foreach ($u in $uuids) { AwsDelete lambda delete-event-source-mapping --uuid $u | Out-Null }
+    AwsDelete lambda delete-function --function-name $fn | Out-Null
+    AwsDelete logs delete-log-group --log-group-name "/aws/lambda/$fn" | Out-Null
+  }
+  # Roles: replicator, backfiller, reconciler y el rol del Scheduler (si existe).
+  $roles = @($SyncFunctions | ForEach-Object { "$($SyncFnName[$_])-role" }) + "$Prefix-sync-scheduler-role"
+  foreach ($role in $roles) {
+    Write-Host "  $role"
+    $inline = @(); $attached = @()
+    try {
+      $j = Aws iam list-role-policies --role-name $role --query 'PolicyNames' --output json
+      if ($j) { $inline = @($j | ConvertFrom-Json) }
+      $j = Aws iam list-attached-role-policies --role-name $role --query 'AttachedPolicies[].PolicyArn' --output json
+      if ($j) { $attached = @($j | ConvertFrom-Json) }
+    } catch { if ($_.Exception.Message -notmatch $NotFound) { throw } }
+    foreach ($p in $inline) { AwsDelete iam delete-role-policy --role-name $role --policy-name $p | Out-Null }
+    foreach ($a in $attached) { AwsDelete iam detach-role-policy --role-name $role --policy-arn $a | Out-Null }
+    AwsDelete iam delete-role --role-name $role | Out-Null
+  }
+}
+
+Step '[Oracle 3/6] Cola DLQ' {
+  $url = $null
+  try { $url = (Aws sqs get-queue-url --queue-name $SyncDlqName --query QueueUrl --output text).Trim() }
+  catch { if ($_.Exception.Message -notmatch $NotFound) { throw } }
+  if ($url -and $url -ne 'None') { AwsDelete sqs delete-queue --queue-url $url | Out-Null; Write-Host "  $SyncDlqName" }
+  else { Write-Host "  (no existe) $SyncDlqName" }
+}
+
+Step '[Oracle 4/6] Secretos (sin período de recuperación)' {
+  foreach ($sid in "$Prefix/oracle/wallet-password", "$Prefix/oracle/app-credentials") {
+    Write-Host "  $sid"
+    AwsDelete secretsmanager delete-secret --secret-id $sid --force-delete-without-recovery | Out-Null
+  }
+}
+
+Step '[Oracle 5/6] Tema SNS' {
+  AwsDelete sns delete-topic --topic-arn $SyncTopicArn | Out-Null
+}
+
+Step '[Oracle 6/6] Wallet_Bucket (todas las versiones y marcadores de borrado)' {
+  $exists = $true
+  try { Aws s3api head-bucket --bucket $WalletBucket | Out-Null } catch { $exists = $false }
+  if (-not $exists) { Write-Host "  bucket inexistente: $WalletBucket"; return }
+  $tmp = Join-Path ([IO.Path]::GetTempPath()) ("destroy-wallet-" + [guid]::NewGuid().ToString('N') + '.json')
+  try {
+    while ($true) {
+      $json = Aws s3api list-object-versions --bucket $WalletBucket --max-items 1000 --query '[Versions,DeleteMarkers][][].{Key:Key,VersionId:VersionId}' --output json
+      $items = @(); if ($json -and $json.Trim() -ne 'null') { $items = @($json | ConvertFrom-Json) }
+      if (-not $items.Count) { break }
+      $payload = @{ Objects = [object[]]@($items | ForEach-Object { @{ Key = $_.Key; VersionId = $_.VersionId } }); Quiet = $true } | ConvertTo-Json -Depth 5 -Compress
+      [IO.File]::WriteAllText($tmp, $payload, (New-Object Text.UTF8Encoding($false)))
+      $err = (Aws s3api delete-objects --bucket $WalletBucket --delete "file://$tmp" --query 'Errors[0].Message' --output text).Trim()
+      if ($err -and $err -ne 'None') { throw "No se pudo borrar una versión del Wallet_Bucket: $err" }
+      Write-Host "  eliminadas $($items.Count) versiones/marcadores"
+    }
+  } finally { Remove-Item $tmp -ErrorAction SilentlyContinue }
+  AwsDelete s3api delete-bucket --bucket $WalletBucket | Out-Null
+  Write-Host "  bucket eliminado: $WalletBucket"
 }
 
 # ---------- 4. Lambdas
