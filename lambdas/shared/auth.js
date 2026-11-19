@@ -38,6 +38,7 @@ const ACTIONS = {
   CHANGE_STATUS: 'changeStatus',
   CASE_MEDIA: 'caseMedia',
   POSTER: 'poster',
+  REPORT: 'report',
   PUBLISH: 'publish',
   RETRY: 'retry',
   CREATE_SIGHTING: 'createSighting',
@@ -72,6 +73,7 @@ function can(user, action, caseItem) {
     case ACTIONS.CHANGE_STATUS:
     case ACTIONS.CASE_MEDIA:
     case ACTIONS.POSTER:
+    case ACTIONS.REPORT:
     case ACTIONS.LIST_SIGHTINGS:
       return !!caseItem && (staff || owner);
     case ACTIONS.UPDATE_CASE:

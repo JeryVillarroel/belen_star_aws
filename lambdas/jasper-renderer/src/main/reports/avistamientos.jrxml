@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="avistamientos" pageWidth="535" pageHeight="842" columnWidth="535"
+              leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0"
+              whenNoDataType="NoDataSection">
+
+  <style name="Base" isDefault="true" fontName="Noto Sans" fontSize="10" forecolor="#222222"/>
+  <style name="Label" style="Base" fontSize="9" isBold="true" forecolor="#555555"/>
+
+  <parameter name="IMAGES" class="java.util.Map"/>
+
+  <field name="number" class="java.lang.String"><fieldDescription><![CDATA[number]]></fieldDescription></field>
+  <field name="seenAtText" class="java.lang.String"><fieldDescription><![CDATA[seenAtText]]></fieldDescription></field>
+  <field name="reportedAtText" class="java.lang.String"><fieldDescription><![CDATA[reportedAtText]]></fieldDescription></field>
+  <field name="address" class="java.lang.String"><fieldDescription><![CDATA[address]]></fieldDescription></field>
+  <field name="coordsText" class="java.lang.String"><fieldDescription><![CDATA[coordsText]]></fieldDescription></field>
+  <field name="description" class="java.lang.String"><fieldDescription><![CDATA[description]]></fieldDescription></field>
+  <field name="matchText" class="java.lang.String"><fieldDescription><![CDATA[matchText]]></fieldDescription></field>
+  <field name="likelyMatch" class="java.lang.String"><fieldDescription><![CDATA[likelyMatch]]></fieldDescription></field>
+  <field name="reporterName" class="java.lang.String"><fieldDescription><![CDATA[reporterName]]></fieldDescription></field>
+  <field name="reporterEmail" class="java.lang.String"><fieldDescription><![CDATA[reporterEmail]]></fieldDescription></field>
+  <field name="reporterPhone" class="java.lang.String"><fieldDescription><![CDATA[reporterPhone]]></fieldDescription></field>
+  <field name="mediaNote" class="java.lang.String"><fieldDescription><![CDATA[mediaNote]]></fieldDescription></field>
+  <field name="thumb1" class="java.lang.String"><fieldDescription><![CDATA[thumb1]]></fieldDescription></field>
+  <field name="thumb2" class="java.lang.String"><fieldDescription><![CDATA[thumb2]]></fieldDescription></field>
+  <field name="thumb3" class="java.lang.String"><fieldDescription><![CDATA[thumb3]]></fieldDescription></field>
+  <field name="thumb4" class="java.lang.String"><fieldDescription><![CDATA[thumb4]]></fieldDescription></field>
+
+  <detail>
+    <!-- Una ficha por avistamiento: texto a la izquierda (330 pt) y miniaturas 2x2 a la derecha -->
+    <band height="208" splitType="Prevent">
+      <rectangle>
+        <reportElement mode="Opaque" x="0" y="0" width="535" height="22" backcolor="#F1F1F1" forecolor="#F1F1F1"/>
+      </rectangle>
+      <textField isBlankWhenNull="true">
+        <reportElement x="8" y="3" width="330" height="16"/>
+        <textElement><font size="11" isBold="true"/></textElement>
+        <textFieldExpression><![CDATA["Avistamiento " + $F{number} + " · " + $F{reportedAtText}]]></textFieldExpression>
+      </textField>
+      <textField isBlankWhenNull="true">
+        <reportElement x="340" y="3" width="190" height="16" forecolor="#C62828">
+          <printWhenExpression><![CDATA["true".equals($F{likelyMatch})]]></printWhenExpression>
+        </reportElement>
+        <textElement textAlignment="Right"><font size="10" isBold="true"/></textElement>
+        <textFieldExpression><![CDATA["Coincidencia: " + $F{matchText} + " (probable)"]]></textFieldExpression>
+      </textField>
+      <textField isBlankWhenNull="true">
+        <reportElement x="340" y="3" width="190" height="16" forecolor="#222222">
+          <printWhenExpression><![CDATA[!"true".equals($F{likelyMatch})]]></printWhenExpression>
+        </reportElement>
+        <textElement textAlignment="Right"><font size="10" isBold="true"/></textElement>
+        <textFieldExpression><![CDATA["Coincidencia: " + $F{matchText}]]></textFieldExpression>
+      </textField>
+
+      <staticText>
+        <reportElement style="Label" x="8" y="28" width="320" height="14"/>
+        <text><![CDATA[VISTO EL / LUGAR]]></text>
+      </staticText>
+      <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+        <reportElement positionType="Float" x="8" y="41" width="320" height="14"/>
+        <textFieldExpression><![CDATA[$F{seenAtText} + ($F{address}.isEmpty() ? "" : " · " + $F{address}) + " (" + $F{coordsText} + ")"]]></textFieldExpression>
+      </textField>
+
+      <staticText>
+        <reportElement positionType="Float" style="Label" x="8" y="62" width="320" height="14"/>
+        <text><![CDATA[DESCRIPCIÓN]]></text>
+      </staticText>
+      <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+        <reportElement positionType="Float" x="8" y="75" width="320" height="14"/>
+        <textFieldExpression><![CDATA[$F{description}]]></textFieldExpression>
+      </textField>
+
+      <staticText>
+        <reportElement positionType="Float" style="Label" x="8" y="130" width="320" height="14"/>
+        <text><![CDATA[REPORTANTE]]></text>
+      </staticText>
+      <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+        <reportElement positionType="Float" x="8" y="143" width="320" height="14"/>
+        <textFieldExpression><![CDATA[$F{reporterName}]]></textFieldExpression>
+      </textField>
+      <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+        <reportElement positionType="Float" x="8" y="158" width="320" height="14"/>
+        <textFieldExpression><![CDATA["Correo: " + $F{reporterEmail}]]></textFieldExpression>
+      </textField>
+      <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+        <reportElement positionType="Float" x="8" y="173" width="320" height="14"/>
+        <textFieldExpression><![CDATA["Teléfono: " + $F{reporterPhone}]]></textFieldExpression>
+      </textField>
+      <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+        <reportElement positionType="Float" x="8" y="188" width="320" height="14" forecolor="#777777"/>
+        <textElement><font size="8"/></textElement>
+        <textFieldExpression><![CDATA[$F{mediaNote}]]></textFieldExpression>
+      </textField>
+
+      <image scaleImage="RetainShape" hAlign="Center" vAlign="Middle" onErrorType="Blank" isUsingCache="false">
+        <reportElement x="340" y="28" width="94" height="84"/>
+        <imageExpression class="java.io.InputStream"><![CDATA[com.belenstar.report.ImageUtil.stream($P{IMAGES}, $F{thumb1})]]></imageExpression>
+      </image>
+      <image scaleImage="RetainShape" hAlign="Center" vAlign="Middle" onErrorType="Blank" isUsingCache="false">
+        <reportElement x="438" y="28" width="94" height="84"/>
+        <imageExpression class="java.io.InputStream"><![CDATA[com.belenstar.report.ImageUtil.stream($P{IMAGES}, $F{thumb2})]]></imageExpression>
+      </image>
+      <image scaleImage="RetainShape" hAlign="Center" vAlign="Middle" onErrorType="Blank" isUsingCache="false">
+        <reportElement x="340" y="116" width="94" height="84"/>
+        <imageExpression class="java.io.InputStream"><![CDATA[com.belenstar.report.ImageUtil.stream($P{IMAGES}, $F{thumb3})]]></imageExpression>
+      </image>
+      <image scaleImage="RetainShape" hAlign="Center" vAlign="Middle" onErrorType="Blank" isUsingCache="false">
+        <reportElement x="438" y="116" width="94" height="84"/>
+        <imageExpression class="java.io.InputStream"><![CDATA[com.belenstar.report.ImageUtil.stream($P{IMAGES}, $F{thumb4})]]></imageExpression>
+      </image>
+
+      <line>
+        <reportElement positionType="Float" x="0" y="206" width="535" height="1" forecolor="#DDDDDD"/>
+      </line>
+    </band>
+  </detail>
+
+  <noData>
+    <band height="30">
+      <staticText>
+        <reportElement x="0" y="4" width="535" height="22" forecolor="#777777"/>
+        <textElement textAlignment="Center" verticalAlignment="Middle"><font size="11"/></textElement>
+        <text><![CDATA[Sin avistamientos reportados]]></text>
+      </staticText>
+    </band>
+  </noData>
+</jasperReport>

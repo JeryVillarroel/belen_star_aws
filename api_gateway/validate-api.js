@@ -92,6 +92,22 @@ function checkBad(name, res) {
 
 const expect = (name, res, status, code) => check(name, res, status, { code });
 
+// Descarga la URL prefirmada del reporte y comprueba que es un PDF (cabecera %PDF y tamaño razonable).
+async function checkPdf(name, res) {
+  const url = res && res.json && res.json.reportUrl;
+  if (!url) return skip(name, 'sin reportUrl');
+  try {
+    const r = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (r.status !== 200) return fail(name, 'status 200', `status ${r.status}`);
+    if (buf.subarray(0, 4).toString('latin1') !== '%PDF') return fail(name, 'cabecera %PDF', `primeros bytes ${JSON.stringify(buf.subarray(0, 8).toString('latin1'))}`);
+    if (buf.length < 5000) return fail(name, 'PDF de más de 5 KB', `${buf.length} bytes`);
+    ok(`${name} (${Math.round(buf.length / 1024)} KB)`);
+  } catch (e) {
+    fail(name, 'descarga del PDF', e && e.message);
+  }
+}
+
 const validCase = () => ({
   person: { fullName: 'Persona de Prueba', nicknames: ['Pru'], age: 12, gender: 'F', nationality: 'GT', languages: ['es'] },
   physical: { heightCm: 140, build: 'delgada', hair: 'castaño largo', skinTone: 'trigueña', distinguishingMarks: ['lunar en mejilla izquierda'] },
@@ -207,6 +223,12 @@ const ZERO_SUB = '00000000-0000-0000-0000-000000000001';
   const putCaseR = routeOf('PUT', '/cases/{caseId}');
   check('PUT /cases/{id}', await call('PUT', `/cases/${id}`, { token: T.owner, body: { disappearance: { clothing: 'Suéter azul y jeans' } } }), putCaseR.success || 200, { fields: putCaseR.fields });
   expect('PUT status como Denunciante -> 403', await call('PUT', `/cases/${id}/status`, { token: T.owner, body: { status: 'CERRADO' } }), 403);
+  const t0 = Date.now();
+  const repOwner = await call('GET', `/cases/${id}/report`, { token: T.owner });
+  check('GET /cases/{id}/report (dueño)', repOwner, 200, { shape: { reportUrl: 'string', reportKey: 'string', sightingsCount: 'number', expiresInSeconds: 'number' } });
+  console.log(`        (reporte generado en ${Date.now() - t0} ms)`);
+  await checkPdf('PDF del reporte (dueño) descargable', repOwner);
+  check('GET /cases/{id}/report inexistente -> 404', await call('GET', `/cases/${ZERO_ID}/report`, { token: T.owner }), 404);
   check('POST media-upload-url', await call('POST', `/cases/${id}/media-upload-url`, { token: T.owner, body: { kind: 'main', contentType: 'image/jpeg' } }), 200, { shape: { uploadUrl: 'string', key: 'string' } });
   checkBad('POST media-upload-url tipo inválido -> 400', await call('POST', `/cases/${id}/media-upload-url`, { token: T.owner, body: { kind: 'main', contentType: 'text/html' } }));
   checkBad('POST /cases/{id}/media inválido -> 400', await call('POST', `/cases/${id}/media`, { token: T.owner, body: { keys: 'no-es-arreglo' } }));
@@ -217,6 +239,7 @@ const ZERO_SUB = '00000000-0000-0000-0000-000000000001';
     expect('GET caso ajeno como otro Denunciante -> 403', await call('GET', `/cases/${id}`, { token: T.other }), 403);
     expect('PUT caso ajeno como otro Denunciante -> 403', await call('PUT', `/cases/${id}`, { token: T.other, body: { disappearance: { clothing: 'x' } } }), 403);
     expect('GET historial ajeno -> 403', await call('GET', `/cases/${id}/history`, { token: T.other }), 403);
+    expect('GET reporte PDF ajeno -> 403', await call('GET', `/cases/${id}/report`, { token: T.other }), 403);
   } else skip('403 sobre caso ajeno', 'TOKEN_OTHER no definido');
 
   // ---- Personal (Policia)
@@ -235,6 +258,9 @@ const ZERO_SUB = '00000000-0000-0000-0000-000000000001';
     check('GET /cases?status=EN_INVESTIGACION (staff)', await call('GET', '/cases?status=EN_INVESTIGACION', { token: T.police }), 200, { shape: { items: 'array' } });
     check('GET /cases/{id}/sightings (staff)', await call('GET', `/cases/${id}/sightings`, { token: T.police }), 200, { shape: { items: 'array' } });
     check('GET /cases/{id}/poster', await call('GET', `/cases/${id}/poster`, { token: T.police }), 200, { shape: { posterUrl: 'string', qrPayload: 'any' } });
+    const repStaff = await call('GET', `/cases/${id}/report`, { token: T.police });
+    check('GET /cases/{id}/report (staff)', repStaff, 200, { shape: { reportUrl: 'string', reportKey: 'string', sightingsCount: 'number', expiresInSeconds: 'number' } });
+    await checkPdf('PDF del reporte (staff) descargable', repStaff);
 
     // Publicar y reintentar son solo del dueño: el personal recibe 403 y los resultados no cambian.
     const snap = (r) => JSON.stringify(r.json && (r.json.publishResults || r.json.publish || null));

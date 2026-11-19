@@ -34,3 +34,7 @@ $MatchThreshold = '80'            # Umbral (%) para marcar una coincidencia faci
 # Fuentes del cartel (se descargan una vez a lambdas\poster\fonts)
 $FontRegularUrl = 'https://github.com/notofonts/notofonts.github.io/raw/main/fonts/NotoSans/hinted/ttf/NotoSans-Regular.ttf'
 $FontBoldUrl    = 'https://github.com/notofonts/notofonts.github.io/raw/main/fonts/NotoSans/hinted/ttf/NotoSans-Bold.ttf'
+
+# Reporte PDF (JasperReports): la Lambda Java se compila con Maven durante deploy.ps1
+$JavaHome       = ''              # Ruta de un JDK 17 o superior (vacío = variable de entorno JAVA_HOME), ej. C:\Program Files\Java\jdk-17
+$ReportTimeZone = 'America/Guatemala'   # Zona horaria de las fechas impresas en el reporte

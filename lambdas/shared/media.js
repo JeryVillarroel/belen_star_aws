@@ -15,6 +15,8 @@ const UPLOAD_CASES_SECONDS = 300;
 const UPLOAD_SIGHTINGS_SECONDS = 900;
 const GET_PUBLIC_SECONDS = 900;
 const GET_POSTER_SECONDS = 3600;
+// El PDF del reporte incluye datos personales de reportantes: vigencia corta.
+const GET_REPORT_SECONDS = 900;
 
 // contentLength (opcional): si se indica, queda firmado y S3 rechaza cuerpos de otro tamaño.
 async function presignUpload(prefix, contentType, allowVideo, expiresIn = UPLOAD_CASES_SECONDS, contentLength) {
@@ -34,5 +36,5 @@ const isVideoKey = (k) => k.toLowerCase().endsWith('.mp4');
 
 module.exports = {
   s3, BUCKET, presignUpload, presignGet, isVideoKey,
-  UPLOAD_CASES_SECONDS, UPLOAD_SIGHTINGS_SECONDS, GET_PUBLIC_SECONDS, GET_POSTER_SECONDS,
+  UPLOAD_CASES_SECONDS, UPLOAD_SIGHTINGS_SECONDS, GET_PUBLIC_SECONDS, GET_POSTER_SECONDS, GET_REPORT_SECONDS,
 };

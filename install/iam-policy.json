@@ -473,5 +473,96 @@
                                                         ]
                                        }
                                    ]
-                 }
+                 },
+    "report":  {
+                   "Version":  "2012-10-17",
+                   "Statement":  [
+                                     {
+                                         "Sid":  "UsersGuard",
+                                         "Effect":  "Allow",
+                                         "Action":  [
+                                                        "dynamodb:GetItem"
+                                                    ],
+                                         "Resource":  [
+                                                          "arn:aws:dynamodb:__REGION__:__ACCOUNT__:table/__PREFIX__-users"
+                                                      ]
+                                     },
+                                     {
+                                         "Sid":  "ActivityWrite",
+                                         "Effect":  "Allow",
+                                         "Action":  [
+                                                        "dynamodb:PutItem"
+                                                    ],
+                                         "Resource":  [
+                                                          "arn:aws:dynamodb:__REGION__:__ACCOUNT__:table/__PREFIX__-activity"
+                                                      ]
+                                     },
+                                     {
+                                         "Sid":  "Cases",
+                                         "Effect":  "Allow",
+                                         "Action":  [
+                                                        "dynamodb:GetItem"
+                                                    ],
+                                         "Resource":  [
+                                                          "arn:aws:dynamodb:__REGION__:__ACCOUNT__:table/__PREFIX__-cases"
+                                                      ]
+                                     },
+                                     {
+                                         "Sid":  "SightingsRead",
+                                         "Effect":  "Allow",
+                                         "Action":  [
+                                                        "dynamodb:Query"
+                                                    ],
+                                         "Resource":  [
+                                                          "arn:aws:dynamodb:__REGION__:__ACCOUNT__:table/__PREFIX__-sightings/index/caseId-createdAt-index"
+                                                      ]
+                                     },
+                                     {
+                                         "Sid":  "ReportFiles",
+                                         "Effect":  "Allow",
+                                         "Action":  [
+                                                        "s3:GetObject"
+                                                    ],
+                                         "Resource":  [
+                                                          "arn:aws:s3:::__BUCKET__/reports/*"
+                                                      ]
+                                     },
+                                     {
+                                         "Sid":  "InvokeRenderer",
+                                         "Effect":  "Allow",
+                                         "Action":  [
+                                                        "lambda:InvokeFunction"
+                                                    ],
+                                         "Resource":  [
+                                                          "arn:aws:lambda:__REGION__:__ACCOUNT__:function:__PREFIX__-jasper-renderer",
+                                                          "arn:aws:lambda:__REGION__:__ACCOUNT__:function:__PREFIX__-jasper-renderer:*"
+                                                      ]
+                                     }
+                                 ]
+               },
+    "jasper_renderer":  {
+                            "Version":  "2012-10-17",
+                            "Statement":  [
+                                              {
+                                                  "Sid":  "ReadImages",
+                                                  "Effect":  "Allow",
+                                                  "Action":  [
+                                                                 "s3:GetObject"
+                                                             ],
+                                                  "Resource":  [
+                                                                   "arn:aws:s3:::__BUCKET__/*"
+                                                               ]
+                                              },
+                                              {
+                                                  "Sid":  "WriteReports",
+                                                  "Effect":  "Allow",
+                                                  "Action":  [
+                                                                 "s3:PutObject"
+                                                             ],
+                                                  "Resource":  [
+                                                                   "arn:aws:s3:::__BUCKET__/reports/*"
+                                                               ]
+                                              }
+                                          ]
+                        }
 }

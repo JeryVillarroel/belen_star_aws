@@ -49,7 +49,7 @@ $OutFile = "$PSScriptRoot\.outputs.json"
 $o = $null
 if (Test-Path $OutFile) { $o = Get-Content $OutFile -Raw | ConvertFrom-Json }
 
-$functions = 'users', 'admin', 'auth_trigger', 'cases', 'sightings', 'poster', 'publisher', 'notifier'
+$functions = 'users', 'admin', 'auth_trigger', 'cases', 'sightings', 'poster', 'publisher', 'notifier', 'report', 'jasper_renderer'
 $fnName = @{}; foreach ($f in $functions) { $fnName[$f] = "$Prefix-$($f -replace '_','-')" }
 $Collection = "$Prefix-faces"
 $TableFiles = 'cases', 'history', 'sightings', 'users', 'verifications', 'activity', 'phone-claims'
@@ -80,7 +80,7 @@ Step '[3/8] Cognito' {
 }
 
 # ---------- 4. Lambdas
-Step '[4/8] Lambdas (8)' {
+Step '[4/8] Lambdas (10)' {
   foreach ($f in $functions) {
     Write-Host "  $($fnName[$f])"
     AwsDelete lambda delete-function --function-name $fnName[$f] | Out-Null

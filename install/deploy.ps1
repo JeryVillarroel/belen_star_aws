@@ -1,5 +1,7 @@
 # Despliegue completo con AWS CLI. Idempotente: se puede ejecutar varias veces.
-# Requisitos: AWS CLI v2 configurado, Node.js 20+ y npm, tar (incluido en Windows 10+).
+# Requisitos: AWS CLI v2 configurado, Node.js 20+ y npm, tar (incluido en Windows 10+),
+# y para la Lambda Java de reportes (JasperReports): JDK 17 o superior y Apache Maven 3.9+.
+# Maven usa $JavaHome de install\config.ps1 (o la variable de entorno JAVA_HOME) para compilar.
 # Uso: .\install\deploy.ps1
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path $PSScriptRoot -Parent
@@ -21,6 +23,14 @@ if ($empty.Count) { Fail "Valores obligatorios vacíos en install\config.ps1: $(
 if ($Prefix -notmatch '^[a-z0-9][a-z0-9-]*$') { Fail 'Prefix inválido: use minúsculas, números y guiones.' }
 if (-not (Get-Command aws -ErrorAction SilentlyContinue)) { Fail 'No se encontró AWS CLI (aws).' }
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Fail 'No se encontró Node.js (node).' }
+if (-not (Get-Command mvn -ErrorAction SilentlyContinue)) { Fail 'No se encontró Apache Maven (mvn); es necesario para compilar la Lambda Java de reportes.' }
+# JDK para Maven: $JavaHome (config.ps1) o JAVA_HOME. Debe ser 17 o superior.
+$BuildJavaHome = if ((Get-Variable JavaHome -ErrorAction SilentlyContinue) -and ([string]$JavaHome).Trim()) { ([string]$JavaHome).Trim() } else { $env:JAVA_HOME }
+if (-not $BuildJavaHome -or -not (Test-Path "$BuildJavaHome\bin\java.exe")) { Fail 'Defina $JavaHome en install\config.ps1 (o JAVA_HOME) con la ruta de un JDK 17 o superior.' }
+$javaVersionLine = (& cmd /c "`"$BuildJavaHome\bin\java.exe`" -version 2>&1" | Select-Object -First 1)
+if ($javaVersionLine -notmatch '"(\d+)(\.(\d+))?') { Fail "No se pudo leer la versión de Java de $BuildJavaHome." }
+$javaMajor = if ($Matches[1] -eq '1') { [int]$Matches[3] } else { [int]$Matches[1] }
+if ($javaMajor -lt 17) { Fail "Se requiere JDK 17 o superior; $BuildJavaHome es Java $javaMajor." }
 
 $Build = "$Root\aux_files\build"; New-Item -ItemType Directory -Force $Build | Out-Null
 $TableFiles = 'cases', 'history', 'sightings', 'users', 'verifications', 'activity', 'phone-claims'
@@ -51,8 +61,9 @@ function Template($file, $map) { $t = Get-Content $file -Raw -Encoding UTF8; for
 
 $env:AWS_DEFAULT_REGION = $Region; if ($Profile) { $env:AWS_PROFILE = $Profile }
 
-$functions = 'users', 'admin', 'auth_trigger', 'cases', 'sightings', 'poster', 'publisher', 'notifier'
+$functions = 'users', 'admin', 'auth_trigger', 'cases', 'sightings', 'poster', 'publisher', 'notifier', 'report', 'jasper_renderer'
 $fnName = @{}; foreach ($f in $functions) { $fnName[$f] = "$Prefix-$($f -replace '_','-')" }
+$JavaFunctions = 'jasper_renderer'   # el resto son Node.js 20
 $Collection = "$Prefix-faces"
 $OutFile = "$PSScriptRoot\.outputs.json"
 $Outputs = @{}
@@ -185,6 +196,17 @@ Step '[7/10] Empaquetando Lambdas' {
   }
   if (-not (Get-ChildItem $fontDir -Filter *.ttf -ErrorAction SilentlyContinue)) { throw "No hay fuentes .ttf en $fontDir (el cartel las necesita)" }
   foreach ($fn in $functions) {
+    if ($JavaFunctions -contains $fn) {
+      # Lambda Java: Maven compila las plantillas Jasper y arma target\<proyecto>.zip (clases + lib/).
+      $proj = "$Root\lambdas\$($fn -replace '_','-')"
+      $env:JAVA_HOME = $BuildJavaHome
+      Push-Location $proj
+      try { & cmd /c 'mvn -q -B -DskipTests clean package'; if ($LASTEXITCODE) { throw "Maven falló en $fn" } } finally { Pop-Location }
+      $built = "$proj\target\$($fn -replace '_','-').zip"
+      if (-not (Test-Path $built)) { throw "No se generó $built" }
+      Copy-Item $built "$Build\$fn.zip" -Force
+      continue
+    }
     $dir = "$Build\$fn"; if (Test-Path $dir) { Remove-Item -Recurse -Force $dir }
     Copy-Item -Recurse "$Root\lambdas\$fn" $dir
     Copy-Item -Recurse "$Root\lambdas\shared" "$dir\shared"
@@ -211,6 +233,7 @@ Step '[8/10] Lambdas' {
     TABLE_PHONE_CLAIMS = $TableNames['phone-claims']; TABLE_ACTIVITY = $TableNames['activity']
     MEDIA_BUCKET = $Bucket; CORS_ORIGIN = $CorsOrigin; PORTAL_URL = $PortalUrl; PUBLIC_CONTACT = $PublicContact
     FN_NOTIFIER = $fnName['notifier']; FN_PUBLISHER = $fnName['publisher']; FN_POSTER = $fnName['poster']
+    FN_REPORT_RENDERER = "$($fnName['jasper_renderer']):live"   # alias que apunta a la versión publicada (SnapStart)
   }
   $kapso = @{ KAPSO_API_KEY = $KapsoApiKey; KAPSO_PHONE_NUMBER_ID = $KapsoPhoneNumberId; KAPSO_BASE_URL = $KapsoBaseUrl }
   $extra = @{
@@ -222,8 +245,11 @@ Step '[8/10] Lambdas' {
     poster       = @{ FONT_FAMILY = 'Noto Sans' }
     publisher    = $kapso + @{ WHATSAPP_BROADCAST_TO = $WhatsappBroadcastTo; FB_PAGE_ID = $FbPageId; FB_PAGE_TOKEN = $FbPageToken; TIKTOK_ACCESS_TOKEN = $TiktokAccessToken; TIKTOK_POST_MODE = $TiktokPostMode }
     notifier     = $kapso + @{ SES_FROM_EMAIL = $SesFrom; POLICE_EMAILS = $PoliceEmails; POLICE_PHONES = $PolicePhones }
+    report       = @{ TZ_NAME = $ReportTimeZone }
+    jasper_renderer = @{ JAVA_TOOL_OPTIONS = '-Djava.awt.headless=true -XX:+TieredCompilation -XX:TieredStopAtLevel=1' }
   }
-  $spec = @{ users = @(15, 256); admin = @(30, 256); auth_trigger = @(10, 256); cases = @(30, 512); sightings = @(60, 512); poster = @(30, 1024); publisher = @(60, 512); notifier = @(60, 256) }
+  $spec = @{ users = @(15, 256); admin = @(30, 256); auth_trigger = @(10, 256); cases = @(30, 512); sightings = @(60, 512); poster = @(30, 1024); publisher = @(60, 512); notifier = @(60, 256)
+             report = @(60, 512); jasper_renderer = @(60, 1536) }   # API Gateway corta a los 29 s
 
   foreach ($fn in $functions) {
     $name = $fnName[$fn]
@@ -231,24 +257,39 @@ Step '[8/10] Lambdas' {
     foreach ($k in $extra[$fn].Keys) { if ($extra[$fn][$k]) { $vars[$k] = [string]$extra[$fn][$k] } }
     $envFile = "$Build\$fn.env.json"
     WriteJson $envFile @{ Variables = $vars }
+    $isJava = $JavaFunctions -contains $fn
+    $runtime = if ($isJava) { 'java17' } else { 'nodejs20.x' }
+    $handler = if ($isJava) { 'com.belenstar.report.ReportHandler::handleRequest' } else { 'index.handler' }
+    $snap = if ($isJava) { @('--snap-start', 'ApplyOn=PublishedVersions') } else { @() }
     try {
       $zipArg = "fileb://$(Fwd "$Build\$fn.zip")"
       if (AwsTry lambda get-function --function-name $name) {
         Aws lambda update-function-code --function-name $name --zip-file $zipArg | Out-Null
         Aws lambda wait function-updated --function-name $name
-        Aws lambda update-function-configuration --function-name $name --role $RoleArn[$fn] --timeout $spec[$fn][0] --memory-size $spec[$fn][1] --environment "file://$(Fwd $envFile)" | Out-Null
+        Aws lambda update-function-configuration --function-name $name --role $RoleArn[$fn] --timeout $spec[$fn][0] --memory-size $spec[$fn][1] --environment "file://$(Fwd $envFile)" @snap | Out-Null
         Aws lambda wait function-updated --function-name $name
         Write-Host "  actualizada: $name"
       } else {
         for ($i = 1; $true; $i++) {
           try {
-            Aws lambda create-function --function-name $name --runtime nodejs20.x --handler index.handler --role $RoleArn[$fn] --zip-file $zipArg `
-              --timeout $spec[$fn][0] --memory-size $spec[$fn][1] --environment "file://$(Fwd $envFile)" | Out-Null
+            Aws lambda create-function --function-name $name --runtime $runtime --handler $handler --role $RoleArn[$fn] --zip-file $zipArg `
+              --timeout $spec[$fn][0] --memory-size $spec[$fn][1] --environment "file://$(Fwd $envFile)" @snap | Out-Null
             break
           } catch { if ($i -ge 4 -or $_.Exception.Message -notmatch 'cannot be assumed') { throw }; Start-Sleep 10 }
         }
         Aws lambda wait function-active --function-name $name
         Write-Host "  creada: $name"
+      }
+      if ($isJava) {
+        # SnapStart solo se aplica a versiones publicadas: la Lambda de reportes invoca el alias "live".
+        $ver = (Aws lambda publish-version --function-name $name --query Version --output text).Trim()
+        Aws lambda wait published-version-active --function-name $name --qualifier $ver
+        if (AwsTry lambda get-alias --function-name $name --name live) {
+          Aws lambda update-alias --function-name $name --name live --function-version $ver | Out-Null
+        } else {
+          Aws lambda create-alias --function-name $name --name live --function-version $ver | Out-Null
+        }
+        Write-Host "  versión $ver publicada con alias live: $name"
       }
     } finally { Remove-Item $envFile -ErrorAction SilentlyContinue }   # contiene secretos
   }
@@ -286,7 +327,7 @@ Step '[10/10] API Gateway' {
     $ApiId = (Aws apigateway import-rest-api --body "fileb://$(Fwd $oas)" --query id --output text).Trim()
     $Outputs['apiId'] = $ApiId
   }
-  foreach ($fn in 'users', 'admin', 'cases', 'sightings', 'poster', 'publisher') {
+  foreach ($fn in 'users', 'admin', 'cases', 'sightings', 'poster', 'publisher', 'report') {
     AwsTry lambda add-permission --function-name $fnName[$fn] --statement-id apigw-invoke --action lambda:InvokeFunction `
       --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:${Account}:$ApiId/*/*/*" | Out-Null
   }

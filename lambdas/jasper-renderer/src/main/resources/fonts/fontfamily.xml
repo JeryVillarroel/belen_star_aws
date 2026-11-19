@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<fontFamilies>
+  <fontFamily name="Noto Sans">
+    <normal><![CDATA[fonts/NotoSans-Regular.ttf]]></normal>
+    <bold><![CDATA[fonts/NotoSans-Bold.ttf]]></bold>
+    <italic><![CDATA[fonts/NotoSans-Regular.ttf]]></italic>
+    <boldItalic><![CDATA[fonts/NotoSans-Bold.ttf]]></boldItalic>
+    <pdfEncoding><![CDATA[Identity-H]]></pdfEncoding>
+    <pdfEmbedded><![CDATA[true]]></pdfEmbedded>
+  </fontFamily>
+</fontFamilies>

@@ -1,0 +1,271 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="ficha_caso" pageWidth="595" pageHeight="842" columnWidth="535"
+              leftMargin="30" rightMargin="30" topMargin="30" bottomMargin="40">
+
+  <style name="Base" isDefault="true" fontName="Noto Sans" fontSize="10" forecolor="#222222"/>
+  <style name="Label" style="Base" fontSize="10" isBold="true" forecolor="#555555"/>
+  <style name="Section" style="Base" fontSize="13" isBold="true" forecolor="#C62828"/>
+
+  <parameter name="IMAGES" class="java.util.Map"/>
+  <parameter name="SUBREPORT" class="net.sf.jasperreports.engine.JasperReport"/>
+
+  <field name="caseId" class="java.lang.String"><fieldDescription><![CDATA[caseId]]></fieldDescription></field>
+  <field name="caseShort" class="java.lang.String"><fieldDescription><![CDATA[caseShort]]></fieldDescription></field>
+  <field name="statusText" class="java.lang.String"><fieldDescription><![CDATA[statusText]]></fieldDescription></field>
+  <field name="fullName" class="java.lang.String"><fieldDescription><![CDATA[fullName]]></fieldDescription></field>
+  <field name="nicknames" class="java.lang.String"><fieldDescription><![CDATA[nicknames]]></fieldDescription></field>
+  <field name="ageText" class="java.lang.String"><fieldDescription><![CDATA[ageText]]></fieldDescription></field>
+  <field name="gender" class="java.lang.String"><fieldDescription><![CDATA[gender]]></fieldDescription></field>
+  <field name="heightText" class="java.lang.String"><fieldDescription><![CDATA[heightText]]></fieldDescription></field>
+  <field name="physicalText" class="java.lang.String"><fieldDescription><![CDATA[physicalText]]></fieldDescription></field>
+  <field name="marks" class="java.lang.String"><fieldDescription><![CDATA[marks]]></fieldDescription></field>
+  <field name="lastSeenText" class="java.lang.String"><fieldDescription><![CDATA[lastSeenText]]></fieldDescription></field>
+  <field name="address" class="java.lang.String"><fieldDescription><![CDATA[address]]></fieldDescription></field>
+  <field name="clothing" class="java.lang.String"><fieldDescription><![CDATA[clothing]]></fieldDescription></field>
+  <field name="circumstances" class="java.lang.String"><fieldDescription><![CDATA[circumstances]]></fieldDescription></field>
+  <field name="urgentMedication" class="java.lang.String"><fieldDescription><![CDATA[urgentMedication]]></fieldDescription></field>
+  <field name="medicalText" class="java.lang.String"><fieldDescription><![CDATA[medicalText]]></fieldDescription></field>
+  <field name="legalText" class="java.lang.String"><fieldDescription><![CDATA[legalText]]></fieldDescription></field>
+  <field name="complainantText" class="java.lang.String"><fieldDescription><![CDATA[complainantText]]></fieldDescription></field>
+  <field name="contact" class="java.lang.String"><fieldDescription><![CDATA[contact]]></fieldDescription></field>
+  <field name="photoKey" class="java.lang.String"><fieldDescription><![CDATA[photoKey]]></fieldDescription></field>
+  <field name="sightingsCount" class="java.lang.String"><fieldDescription><![CDATA[sightingsCount]]></fieldDescription></field>
+  <field name="generatedAtText" class="java.lang.String"><fieldDescription><![CDATA[generatedAtText]]></fieldDescription></field>
+
+  <pageHeader>
+    <band height="58">
+      <rectangle>
+        <reportElement x="0" y="0" width="535" height="48" backcolor="#C62828" forecolor="#C62828"/>
+        <graphicElement><pen lineWidth="0"/></graphicElement>
+      </rectangle>
+      <staticText>
+        <reportElement x="14" y="8" width="360" height="32" forecolor="#FFFFFF"/>
+        <textElement verticalAlignment="Middle"><font size="22" isBold="true"/></textElement>
+        <text><![CDATA[PERSONA DESAPARECIDA]]></text>
+      </staticText>
+      <textField isBlankWhenNull="true">
+        <reportElement x="380" y="8" width="145" height="32" forecolor="#FFFFFF"/>
+        <textElement textAlignment="Right" verticalAlignment="Middle"><font size="10"/></textElement>
+        <textFieldExpression><![CDATA["Caso " + $F{caseShort}]]></textFieldExpression>
+      </textField>
+    </band>
+  </pageHeader>
+
+  <detail>
+    <!-- Banda 1: ficha de la persona -->
+    <band height="660" splitType="Stretch">
+      <rectangle>
+        <reportElement x="0" y="4" width="200" height="250" backcolor="#EEEEEE" forecolor="#BBBBBB"/>
+      </rectangle>
+      <staticText>
+        <reportElement x="0" y="110" width="200" height="30" forecolor="#777777"/>
+        <textElement textAlignment="Center"><font size="11"/></textElement>
+        <text><![CDATA[Sin fotografía]]></text>
+      </staticText>
+      <image scaleImage="RetainShape" hAlign="Center" vAlign="Middle" onErrorType="Blank" isUsingCache="false">
+        <reportElement x="2" y="6" width="196" height="246"/>
+        <imageExpression class="java.io.InputStream"><![CDATA[com.belenstar.report.ImageUtil.stream($P{IMAGES}, $F{photoKey})]]></imageExpression>
+      </image>
+
+      <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+        <reportElement x="215" y="4" width="320" height="40"/>
+        <textElement><font size="20" isBold="true"/></textElement>
+        <textFieldExpression><![CDATA[$F{fullName}]]></textFieldExpression>
+      </textField>
+      <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+        <reportElement positionType="Float" x="215" y="46" width="320" height="16" forecolor="#555555"/>
+        <textElement><font size="10"/></textElement>
+        <textFieldExpression><![CDATA[$F{nicknames}.isEmpty() ? "" : "Apodos: " + $F{nicknames}]]></textFieldExpression>
+      </textField>
+
+      <staticText>
+        <reportElement positionType="Float" style="Label" x="215" y="70" width="320" height="16"/>
+        <text><![CDATA[Edad]]></text>
+      </staticText>
+      <textField isBlankWhenNull="true">
+        <reportElement positionType="Float" x="295" y="70" width="240" height="16"/>
+        <textFieldExpression><![CDATA[$F{ageText}]]></textFieldExpression>
+      </textField>
+      <staticText>
+        <reportElement positionType="Float" style="Label" x="215" y="88" width="320" height="16"/>
+        <text><![CDATA[Género]]></text>
+      </staticText>
+      <textField isBlankWhenNull="true">
+        <reportElement positionType="Float" x="295" y="88" width="240" height="16"/>
+        <textFieldExpression><![CDATA[$F{gender}]]></textFieldExpression>
+      </textField>
+      <staticText>
+        <reportElement positionType="Float" style="Label" x="215" y="106" width="320" height="16"/>
+        <text><![CDATA[Estatura]]></text>
+      </staticText>
+      <textField isBlankWhenNull="true">
+        <reportElement positionType="Float" x="295" y="106" width="240" height="16"/>
+        <textFieldExpression><![CDATA[$F{heightText}]]></textFieldExpression>
+      </textField>
+      <staticText>
+        <reportElement positionType="Float" style="Label" x="215" y="124" width="320" height="16"/>
+        <text><![CDATA[Estado]]></text>
+      </staticText>
+      <textField isBlankWhenNull="true">
+        <reportElement positionType="Float" x="295" y="124" width="240" height="16"/>
+        <textFieldExpression><![CDATA[$F{statusText}]]></textFieldExpression>
+      </textField>
+      <staticText>
+        <reportElement positionType="Float" style="Label" x="215" y="142" width="320" height="16"/>
+        <text><![CDATA[Rasgos]]></text>
+      </staticText>
+      <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+        <reportElement positionType="Float" x="295" y="142" width="240" height="16"/>
+        <textFieldExpression><![CDATA[$F{physicalText}]]></textFieldExpression>
+      </textField>
+      <staticText>
+        <reportElement positionType="Float" style="Label" x="215" y="162" width="320" height="16"/>
+        <text><![CDATA[Señas]]></text>
+      </staticText>
+      <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+        <reportElement positionType="Float" x="295" y="162" width="240" height="16"/>
+        <textFieldExpression><![CDATA[$F{marks}]]></textFieldExpression>
+      </textField>
+      <staticText>
+        <reportElement positionType="Float" style="Label" x="215" y="182" width="320" height="16"/>
+        <text><![CDATA[Denuncia]]></text>
+      </staticText>
+      <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+        <reportElement positionType="Float" x="295" y="182" width="240" height="16"/>
+        <textFieldExpression><![CDATA[$F{legalText}]]></textFieldExpression>
+      </textField>
+      <staticText>
+        <reportElement positionType="Float" style="Label" x="215" y="202" width="320" height="16"/>
+        <text><![CDATA[Denunciante]]></text>
+      </staticText>
+      <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+        <reportElement positionType="Float" x="295" y="202" width="240" height="16"/>
+        <textFieldExpression><![CDATA[$F{complainantText}]]></textFieldExpression>
+      </textField>
+
+      <line>
+        <reportElement positionType="Float" x="0" y="268" width="535" height="1" forecolor="#C62828"/>
+      </line>
+
+      <!-- Bloque izquierdo (410 pt); el QR queda a la derecha -->
+      <staticText>
+        <reportElement positionType="Float" style="Section" x="0" y="276" width="410" height="20"/>
+        <text><![CDATA[Visto por última vez]]></text>
+      </staticText>
+      <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+        <reportElement positionType="Float" x="0" y="298" width="410" height="16"/>
+        <textElement><font isBold="true"/></textElement>
+        <textFieldExpression><![CDATA[$F{lastSeenText}]]></textFieldExpression>
+      </textField>
+      <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+        <reportElement positionType="Float" x="0" y="316" width="410" height="16"/>
+        <textFieldExpression><![CDATA[$F{address}]]></textFieldExpression>
+      </textField>
+
+      <staticText>
+        <reportElement positionType="Float" style="Section" x="0" y="344" width="410" height="20"/>
+        <text><![CDATA[Vestimenta]]></text>
+      </staticText>
+      <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+        <reportElement positionType="Float" x="0" y="366" width="410" height="16"/>
+        <textFieldExpression><![CDATA[$F{clothing}]]></textFieldExpression>
+      </textField>
+
+      <staticText>
+        <reportElement positionType="Float" style="Section" x="0" y="394" width="410" height="20">
+          <printWhenExpression><![CDATA[!$F{circumstances}.isEmpty()]]></printWhenExpression>
+        </reportElement>
+        <text><![CDATA[Circunstancias]]></text>
+      </staticText>
+      <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+        <reportElement positionType="Float" x="0" y="416" width="410" height="16">
+          <printWhenExpression><![CDATA[!$F{circumstances}.isEmpty()]]></printWhenExpression>
+        </reportElement>
+        <textFieldExpression><![CDATA[$F{circumstances}]]></textFieldExpression>
+      </textField>
+
+      <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+        <reportElement positionType="Float" mode="Opaque" backcolor="#C62828" forecolor="#FFFFFF" x="0" y="446" width="535" height="30">
+          <printWhenExpression><![CDATA["true".equals($F{urgentMedication})]]></printWhenExpression>
+        </reportElement>
+        <textElement textAlignment="Center" verticalAlignment="Middle"><font size="14" isBold="true"/></textElement>
+        <textFieldExpression><![CDATA["REQUIERE MEDICACIÓN URGENTE"]]></textFieldExpression>
+      </textField>
+
+      <staticText>
+        <reportElement positionType="Float" style="Section" x="0" y="486" width="535" height="20">
+          <printWhenExpression><![CDATA[!$F{medicalText}.isEmpty()]]></printWhenExpression>
+        </reportElement>
+        <text><![CDATA[Información médica]]></text>
+      </staticText>
+      <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+        <reportElement positionType="Float" x="0" y="508" width="535" height="16">
+          <printWhenExpression><![CDATA[!$F{medicalText}.isEmpty()]]></printWhenExpression>
+        </reportElement>
+        <textFieldExpression><![CDATA[$F{medicalText}]]></textFieldExpression>
+      </textField>
+
+      <!-- QR a la derecha del bloque "Visto por última vez" -->
+      <image scaleImage="RetainShape" hAlign="Center" vAlign="Middle" onErrorType="Blank" isUsingCache="false">
+        <reportElement x="425" y="276" width="110" height="110"/>
+        <imageExpression class="java.io.InputStream"><![CDATA[com.belenstar.report.ImageUtil.stream($P{IMAGES}, "__qr__")]]></imageExpression>
+      </image>
+      <staticText>
+        <reportElement x="415" y="388" width="130" height="26" forecolor="#555555"/>
+        <textElement textAlignment="Center"><font size="8"/></textElement>
+        <text><![CDATA[Escanee el QR con los datos del caso]]></text>
+      </staticText>
+      <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+        <reportElement x="415" y="416" width="130" height="28" forecolor="#555555"/>
+        <textElement textAlignment="Center"><font size="8"/></textElement>
+        <textFieldExpression><![CDATA[$F{contact}.isEmpty() ? "" : "Contacto: " + $F{contact}]]></textFieldExpression>
+      </textField>
+    </band>
+
+    <!-- Banda 2: detalle de avistamientos, siempre en página nueva -->
+    <band height="64" splitType="Stretch">
+      <break>
+        <reportElement x="0" y="0" width="535" height="1"/>
+      </break>
+      <textField isBlankWhenNull="true">
+        <reportElement style="Section" x="0" y="6" width="535" height="22"/>
+        <textElement><font size="15"/></textElement>
+        <textFieldExpression><![CDATA["Detalle de avistamientos (" + $F{sightingsCount} + ")"]]></textFieldExpression>
+      </textField>
+      <subreport>
+        <reportElement positionType="Float" x="0" y="34" width="535" height="20"/>
+        <subreportParameter name="IMAGES">
+          <subreportParameterExpression><![CDATA[$P{IMAGES}]]></subreportParameterExpression>
+        </subreportParameter>
+        <dataSourceExpression><![CDATA[((net.sf.jasperreports.engine.data.JsonDataSource)$P{REPORT_DATA_SOURCE}).subDataSource("sightings")]]></dataSourceExpression>
+        <subreportExpression><![CDATA[$P{SUBREPORT}]]></subreportExpression>
+      </subreport>
+    </band>
+  </detail>
+
+  <pageFooter>
+    <band height="22">
+      <line>
+        <reportElement x="0" y="0" width="535" height="1" forecolor="#BBBBBB"/>
+      </line>
+      <textField isBlankWhenNull="true">
+        <reportElement x="0" y="4" width="400" height="14" forecolor="#777777"/>
+        <textElement><font size="8"/></textElement>
+        <textFieldExpression><![CDATA["Documento confidencial. Generado el " + $F{generatedAtText} + " · Caso " + $F{caseShort}]]></textFieldExpression>
+      </textField>
+      <textField>
+        <reportElement x="400" y="4" width="105" height="14" forecolor="#777777"/>
+        <textElement textAlignment="Right"><font size="8"/></textElement>
+        <textFieldExpression><![CDATA["Página " + $V{PAGE_NUMBER} + " de"]]></textFieldExpression>
+      </textField>
+      <textField evaluationTime="Report">
+        <reportElement x="505" y="4" width="30" height="14" forecolor="#777777"/>
+        <textElement textAlignment="Left"><font size="8"/></textElement>
+        <textFieldExpression><![CDATA[" " + $V{PAGE_NUMBER}]]></textFieldExpression>
+      </textField>
+    </band>
+  </pageFooter>
+</jasperReport>

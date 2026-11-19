@@ -10,6 +10,7 @@ const PUBLISH_RESULTS = ['success', 'failed', 'not_configured'];
 const NOTIFY_CHANNELS = ['email', 'whatsapp'];
 const NOTIFY_RESULTS = ['sent', 'failed', 'skipped'];
 const POSTER_RESULTS = ['success', 'failed'];
+const REPORT_RESULTS = ['success', 'failed'];
 
 function isValidDate(s) {
   if (typeof s !== 'string' || !DATE_RE.test(s)) return false;
@@ -74,6 +75,7 @@ function emptyStats(from, to) {
       byResult: zeroMap(NOTIFY_RESULTS),
     },
     posterGenerations: { byResult: zeroMap(POSTER_RESULTS) },
+    reportGenerations: { byResult: zeroMap(REPORT_RESULTS) },
   };
 }
 
@@ -108,6 +110,9 @@ function aggregate(events, from, to) {
       case 'POSTER_GENERATED':
         bump(s.posterGenerations.byResult, e.result);
         break;
+      case 'REPORT_GENERATED':
+        bump(s.reportGenerations.byResult, e.result);
+        break;
       default:
         break; // ADMIN_USER_STATUS_CHANGED and unknown types are not counted
     }
@@ -139,6 +144,9 @@ function mergeTwo(a, b) {
     },
     posterGenerations: {
       byResult: addMaps(a.posterGenerations.byResult, b.posterGenerations.byResult),
+    },
+    reportGenerations: {
+      byResult: addMaps(a.reportGenerations.byResult, b.reportGenerations.byResult),
     },
   };
 }
