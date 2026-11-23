@@ -1,4 +1,4 @@
-# Elimina todos los recursos creados por deploy.ps1. DESTRUCTIVO: borra tablas (datos) y el bucket (multimedia).
+﻿# Elimina todos los recursos creados por deploy.ps1. DESTRUCTIVO: borra tablas (datos) y el bucket (multimedia).
 # Uso: .\install\destroy.ps1
 # Pide escribir un valor de confirmación; cualquier otra entrada cancela sin borrar nada (código de salida 1).
 $ErrorActionPreference = 'Stop'
@@ -24,9 +24,18 @@ if ($null -eq $answer -or $answer.Trim() -cne $Expected) {
 # ---------- Utilidades
 # Falla (y detiene el script) ante cualquier error del CLI, salvo "no existe" (recurso ya eliminado).
 $NotFound = 'ResourceNotFoundException|NonExistentQueue|QueueDoesNotExist|NoSuchEntity|NotFoundException|NoSuchBucket|NoSuchKey|InvalidParameterException.*not found|does not exist|Not Found|404'
+# La función Aws tiene el mismo nombre que el comando aws (PowerShell no distingue mayúsculas): se invoca el ejecutable por ruta para evitar la recursión.
+# Windows PowerShell 5.1 (y PS 7 en modo Legacy) elimina las comillas dobles al pasar argumentos a programas nativos;
+# se escapan para que el JSON inline llegue intacto a aws.exe.
+function NativeArgs([object[]]$a) {
+  $legacy = ($PSVersionTable.PSVersion.Major -lt 7) -or ((Get-Variable PSNativeCommandArgumentPassing -ValueOnly -ErrorAction SilentlyContinue) -eq 'Legacy')
+  if (-not $legacy) { return $a }
+  $a | ForEach-Object { if ($_ -is [string] -and $_.Contains('"')) { $_.Replace('"', '\"') } else { $_ } }
+}
+$script:AwsExe = (Get-Command aws -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
 function Aws {
   $ErrorActionPreference = 'Continue'
-  $o = & aws @args 2>&1
+  $o = & $script:AwsExe @(NativeArgs $args) 2>&1
   if ($LASTEXITCODE -ne 0) {
     $msg = ($o | Out-String).Trim()
     throw "aws $($args -join ' ') falló: $msg"

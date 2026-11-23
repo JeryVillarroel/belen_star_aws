@@ -1,11 +1,27 @@
 'use strict';
 // Cliente WhatsApp v铆a Kapso (proxy compatible con la WhatsApp Cloud API de Meta).
-// Variables: KAPSO_API_KEY, KAPSO_PHONE_NUMBER_ID, KAPSO_BASE_URL (opcional).
-const BASE = process.env.KAPSO_BASE_URL || 'https://api.kapso.ai/meta/whatsapp/v24.0';
+// Solo env铆a mensajes de texto e imagen (sin plantillas).
+// Variables: KAPSO_MODE ('sandbox' por defecto | 'production'), KAPSO_API_KEY, KAPSO_PHONE_NUMBER_ID,
+//            KAPSO_BASE_URL (opcional), KAPSO_MESSAGE_LANG (opcional: 'es' por defecto | 'en').
+// deploy.ps1 entrega en KAPSO_API_KEY y KAPSO_PHONE_NUMBER_ID las credenciales del modo elegido.
+//  - sandbox: numero sandbox de Kapso. El destinatario debe haberse unido al sandbox y escribir
+//    al numero (ventana de 24 h de Meta) para recibir texto libre.
+//  - production: cuenta de WhatsApp Business de Meta conectada en Kapso.
+const DEFAULT_BASE = 'https://api.kapso.ai/meta/whatsapp/v24.0';
+const MODES = ['sandbox', 'production'];
+const SEND_TIMEOUT_MS = 10000;
+
+// Modo efectivo. Cualquier valor desconocido o vac铆o cae en 'sandbox' (valor seguro por defecto).
+function getMode(env = process.env) {
+  const m = String(env.KAPSO_MODE || '').trim().toLowerCase();
+  return MODES.includes(m) ? m : 'sandbox';
+}
+
+const baseUrl = () => process.env.KAPSO_BASE_URL || DEFAULT_BASE;
 
 async function send(payload) {
   if (!process.env.KAPSO_API_KEY || !process.env.KAPSO_PHONE_NUMBER_ID) throw new Error('Kapso no configurado');
-  const r = await fetch(`${BASE}/${process.env.KAPSO_PHONE_NUMBER_ID}/messages`, {
+  const r = await fetch(`${baseUrl()}/${process.env.KAPSO_PHONE_NUMBER_ID}/messages`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-API-Key': process.env.KAPSO_API_KEY },
     body: JSON.stringify({ messaging_product: 'whatsapp', ...payload }),
@@ -20,40 +36,49 @@ const digits = (p) => String(p).replace(/\D/g, '');
 const sendText = (to, body) => send({ to: digits(to), type: 'text', text: { body, preview_url: true } });
 const sendImage = (to, link, caption) => send({ to: digits(to), type: 'image', image: { link, caption } });
 
-const INVALID_CODES = new Set([131026, 131021, 1013, 133010]);
-const TEMPLATE_TIMEOUT_MS = 10000;
+// Mensaje del c贸digo de verificaci贸n. En sandbox lleva una marca para distinguirlo del real.
+// El c贸digo solo viaja en el cuerpo de la petici贸n y nunca se registra.
+function buildVerificationMessage(code, mode = getMode(), lang = process.env.KAPSO_MESSAGE_LANG) {
+  const en = String(lang || '').toLowerCase() === 'en';
+  const base = en
+    ? `Your Belen Star verification code is ${code}. It expires in 10 minutes. Do not share it.`
+    : `Su c贸digo de verificaci贸n de Belen Star es ${code}. Vence en 10 minutos. No lo comparta.`;
+  return mode === 'sandbox' ? `[SANDBOX] ${base}` : base;
+}
 
-// Env韆 una plantilla de WhatsApp. Devuelve { ok: true }, { invalidNumber: true } o { error: true }.
-// Los par醡etros (p. ej. el c骴igo) solo viajan en el cuerpo de la petici髇 y nunca se registran.
-async function sendTemplate(phone, templateId, params) {
-  if (!process.env.KAPSO_API_KEY || !process.env.KAPSO_PHONE_NUMBER_ID || !templateId) return { error: true };
-  const values = (params || []).map((v) => ({ type: 'text', text: String(v) }));
-  const template = { name: templateId, language: { code: process.env.KAPSO_TEMPLATE_LANGUAGE || 'es' } };
-  if (values.length) template.components = [{ type: 'body', parameters: values }];
+// 131026/131021/1013/133010: n煤mero inv谩lido o sin WhatsApp. 131030: destinatario fuera de la lista
+// permitida (en sandbox, el n煤mero a煤n no se uni贸 al sandbox).
+const INVALID_CODES = new Set([131026, 131021, 1013, 133010, 131030]);
+
+// Env铆a el c贸digo por texto. Devuelve { ok: true }, { invalidNumber: true } o { error: true }.
+async function sendVerificationCode(phone, code) {
+  if (!process.env.KAPSO_API_KEY || !process.env.KAPSO_PHONE_NUMBER_ID) return { error: true };
+  const body = buildVerificationMessage(code);
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), TEMPLATE_TIMEOUT_MS);
+  const timer = setTimeout(() => ctrl.abort(), SEND_TIMEOUT_MS);
   try {
-    const r = await fetch(`${BASE}/${process.env.KAPSO_PHONE_NUMBER_ID}/messages`, {
+    const r = await fetch(`${baseUrl()}/${process.env.KAPSO_PHONE_NUMBER_ID}/messages`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-API-Key': process.env.KAPSO_API_KEY },
-      body: JSON.stringify({ messaging_product: 'whatsapp', to: digits(phone), type: 'template', template }),
+      body: JSON.stringify({ messaging_product: 'whatsapp', to: digits(phone), type: 'text', text: { body, preview_url: false } }),
       signal: ctrl.signal,
     });
     if (r.ok) return { ok: true };
-    let body = {};
-    try { body = JSON.parse(await r.text()); } catch (_) { /* cuerpo no JSON */ }
-    const err = body.error || {};
+    let parsed = {};
+    try { parsed = JSON.parse(await r.text()); } catch (_) { /* cuerpo no JSON */ }
+    const err = parsed.error || {};
     const msg = String(err.message || err.error_data?.details || '').toLowerCase();
-    if (INVALID_CODES.has(Number(err.code)) || /not a valid whatsapp|not.*whatsapp (user|account|number)|invalid (phone|recipient|number)/.test(msg)) {
+    if (INVALID_CODES.has(Number(err.code)) || /not a valid whatsapp|not.*whatsapp (user|account|number)|invalid (phone|recipient|number)|not in allowed list/.test(msg)) {
       return { invalidNumber: true };
     }
-    console.error(`Kapso template error status=${r.status} code=${err.code ?? 'n/a'}`);
+    console.error(`Kapso send error mode=${getMode()} status=${r.status} code=${err.code ?? 'n/a'}`);
     return { error: true };
   } catch (e) {
-    console.error(`Kapso template failure: ${e && e.name === 'AbortError' ? 'timeout' : 'network'}`);
+    console.error(`Kapso send failure: ${e && e.name === 'AbortError' ? 'timeout' : 'network'}`);
     return { error: true };
   } finally {
     clearTimeout(timer);
   }
 }
-module.exports = { sendText, sendImage, sendTemplate };
+
+module.exports = { sendText, sendImage, sendVerificationCode, buildVerificationMessage, getMode, MODES };

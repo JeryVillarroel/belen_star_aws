@@ -4,6 +4,99 @@ Esta guía complementa `config.example.ps1`, `deploy.ps1`, `oracle-install.ps1` 
 
 La replicación copia las tablas `cases`, `sightings` y `history` hacia el esquema `BELENSTAR` de Oracle ADB 26ai Free mediante DynamoDB Streams y la Lambda `<prefijo>-replicator`. No hay VPC: la Lambda se conecta al punto de acceso público de Oracle con mTLS (Wallet).
 
+## 0. Despliegue y validación con la sincronización activa
+
+### 0.1 Requisitos
+
+- Una primera pasada de `deploy.ps1` y `validate.ps1` sin Oracle (`$OracleSyncEnabled = 'false'`) terminada sin fallas.
+- El Wallet de la base, descargado desde la consola de Oracle Cloud (*Database connection* > *Download wallet*). El ZIP debe contener `ewallet.pem` y `tnsnames.ora`. Guárdelo fuera del repositorio.
+- `npm install oracledb` ejecutado en la raíz del repositorio (lo usa el instalador local `install/lib/oracle-install.js`).
+- Las contraseñas de la sección 0.2.
+
+### 0.2 Parámetros de Oracle
+
+`deploy.ps1` y `validate.ps1` aceptan los datos de Oracle como argumentos. La lógica está en `install/lib/oracle-settings.ps1`, que usan los dos scripts.
+
+| Argumento | Variable de `config.ps1` | Si falta |
+|---|---|---|
+| `-OracleSyncEnabled` | `$OracleSyncEnabled` | `'false'`: no se despliega ni valida la sincronización |
+| `-OracleWalletZipPath` | `$OracleWalletZipPath` | Se pide por consola |
+| `-OracleWalletPassword` | `$OracleWalletPassword` | Se pide oculta |
+| `-OracleServiceName` | `$OracleServiceName` | Se pide; Enter acepta `belenstardb_medium` |
+| `-OracleAdminUser` | `$OracleAdminUser` | Se pide; Enter acepta `ADMIN` |
+| `-OracleAdminPassword` | `$OracleAdminPassword` | Se pide oculta |
+| `-OracleAppPassword` | `$OracleAppPassword` | Se pide oculta y dos veces |
+| `-OracleReaderPassword` | `$OracleReaderPassword` | Se pide oculta y dos veces |
+
+- **Prioridad:** primero el argumento de la llamada, después `config.ps1` y por último la consola.
+- **Consola:** solo se pregunta si la sincronización está activa y la sesión es interactiva. En una ejecución no interactiva no se pregunta, y `deploy.ps1` se detiene antes de llamar a AWS indicando los valores que faltan.
+- **Contraseñas:** se recomienda dejarlas vacías en `config.ps1` y escribirlas cuando el script las pida. No las pase como argumento en texto plano (sección 1, aviso sobre PSReadLine). Los argumentos de contraseña también aceptan un `SecureString`.
+
+Qué es cada contraseña:
+
+| Contraseña | Quién la define | Uso |
+|---|---|---|
+| Wallet (`$OracleWalletPassword`) | Usted, al descargar el Wallet | Abre el Wallet para la conexión mTLS. Se guarda en el secreto `<prefijo>/oracle/wallet-password`. |
+| `ADMIN` (`$OracleAdminPassword`) | Usted, al crear la base | Solo la usa el instalador para crear usuarios y otorgar privilegios. No se guarda en AWS. |
+| `BELENSTAR` (`$OracleAppPassword`) | Usted, nueva | Dueño de tablas y vistas. Las Lambdas de sincronización se conectan con este usuario. Se guarda en el secreto `<prefijo>/oracle/app-credentials`. |
+| `BELENSTAR_READER` (`$OracleReaderPassword`) | Usted, nueva | Solo lectura sobre las vistas enmascaradas `VR_*`, para consultas e informes. No se guarda en AWS. |
+
+Las contraseñas de `BELENSTAR` y `BELENSTAR_READER` siguen las reglas de la sección 1. Si el usuario ya existe, el instalador conserva su contraseña (sección 2.1 para cambiarla).
+
+### 0.3 Desplegar
+
+```powershell
+.\install\deploy.ps1 -OracleSyncEnabled true -OracleWalletZipPath C:\ruta\Wallet_MIBASE.zip
+```
+
+El script pide los datos que falten y después ejecuta, en este orden:
+
+1. **`[Oracle 1/2]`** activa los Streams (`NEW_AND_OLD_IMAGES`) de `cases`, `sightings` y `history`, o conserva los existentes. Se detiene si un stream tiene otro tipo de vista.
+2. **`[Oracle 2/2]`** ejecuta `oracle-install.ps1`: crea `BELENSTAR` y `BELENSTAR_READER`, ejecuta `database/oracle/001` a `004` y verifica la propiedad de los objetos. Si falla, no se crea ningún recurso de sincronización.
+3. **`[Oracle 3/3]`** crea el bucket del Wallet, sube el ZIP (solo si cambió), crea o actualiza los dos secretos y crea la DLQ.
+4. Despliega las Lambdas `replicator`, `backfiller` y `reconciler` junto con las demás.
+5. **`[Oracle ESM]`, `[Oracle SNS]`, `[Oracle Alarmas]`** crean los mapeos de eventos, el tema de alarmas y las alarmas de CloudWatch.
+6. **`[Oracle Backfill]`** copia a Oracle el estado actual de las tres tablas (se omite con `$OracleSkipBackfill = 'true'`).
+7. **`[Oracle Scheduler]`** crea la reconciliación programada si `$OracleReconcileSchedule` tiene valor.
+
+El despliegue se puede repetir: reutiliza los recursos existentes y no cambia la contraseña de `BELENSTAR` salvo con `$OracleResetSchemaPassword = 'true'`.
+
+### 0.4 Validar
+
+```powershell
+.\install\validate.ps1 -OwnerEmail ... -Password ... -OtherEmail ... -PoliceEmail ... `
+  -AdminEmail ... -UnverifiedEmail ... -DisableEmail ... `
+  -OracleWalletZipPath C:\ruta\Wallet_MIBASE.zip
+```
+
+- Si `install/.outputs.json` registra el bucket del Wallet, `validate.ps1` incluye la validación de Oracle sin indicarlo. Para omitirla, use `-OracleSyncEnabled false`.
+- Pide las mismas contraseñas del despliegue, porque ejecuta el instalador.
+- **Comprobaciones de Oracle:**
+  - Ejecuta el instalador dos veces y espera código 0 en ambas (idempotencia).
+  - Con la acción `QUERY_PROBE` de la Replicator, comprueba que `CASES`, `SIGHTINGS`, `CASE_HISTORY`, `SYNC_CONTROL` y `SYNC_ERROR_LOG` pertenecen a `BELENSTAR`.
+  - Escribe un caso y un hallazgo en DynamoDB, espera hasta 60 s a que lleguen a Oracle con los valores esperados, los borra y espera hasta 60 s la marca `IS_DELETED = 'Y'`.
+- **Preparación y limpieza:**
+  - Al empezar libera el teléfono de pruebas (`$ValidationWhatsappPhone`) si quedó verificado por el usuario sin verificar de una corrida anterior. Si lo tiene otro usuario no lo toca y lo informa como falla.
+  - Al terminar borra el caso fijo y todos los casos "Persona de Prueba" del dueño, con su historial, cartel y PDF.
+  - En Oracle esos casos quedan con marca de borrado lógico. Se eliminan con `900_purge.sql` (sección 3).
+- Termina con un código distinto de cero si alguna comprobación falla.
+
+### 0.5 Comprobar en Oracle
+
+Conectado como `ADMIN` o `BELENSTAR`:
+
+```sql
+select 'CASES' t, count(*) total, sum(case when is_deleted = 'N' then 1 else 0 end) activos from BELENSTAR.CASES
+union all select 'SIGHTINGS', count(*), sum(case when is_deleted = 'N' then 1 else 0 end) from BELENSTAR.SIGHTINGS
+union all select 'CASE_HISTORY', count(*), sum(case when is_deleted = 'N' then 1 else 0 end) from BELENSTAR.CASE_HISTORY;
+
+select entity, last_seq, rows_applied, rows_errored, last_sync_at from BELENSTAR.SYNC_CONTROL;
+select * from BELENSTAR.SYNC_ERROR_LOG order by created_at desc fetch first 20 rows only;
+select * from BELENSTAR.V_SYNC_STATUS;
+```
+
+La columna `activos` debe coincidir con `aws dynamodb scan --table-name <prefijo>-cases --select COUNT` (y lo mismo para `sightings` e `history`). La diferencia entre `total` y `activos` son las filas borradas en DynamoDB, que Oracle conserva con `IS_DELETED = 'Y'`.
+
 ## 1. Uso independiente del instalador (`oracle-install.ps1`)
 
 `deploy.ps1` invoca el instalador cuando `$OracleSyncEnabled = 'true'`. También se puede ejecutar solo, por ejemplo para preparar la base antes de desplegar o para cambiar la contraseña de `BELENSTAR`.
@@ -22,9 +115,10 @@ La replicación copia las tablas `cases`, `sightings` y `history` hacia el esque
 - `-ResetPassword` cambia la contraseña de `BELENSTAR` solo si el usuario ya existe. Sin ese interruptor se conserva la contraseña vigente.
 - Si el usuario `BELENSTAR` ya existe, el instalador conserva usuario y datos. Nunca ejecuta `DROP USER`.
 - `ADMIN` se usa solo para crear usuarios y otorgar privilegios. Todo el DDL de `database/oracle/*.sql` lo ejecuta `BELENSTAR`.
+- `BELENSTAR` recibe `CREATE SESSION`, `CREATE TABLE`, `CREATE VIEW`, `CREATE SEQUENCE`, `CREATE PROCEDURE`, `CREATE TYPE`, la cuota de tablespace y el rol `DBA`. El rol `DBA` es una decisión explícita del propietario y amplía los privilegios de `BELENSTAR` más allá de su esquema, así que sus credenciales deben protegerse con el mismo cuidado que las de `ADMIN`. `BELENSTAR_READER` solo recibe `CREATE SESSION` y `SELECT` sobre las vistas `VR_*`.
 - El instalador es idempotente: una segunda ejecución con los mismos valores termina sin error.
 - Reglas de `-SchemaPassword` y `-ReaderPassword`: de 12 a 30 caracteres, al menos una mayúscula, una minúscula y un dígito, sin comillas dobles, sin espacios y sin el texto `BELENSTAR` (en cualquier combinación de mayúsculas y minúsculas). Se validan antes de conectarse.
-- Códigos de salida distintos de cero indican falla de validación, de conexión, de un script SQL (el mensaje nombra el script) o de propiedad de objetos. Los mensajes no incluyen credenciales.
+- Códigos de salida: `0` correcto, `1` validación local, `2` conexión (el mensaje nombra el usuario y el código `ORA-`), `3` usuario, privilegio o script SQL (el mensaje nombra el script) y `4` propiedad de objetos. Los mensajes no incluyen credenciales.
 
 ### Aviso sobre el historial de PSReadLine
 
@@ -43,7 +137,7 @@ La única barrera de acceso a Oracle es el Wallet, su contraseña y las credenci
 
 ### 2.1 Contraseña de `BELENSTAR` (`$OracleResetSchemaPassword`)
 
-1. En `config.ps1` ponga la nueva contraseña en `$OracleAppPassword` (cumple las reglas de la sección 1) y `$OracleResetSchemaPassword = 'true'`.
+1. En `config.ps1` ponga `$OracleResetSchemaPassword = 'true'`. Escriba la nueva contraseña cuando `deploy.ps1` pida la de `BELENSTAR` (o póngala en `$OracleAppPassword`). Debe cumplir las reglas de la sección 1.
 2. Ejecute `.\install\deploy.ps1`. El instalador recibe `-ResetPassword`, cambia la contraseña en Oracle y `deploy.ps1` actualiza el secreto `<prefijo>/oracle/app-credentials`.
 3. Vuelva a poner `$OracleResetSchemaPassword = 'false'` para que los despliegues siguientes no cambien la contraseña.
 
@@ -56,7 +150,7 @@ Los entornos de ejecución de la Lambda ya iniciados conservan el secreto anteri
 El Wallet se descarga de la consola de Oracle Cloud con una contraseña propia. Esa contraseña (`$OracleWalletPassword`) es distinta de la de `ADMIN`.
 
 1. Descargue un Wallet nuevo en la consola de Oracle Cloud y elija una contraseña nueva.
-2. Actualice `$OracleWalletZipPath` y `$OracleWalletPassword` en `config.ps1`, y ejecute `deploy.ps1`. Sube el ZIP a `s3://<prefijo>-oracle-wallet-<cuenta>/wallet/wallet.zip` y actualiza el secreto `<prefijo>/oracle/wallet-password`. No hace falta cambiar el código.
+2. Ejecute `deploy.ps1 -OracleSyncEnabled true -OracleWalletZipPath <ruta del ZIP nuevo>` y escriba la contraseña nueva del Wallet cuando la pida (o actualice `$OracleWalletZipPath` y `$OracleWalletPassword` en `config.ps1`). Sube el ZIP a `s3://<prefijo>-oracle-wallet-<cuenta>/wallet/wallet.zip` y actualiza el secreto `<prefijo>/oracle/wallet-password`. No hace falta cambiar el código.
 3. Alternativa manual: suba el ZIP a esa clave con `aws s3api put-object` y actualice el secreto con `aws secretsmanager put-secret-value --secret-id <prefijo>/oracle/wallet-password`.
 4. La Replicator compara el ETag del objeto y descarga el Wallet de nuevo en la siguiente invocación en frío. Un error de autenticación o de handshake TLS también fuerza la descarga. Para aplicar el cambio de inmediato, actualice una variable de entorno de la Lambda.
 5. Con la rotación de certificados de Oracle, rote el Wallet y vuelva a ejecutar el paso anterior. Oracle permite rotar el Wallet desde la consola, lo que invalida los Wallets descargados antes.
@@ -75,7 +169,7 @@ La sincronización copia a Oracle datos personales de personas desaparecidas, de
 - No se copian `caseToken`, `codeHash` ni `tokenHash`. De la multimedia solo se guardan las claves S3, no los archivos.
 - CloudWatch, la DLQ y `SYNC_ERROR_LOG` guardan únicamente claves e identificadores, sin valores de PII.
 - Los analistas usan `BELENSTAR_READER`, que ve teléfono, correo y datos médicos enmascarados.
-- El borrado en DynamoDB no borra en Oracle: la fila queda con marca de borrado lógico (`IS_DELETED = 'Y'`) y conserva el último documento. Para eliminar los datos físicamente, ejecute `database/oracle/900_purge.sql` de forma manual (con `$OraclePurgeDays` mayor que cero). Tenga esto en cuenta ante solicitudes de supresión de datos.
+- El borrado en DynamoDB no borra en Oracle: la fila queda con marca de borrado lógico (`IS_DELETED = 'Y'`) y conserva el último documento. Para eliminar los datos físicamente, ejecute `database/oracle/900_purge.sql` de forma manual en SQLcl, conectado como `BELENSTAR`: `define PURGE_DAYS = 90` y luego `@database/oracle/900_purge.sql`. Borra las filas marcadas hace más de `PURGE_DAYS` días (90 por defecto, conviene que coincida con `$OraclePurgeDays`). Con 0 o un valor negativo no borra nada. Termina con `COMMIT` y no se puede deshacer. Tenga esto en cuenta ante solicitudes de supresión de datos.
 
 ## 4. Sin ACL por IP ni IP de salida fija
 
@@ -153,7 +247,46 @@ Los precios cambian por región; consulte la página de precios de cada servicio
 Los límites exactos dependen de la oferta vigente. Revíselos en la documentación de Oracle antes de dimensionar.
 
 - **Almacenamiento** reducido (del orden de 20 GB). Con `RAW_DOC` y las tablas hijas, una cantidad grande de casos puede llegar al límite. Controle `V_SYNC_STATUS` y la cuota de `BELENSTAR` (`-TablespaceQuota`, por defecto `1G`).
-- **Sesiones simultáneas y ECPU** limitadas. Por eso la Replicator usa un pool de máximo 1 conexión, concurrencia reservada baja y el servicio `_low` de forma predeterminada. Con `$OracleKeepConnection = 'false'` se cierra la conexión al final de cada invocación, lo que reduce las sesiones abiertas a costa de reconectar.
+- **Sesiones simultáneas y ECPU** limitadas. Por eso la Replicator usa un pool de máximo 1 conexión y concurrencia reservada baja. El instalador propone el alias `belenstardb_medium`; para consumir menos ECPU puede indicar el alias `_low` de su `tnsnames.ora`, que usarán también las Lambdas. Con `$OracleKeepConnection = 'false'` se cierra la conexión al final de cada invocación, lo que reduce las sesiones abiertas a costa de reconectar.
 - **Inactividad:** una instancia Free puede detenerse tras un periodo sin actividad. Mientras esté detenida, la Replicator devuelve los lotes como fallidos y el stream los conserva hasta 24 h (sección 5).
 - **Recursos compartidos:** la edición Free no ofrece garantías de rendimiento ni de disponibilidad. Si la replicación debe ser un respaldo formal, considere una instancia de pago.
 - **Funciones no garantizadas:** no se usa Oracle Data Redaction porque no está garantizado en Free. El enmascaramiento se hace con las vistas `VR_*`.
+
+## 8. Problemas conocidos y soluciones
+
+| Síntoma | Causa | Solución |
+|---|---|---|
+| `No se pudo conectar a Oracle como ADMIN (ORA-01017)`, código 2 | Contraseña de `ADMIN` incorrecta. No es la del Wallet. | Confírmela (es la de su conexión de SQLcl como `ADMIN`) o restablézcala en la consola de Oracle Cloud (*More actions* > *Administrator password*). Escríbala con cuidado: la consola no la muestra. |
+| `ORA-01727` al ejecutar `001_schema.sql` | Oracle limita `NUMBER` a 38 dígitos. | Corregido: `LAST_SEQ` y `SEQUENCE_NUMBER` son `NUMBER(38,0)`. Un `SequenceNumber` de más de 38 dígitos (normalmente tiene unos 21) da `ORA-01438` y va a la DLQ. |
+| `NJS-044` en los registros de la Replicator o del Backfiller | `node-oracledb` no acepta un objeto sin tipo como valor de enlace. | Corregido en `lambdas/shared/oracleSync/sql.js`: los documentos (`RAW_DOC`) viajan como texto JSON y Oracle los convierte a la columna `JSON`. Si la DLQ recibió lotes antes de la corrección, redespliegue: la carga inicial repone los datos. Después vacíe la DLQ (abajo). |
+| `El Backfiller falló en la tabla <tabla>: Unhandled` | Error dentro de la Lambda. | Revise su registro (abajo). |
+| La alarma `<prefijo>-sync-dlq-visible` sigue en `ALARM` con la DLQ vacía | La alarma conserva el último dato hasta recibir uno nuevo. | Vuelve a `OK` sola en unos minutos. Compruebe con `aws cloudwatch describe-alarms --alarm-names <prefijo>-sync-dlq-visible`. |
+| `el teléfono de pruebas ... está verificado por otro usuario` en `validate.ps1` | Un usuario distinto del de pruebas verificó ese teléfono. | Use otro `$ValidationWhatsappPhone` o borre el reclamo a mano (abajo) si el usuario también es de prueba. |
+
+Comandos útiles:
+
+```powershell
+# Registro reciente de una Lambda (replicator, backfiller o reconciler)
+$since = [DateTimeOffset]::UtcNow.AddMinutes(-30).ToUnixTimeMilliseconds()
+aws logs filter-log-events --log-group-name /aws/lambda/<prefijo>-backfiller --start-time $since --query "events[].message" --output text
+
+# Estado de la DLQ y vaciado (solo si sus lotes ya se repusieron con el Backfiller o el Reconciler)
+$q = (aws sqs get-queue-url --queue-name <prefijo>-sync-dlq --query QueueUrl --output text).Trim()
+aws sqs get-queue-attributes --queue-url $q --attribute-names ApproximateNumberOfMessages
+aws sqs purge-queue --queue-url $q
+
+# Estado de los mapeos de eventos
+aws lambda list-event-source-mappings --function-name <prefijo>-replicator --query "EventSourceMappings[].[State,LastProcessingResult,EventSourceArn]" --output table
+
+# Liberar a mano un teléfono reclamado (el JSON va por archivo; ver sección 9)
+[IO.File]::WriteAllText("$env:TEMP\claim.json", '{"phone":{"S":"+59170000000"}}')
+aws dynamodb delete-item --table-name <prefijo>-phone-claims --key "file://$env:TEMP\claim.json"
+```
+
+## 9. Compatibilidad con Windows PowerShell 5.1
+
+Los scripts se ejecutan con Windows PowerShell 5.1 y con PowerShell 7.
+
+- **Llamadas a `aws`:** `deploy.ps1` y `destroy.ps1` definen una función `Aws` y llaman a `aws.exe` por su ruta completa. PowerShell no distingue mayúsculas y prefiere las funciones a los programas, así que llamar a `aws` dentro de esa función la invocaba a sí misma (`call depth overflow`).
+- **JSON en argumentos:** Windows PowerShell 5.1 elimina las comillas dobles al pasar argumentos a un programa externo. `deploy.ps1` y `destroy.ps1` las escapan antes de llamar a `aws.exe`. En comandos manuales, pase el JSON por archivo (`file://`), como en la sección 8, en lugar de escribirlo en la línea.
+- **Codificación:** los scripts `.ps1` con acentos se guardan en UTF-8 con BOM. Sin la marca, Windows PowerShell 5.1 los lee con otra codificación y altera los textos (por ejemplo, los datos del caso de prueba de `validate.ps1`).

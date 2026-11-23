@@ -1,5 +1,6 @@
 -- 001_schema.sql: esquema relacional de respaldo (se ejecuta conectado como BELENSTAR).
 -- Idempotente (IF NOT EXISTS). Sin propietario calificado y sin CURRENT_SCHEMA.
+-- LAST_SEQ y SEQUENCE_NUMBER usan NUMBER(38,0): es la precision maxima de Oracle (un SequenceNumber de DynamoDB Streams mide 21 a 40 digitos).
 -- Sin claves foraneas fisicas entre SIGHTINGS/CASE_HISTORY y CASES (eventos fuera de orden).
 -- Sentencias separadas por una linea con "/".
 
@@ -40,7 +41,7 @@ CREATE TABLE IF NOT EXISTS CASES (
   COMPLAINANT_EMAIL           VARCHAR2(254),
   RAW_DOC                     JSON,
   DOC_HASH                    CHAR(64),
-  LAST_SEQ                    NUMBER(40,0)  NOT NULL,
+  LAST_SEQ                    NUMBER(38,0)  NOT NULL,
   SOURCE_EVENT_AT             TIMESTAMP WITH TIME ZONE,
   SYNCED_AT                   TIMESTAMP WITH TIME ZONE,
   IS_DELETED                  CHAR(1)       DEFAULT 'N' NOT NULL,
@@ -70,7 +71,7 @@ CREATE TABLE IF NOT EXISTS SIGHTINGS (
   LIKELY_MATCH     CHAR(1),
   RAW_DOC          JSON,
   DOC_HASH         CHAR(64),
-  LAST_SEQ         NUMBER(40,0)  NOT NULL,
+  LAST_SEQ         NUMBER(38,0)  NOT NULL,
   SOURCE_EVENT_AT  TIMESTAMP WITH TIME ZONE,
   SYNCED_AT        TIMESTAMP WITH TIME ZONE,
   IS_DELETED       CHAR(1)       DEFAULT 'N' NOT NULL,
@@ -90,7 +91,7 @@ CREATE TABLE IF NOT EXISTS CASE_HISTORY (
   NOTE             VARCHAR2(1000),
   RAW_DOC          JSON,
   DOC_HASH         CHAR(64),
-  LAST_SEQ         NUMBER(40,0)  NOT NULL,
+  LAST_SEQ         NUMBER(38,0)  NOT NULL,
   SOURCE_EVENT_AT  TIMESTAMP WITH TIME ZONE,
   SYNCED_AT        TIMESTAMP WITH TIME ZONE,
   IS_DELETED       CHAR(1)       DEFAULT 'N' NOT NULL,
@@ -137,7 +138,7 @@ CREATE TABLE IF NOT EXISTS SIGHTING_MEDIA (
 
 CREATE TABLE IF NOT EXISTS SYNC_CONTROL (
   ENTITY                  VARCHAR2(30)  NOT NULL,
-  LAST_SEQ                NUMBER(40,0),
+  LAST_SEQ                NUMBER(38,0),
   LAST_SYNC_AT            TIMESTAMP WITH TIME ZONE,
   ROWS_APPLIED            NUMBER(18)    DEFAULT 0,
   ROWS_ERRORED            NUMBER(18)    DEFAULT 0,
@@ -152,7 +153,7 @@ CREATE TABLE IF NOT EXISTS SYNC_ERROR_LOG (
   ERROR_ID         NUMBER GENERATED ALWAYS AS IDENTITY,
   SOURCE_TABLE     VARCHAR2(30),
   ITEM_KEY         VARCHAR2(200),
-  SEQUENCE_NUMBER  NUMBER(40,0),
+  SEQUENCE_NUMBER  NUMBER(38,0),
   ERROR_CODE       VARCHAR2(40),
   ERROR_MESSAGE    VARCHAR2(500),
   ATTEMPTS         NUMBER(3),

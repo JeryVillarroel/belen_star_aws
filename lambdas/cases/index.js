@@ -257,7 +257,7 @@ const routes = {
     const item = await loadCase(e.pathParameters.caseId);
     assertAccess(user, item);
     const b = parseBody(e);
-    if (!['main', 'secondary'].includes(b.kind)) throw new HttpError(400, 'kind debe ser main o secondary');
+    if (!['main', 'secondary'].includes(b.kind)) throw new HttpError(400, 'Validación fallida', ['kind debe ser main o secondary']);
     const errors = [];
     if (!['image/jpeg', 'image/png'].includes(b.contentType)) errors.push('contentType debe ser image/jpeg o image/png');
     if (!Number.isInteger(b.size) || b.size < 1 || b.size > MAX_UPLOAD_BYTES) errors.push(`size debe ser un entero de 1 a ${MAX_UPLOAD_BYTES} bytes`);
@@ -272,7 +272,7 @@ const routes = {
     assertAccess(user, item);
     const b = parseBody(e);
     const kind = b.kind;
-    if (!['main', 'secondary'].includes(kind)) throw new HttpError(400, 'kind debe ser main o secondary');
+    if (!['main', 'secondary'].includes(kind)) throw new HttpError(400, 'Validación fallida', ['kind debe ser main o secondary']);
     // main: una `key`; secondary: `keys` (1 a 10) o una `key`.
     let keys = kind === 'secondary' && Array.isArray(b.keys) ? b.keys : [b.key];
     if (keys.length < 1 || keys.length > MAX_SECONDARY) throw new HttpError(400, 'Validación fallida', [`keys debe tener de 1 a ${MAX_SECONDARY} elementos`]);

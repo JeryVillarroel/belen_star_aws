@@ -295,7 +295,7 @@ sequenceDiagram
       S-->>G: 429 CODE_REQUEST_LIMIT_EXCEEDED + seconds to wait
     else
       S->>S: generate 6-digit code (crypto random), compute HMAC-SHA-256
-      S->>K: send template message to profile phone (10 s limit)
+      S->>K: send text message to profile phone (10 s limit)
       alt Kapso says not a WhatsApp number
         S-->>G: 422 WHATSAPP_NUMBER_INVALID (nothing stored, not counted)
       else Kapso error or timeout
@@ -396,7 +396,7 @@ sequenceDiagram
     else 5 requests in the last 60 min
       S-->>C: 429 CODE_REQUEST_LIMIT_EXCEEDED + seconds
     else
-      S->>K: send template to profile phone (10 s limit)
+      S->>K: send text message to profile phone (10 s limit)
       alt not a WhatsApp number
         S-->>C: 422 WHATSAPP_NUMBER_INVALID (nothing stored, not counted)
       else Kapso error or timeout
@@ -509,7 +509,7 @@ The ten routes added by Requirements 19 to 22 are all `auth: true`:
 | `db.js` | DynamoDB document client and table names from env. |
 | `invoke.js` | `invokeAsync` (swallows and logs failures) and `invokeSync`. |
 | `media.js` | S3 client, `presignUpload` (300 s for cases, 900 s for sightings), `presignGet` (at most 900 s for public items, 3600 s for poster URL). |
-| `kapso.js` | WhatsApp send through Kapso only. |
+| `kapso.js` | WhatsApp send through Kapso only, with plain text and image messages (no templates). Exports `sendText`, `sendImage`, `sendVerificationCode`, `buildVerificationMessage` and `getMode`. |
 | `log.js` (new) | `maskEmail`, `maskPhone`, `safeLog` so logs never contain credentials or unmasked contact data (Requirement 17.5). |
 | `match.js` (new) | Pure `computeMatch(items, threshold)` and `resolveThreshold(env)`. |
 | `qr.js` (new, used by poster) | Pure `buildQrPayload(case, portalUrl, publicContact)` and `encodeQr`/`decodeQr` helpers. |
@@ -520,7 +520,7 @@ The ten routes added by Requirements 19 to 22 are all `auth: true`:
 | `verification.js` (new) | Pure helpers, shared by both purposes (`WHATSAPP_VERIFY`, `CASE_CREATION`): `codeFromBytes(bytes)` (6 digits, rejection sampling, leading zeros kept), `hashCode(secret, purpose, userSub, phone, code)` (HMAC-SHA-256 over `purpose:userSub:phone:code`, so a code of one purpose never verifies the other), `generateCaseToken(bytes32)` (43 base64url characters, no padding), `isCaseTokenFormat(s)` (`^[A-Za-z0-9_-]{43}$`), `hashToken(secret, userSub, token)` (HMAC-SHA-256 over `case-token:userSub:token`), `codesEqual(a, b)` (`timingSafeEqual` on equal-length digests, used for codes and tokens), `decideCaseToken(record, profile, token, now, secret)` (`CASE_TOKEN_REQUIRED` when the token is absent, `CASE_TOKEN_INVALID` unless the hash matches, `tokenExpiresAt` is in the future, `tokenUsedAt` is absent, `tokenPhone` equals the profile `phone` and `whatsappVerified` is true; otherwise allowed), `decideRequest(record, now)` (`RESEND_TOO_SOON`, `CODE_REQUEST_LIMIT_EXCEEDED` or allowed, with seconds to wait), `nextRecord(prev, hash, phone, now)` (new record: expiry +10 min, `ttl` +1 h, attempts 0, `sentLog` pruned to the last 60 min plus now), `decideVerify(record, profile, code, now)` (`CODE_NOT_FOUND`, `CODE_EXPIRED`, `CODE_INCORRECT` with remaining attempts, `CODE_ATTEMPTS_EXCEEDED`, or match). |
 | `activity.js` (new) | `buildEvent(type, userSub, attrs, now, eventId)` (pure: `eventKey = ts + "#" + eventId`, `day` = UTC date of `ts`) and `recordActivity(event)` which does a single `PutItem`, catches and logs any error, and never throws (Requirement 21.24). |
 | `stats.js` (new) | Pure helpers: `resolveRange(from, to, today)` (validation, defaults, 92-day cap), `eventKeyBounds(from, to)`, `emptyStats(from, to)`, `aggregate(events, from, to)` and `mergeStats`. |
-| `kapso.js` (extended) | Adds `sendTemplate(phone, templateId, params)` with a 10 s abort and a result of `{ ok }`, `{ invalidNumber }` or `{ error }`. The code goes in the template parameters and is never logged. |
+| `kapso.js` (extended) | Adds `sendVerificationCode(phone, code)` with a 10 s abort and a result of `{ ok }`, `{ invalidNumber }` or `{ error }`. It builds a plain text message with `buildVerificationMessage` (language from `KAPSO_MESSAGE_LANG`, `es` or `en`) and sends it with `sendText`; the code is never logged. `getMode()` reads `KAPSO_MODE` (`sandbox` default, or `production`); in `sandbox` every text is prefixed with `[SANDBOX] `. Kapso error 131030 is classified as `invalidNumber`. Sandbox limitation: the recipient must first join the Kapso sandbox and write to its number (24 h Meta window), otherwise delivery fails. |
 | `http.js` (extended) | `HttpError` accepts an optional `code` (for example `USER_DISABLED`, `WHATSAPP_NOT_VERIFIED`) and an optional `extra` object (for example `retryAfterSeconds`, `attemptsRemaining`) that the error response includes. Adds the `Retry-After` header for 429. |
 
 ### cases Lambda
@@ -714,7 +714,7 @@ Log delivery needs write access to the Lambda's own log group. It is granted thr
 ### Deployment script impact (Requirements 14.12, 14.13, 15.12 to 15.20)
 
 `deploy.ps1`:
-- `config.example.ps1` gains `KAPSO_VERIFY_TEMPLATE_ID` and `VERIFICATION_HMAC_SECRET`, both required. An empty value stops the script before any AWS call and prints the value name (Requirement 14.3). Neither value is committed. `VERIFICATION_HMAC_SECRET` is passed to the `users` and `cases` Lambda environments only (`cases` hashes the Case_Token with it), and `KAPSO_VERIFY_TEMPLATE_ID` to `users` only. Every Lambda also receives `TABLE_PHONE_CLAIMS` where it needs the table (`users`, `auth_trigger`).
+- `config.example.ps1` gains `$KapsoMode` (`sandbox` default or `production`; any other value stops the script), the credential pairs `$KapsoSandboxApiKey`/`$KapsoSandboxPhoneNumberId` and `$KapsoProductionApiKey`/`$KapsoProductionPhoneNumberId`, optional `$KapsoBaseUrl` and `$KapsoMessageLanguage`, and `VERIFICATION_HMAC_SECRET`. The API key and phone number id of the selected mode, and the HMAC secret, are required; an empty value stops the script before any AWS call and prints the value name (Requirement 14.3). No Kapso template id is needed. No secret is committed. `VERIFICATION_HMAC_SECRET` is passed to the `users` and `cases` Lambda environments only (`cases` hashes the Case_Token with it). The Kapso variables (`KAPSO_MODE`, `KAPSO_API_KEY`, `KAPSO_PHONE_NUMBER_ID`, `KAPSO_BASE_URL`, `KAPSO_MESSAGE_LANG`) reach `users`, `notifier` and `publisher` only. Every Lambda also receives `TABLE_PHONE_CLAIMS` where it needs the table (`users`, `auth_trigger`).
 - Tables: `users.table.json`, `verifications.table.json` (key `userSub` plus sort key `purpose`), `activity.table.json` and `phone-claims.table.json` (key `phone`) are created with the same prefix substitution and prefix checks as the other tables, on-demand and encrypted. Table creation runs before the Lambdas, since the policies and environment variables reference all seven tables. After creating the verifications table the script enables TTL on `ttl` (`update-time-to-live`), after first checking `describe-time-to-live` so a second run does not fail.
 - Cognito order: create the User Pool (with the new attributes, no SMS) and app client, then groups, then the Lambda roles and policies (they need the pool ARN), then the Lambdas, then `update-user-pool` with the `LambdaConfig` of the four triggers and one `lambda add-permission` per trigger for `cognito-idp.amazonaws.com`. `user-pool.json` keeps four placeholders (`__PRE_SIGN_UP_LAMBDA_ARN__`, `__POST_CONFIRMATION_LAMBDA_ARN__`, `__PRE_AUTHENTICATION_LAMBDA_ARN__`, `__POST_AUTHENTICATION_LAMBDA_ARN__`) that are filled in the second step. Re-running updates in place.
 - Lambdas `users` and `admin` are packaged like the others (with `shared`) and created or updated idempotently. `admin` also receives `USER_POOL_ID`.
@@ -866,7 +866,7 @@ Activity_Event { userSub, eventKey, eventId, ts, day, eventType, ...type-specifi
 
 ### Configuration (Lambda env vars from `config.ps1`)
 
-`TABLE_CASES`, `TABLE_HISTORY`, `TABLE_SIGHTINGS`, `TABLE_USERS`, `TABLE_VERIFICATIONS`, `TABLE_ACTIVITY`, `USER_POOL_ID` (admin), `TABLE_PHONE_CLAIMS` (users, auth_trigger), `KAPSO_VERIFY_TEMPLATE_ID` (users only) and `VERIFICATION_HMAC_SECRET` (users and cases), `MEDIA_BUCKET`, `REKOGNITION_COLLECTION`, `FN_NOTIFIER`, `FN_PUBLISHER`, `FN_POSTER`, `CORS_ORIGIN`, `PORTAL_URL`, `PUBLIC_CONTACT`, `SES_FROM`, `POLICE_EMAILS`, `POLICE_PHONES`, Kapso, Facebook and TikTok settings, `AUTO_PUBLISH`, `MATCH_THRESHOLD`.
+`TABLE_CASES`, `TABLE_HISTORY`, `TABLE_SIGHTINGS`, `TABLE_USERS`, `TABLE_VERIFICATIONS`, `TABLE_ACTIVITY`, `USER_POOL_ID` (admin), `TABLE_PHONE_CLAIMS` (users, auth_trigger), `KAPSO_MODE`, `KAPSO_API_KEY`, `KAPSO_PHONE_NUMBER_ID`, `KAPSO_BASE_URL`, `KAPSO_MESSAGE_LANG` (users, notifier, publisher) and `VERIFICATION_HMAC_SECRET` (users and cases), `MEDIA_BUCKET`, `REKOGNITION_COLLECTION`, `FN_NOTIFIER`, `FN_PUBLISHER`, `FN_POSTER`, `CORS_ORIGIN`, `PORTAL_URL`, `PUBLIC_CONTACT`, `SES_FROM`, `POLICE_EMAILS`, `POLICE_PHONES`, Kapso, Facebook and TikTok settings, `AUTO_PUBLISH`, `MATCH_THRESHOLD`.
 
 ## Skeleton Alignment
 
@@ -911,9 +911,9 @@ Differences found between the skeleton and `requirements.md` that implementation
 | Phone uniqueness | None (design relied on `phone-index` with an accepted race) | `phone-claims` table, claim `Put` inside the verification transaction, release on phone change and profile deletion; PreSignUp, `GET /users/me` and `PUT /users/me` return or raise `PHONE_ALREADY_VERIFIED` (13.15, 19.10, 19.14, 19.22 to 19.24, 20.10, 20.15, 20.20 to 20.22) |
 | Reporter exemption | Verified-phone rule applied to Complainants creating Cases only | Removed: the gate applies to every profile on every non-onboarding route (10.18, 20.17) |
 | Activity events | None | `recordActivity` calls in cases, sightings, poster, publisher and notifier (21.22 to 21.24) |
-| Kapso | Sends messages only | Adds `sendTemplate` with error classification (invalid number vs provider error) and a 10 s limit (20.1, 20.7, 20.8) |
+| Kapso | Sends messages only | Plain text and image only; adds `sendVerificationCode`, `buildVerificationMessage` and `getMode` (`sandbox` default or `production`, `[SANDBOX] ` text prefix), error classification (131030 or invalid number vs provider error) and a 10 s limit (20.1, 20.7, 20.8) |
 | IAM | One policy file for all roles | Per-Lambda policies with explicit table, index and Cognito resources (17.6, 17.14) |
-| Config | No verification values | `KAPSO_VERIFY_TEMPLATE_ID`, `VERIFICATION_HMAC_SECRET` required in `config.ps1`; the secret reaches `users` and `cases` (14.12, 17.11) |
+| Config | No verification values | `KapsoMode` with per-mode Kapso API key and phone number id (selected mode required), `VERIFICATION_HMAC_SECRET` required in `config.ps1`; the secret reaches `users` and `cases` (14.12, 17.11) |
 
 These are noted as gaps for the task plan; this design does not require rewriting the whole skeleton.
 
@@ -1433,13 +1433,13 @@ Property-based testing applies to the pure logic in `shared/` (validators, permi
 - Phone-claims access: only the `users` policy has write actions on the phone-claims table, `auth_trigger` has `GetItem` only, `admin` has no action on it, and `cases` has only `GetItem` and `UpdateItem` on verifications with no other verifications or claims access (17.15).
 - Each Lambda policy document lists explicit actions and resources with no `*`; the `users` policy has no Cognito action, the `admin` policy has exactly the six Cognito actions of Requirement 17.14, and no source file imports SNS or SES in `users` (17.14, 20.2, 20.16).
 - No SQS or other queue resource or client appears in the code or deployment scripts (14.10, 20.19, 21.23).
-- `VERIFICATION_HMAC_SECRET` and the Kapso template id do not appear in tracked files (17.11).
+- `VERIFICATION_HMAC_SECRET` and the Kapso API keys do not appear in tracked files (17.11).
 
 **Integration tests (post-deploy via `install/validate.ps1`)**
 - Every route returns the status, JSON content type and required fields defined in `routes.json`; protected routes return 401 without token; `GET /public/cases` returns 200 without token; invalid payloads return 400 with a non-empty error list; a Complainant requesting another user's case gets 403 (15.1 to 15.6).
 - Failures, timeouts (30 s) and connection errors are recorded and do not stop remaining checks; any failure gives a non-zero exit (15.7 to 15.9). The aggregation logic is tested with a mocked fetch.
 - HTTP (non-TLS) requests are rejected; expired or absent presigned URLs are denied (17.2, 17.3, 17.8).
-- The ten user, admin and case verification routes are checked as described under "Deployment script impact" (15.12 to 15.20). Deploy and destroy are checked for the new Lambdas, tables, TTL setting and trigger bindings, a second deploy creates nothing new, and a missing `KAPSO_VERIFY_TEMPLATE_ID` or `VERIFICATION_HMAC_SECRET` stops the deploy before any AWS call (14.3, 14.12, 14.13).
+- The ten user, admin and case verification routes are checked as described under "Deployment script impact" (15.12 to 15.20). Deploy and destroy are checked for the new Lambdas, tables, TTL setting and trigger bindings, a second deploy creates nothing new, and an invalid `KapsoMode`, a missing Kapso API key or phone number id of the selected mode, or a missing `VERIFICATION_HMAC_SECRET` stops the deploy before any AWS call (14.3, 14.12, 14.13).
 - A disabled fixture user's still-valid access token is rejected with 403 `USER_DISABLED`, and the user cannot sign in again until enabled (21.15, 19.18).
 - A real concurrent check: two simultaneous `POST /cases` requests with one fresh Case_Token produce one 201 and one 403 `CASE_TOKEN_INVALID`, and two fixture users verifying one phone at the same time produce one 200 and one 409 `PHONE_ALREADY_VERIFIED` (20.20, 22.14).
 - Idempotent second deploy creates no additional resources (14.6); teardown confirmation behavior (14.7, 14.8).

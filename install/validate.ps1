@@ -1,4 +1,4 @@
-# Valida las respuestas REST del API desplegado.
+﻿# Valida las respuestas REST del API desplegado.
 # Uso:
 #   .\install\validate.ps1 -OwnerEmail denunciante@x.org -OtherEmail otro@x.org -PoliceEmail policia@x.org `
 #       -AdminEmail admin@x.org -UnverifiedEmail sinverificar@x.org -DisableEmail deshabilitar@x.org -Password 'Clave#12345'
@@ -13,8 +13,22 @@ param(
   [string]$PoliceEmail,
   [string]$AdminEmail,                              # el Administrador que ejecuta el validador; nunca se deshabilita
   [string]$UnverifiedEmail,                         # usuario con whatsappVerified = false
-  [string]$DisableEmail                             # usuario que se deshabilita y se rehabilita al terminar
+  [string]$DisableEmail,                            # usuario que se deshabilita y se rehabilita al terminar
+  # Oracle (opcionales): tienen prioridad sobre install\config.ps1. Con -OracleSyncEnabled true, lo que falte
+  # se pide por consola; las contraseñas se piden ocultas (no las escriba en la línea de comandos: quedan en el historial).
+  [string]$OracleSyncEnabled,                # 'true' | 'false'
+  [string]$OracleWalletZipPath,
+  [object]$OracleWalletPassword,      # SecureString o texto
+  [string]$OracleServiceName,
+  [string]$OracleAdminUser,
+  [object]$OracleAdminPassword,
+  [object]$OracleAppPassword,
+  [object]$OracleReaderPassword
 )
+# Argumentos de Oracle recibidos (config.ps1 los sobrescribiría al cargarse; se reaplican después)
+$OracleCli = @{}
+foreach ($k in @($PSBoundParameters.Keys)) { if ($k -like 'Oracle*') { $OracleCli[$k] = $PSBoundParameters[$k] } }
+
 $ErrorActionPreference = 'Stop'
 $Utf8 = New-Object Text.UTF8Encoding($false)
 $Root = Split-Path $PSScriptRoot -Parent
@@ -23,6 +37,11 @@ if (-not (Test-Path "$PSScriptRoot\config.ps1")) { Write-Host 'ERROR: falta inst
 if (-not (Test-Path "$PSScriptRoot\.outputs.json")) { Write-Host 'ERROR: falta install\.outputs.json (ejecute deploy.ps1)' -ForegroundColor Red; exit 1 }
 . "$PSScriptRoot\config.ps1"
 $o = Get-Content "$PSScriptRoot\.outputs.json" -Raw | ConvertFrom-Json
+# Si deploy.ps1 desplegó la sincronización (hay Wallet bucket) y no se indicó lo contrario, se valida Oracle también.
+if (-not $OracleCli.ContainsKey('OracleSyncEnabled') -and $o.walletBucket -and ([string]$OracleSyncEnabled).Trim().ToLowerInvariant() -ne 'true') {
+  $OracleCli['OracleSyncEnabled'] = 'true'; Write-Host 'Sincronización Oracle desplegada: se incluye su validación.'
+}
+. "$PSScriptRoot\lib\oracle-settings.ps1"
 $Region = $o.region
 if ($Profile) { $env:AWS_PROFILE = $Profile }
 $env:AWS_DEFAULT_REGION = $Region
@@ -42,6 +61,7 @@ function AwsCli {
 }
 
 $TUsers = "$($o.prefix)-users"; $TCases = "$($o.prefix)-cases"; $TVer = "$($o.prefix)-verifications"
+$TClaims = "$($o.prefix)-phone-claims"; $THistory = "$($o.prefix)-history"
 
 function Get-IdToken($email) {
   $r = AwsCli cognito-idp initiate-auth --client-id $o.appClientId --auth-flow USER_PASSWORD_AUTH `
@@ -181,7 +201,7 @@ function Test-OracleSync($owner) {
       person = @{ fullName = 'Fixture Oracle Sync'; nicknames = @(); age = 12; gender = 'F'; nationality = 'GT'; languages = @('es') }
       physical = @{ heightCm = 140; build = 'delgada'; hair = 'castaño'; skinTone = 'trigueña'; distinguishingMarks = @() }
       disappearance = @{ lastSeenAt = (Get-Date).ToUniversalTime().AddHours(-2).ToString('o'); location = @{ lat = 14.6349; lon = -90.5069; address = 'Fixture' }; clothing = 'Suéter azul'; circumstances = 'Fixture oracle sync' }
-      medical = @{ needsUrgentMedication = $false; cognitiveConditions = @() }
+      medical = @{ needsUrgentMedication = $false; cognitiveConditions = '' }
       legal = @{ policeReportStatus = 'EN_TRAMITE'; complainantWhatsappVerified = $true }
       complainant = @{ fullName = 'Fixture'; phone = $owner.Phone; email = $owner.Email }
       media = @{ mainPhotoKey = $null; secondaryKeys = @() }
@@ -245,6 +265,21 @@ try {
   foreach ($pair in @(@('owner', $owner), @('other', $other), @('police', $police), @('admin', $admin), @('disable', $dis))) {
     if ($pair[1]) { [void](Set-UserFlags $pair[0] $pair[1] 'true' 'ENABLED' '') }
   }
+  # Libera el teléfono de pruebas si quedó reclamado por el usuario sin verificar en una corrida anterior.
+  # Si lo reclamó otro usuario no se toca: se informa como fixture fallido.
+  if ($unver -and $ValidationWhatsappPhone) {
+    $claimKey = WriteJsonFile 'claim-key.json' @{ phone = @{ S = $ValidationWhatsappPhone } }
+    $claim = AwsCli dynamodb get-item --table-name $TClaims --key $claimKey --output json
+    $cj = if ($claim -and $claim.Trim()) { $claim | ConvertFrom-Json } else { $null }
+    if ($cj -and $cj.Item) {
+      if ($cj.Item.userSub.S -eq $unver.Sub) {
+        $del = AwsCli dynamodb delete-item --table-name $TClaims --key $claimKey --condition-expression 'userSub = :s' `
+          --expression-attribute-values (WriteJsonFile 'claim-cond.json' @{ ':s' = @{ S = $unver.Sub } })
+        if ($del) { Write-Host "  teléfono de pruebas liberado: $ValidationWhatsappPhone" }
+        else { FixtureFail "no se pudo liberar el teléfono de pruebas: $script:LastAwsError" }
+      } else { FixtureFail "el teléfono de pruebas $ValidationWhatsappPhone está verificado por otro usuario ($($cj.Item.userSub.S)); use otro ValidationWhatsappPhone" }
+    }
+  }
   # Usuario sin verificar, con el teléfono de pruebas y un código conocido (WHATSAPP_VERIFY)
   $whatsappCode = '123456'; $caseCode = '654321'
   if ($unver) {
@@ -265,7 +300,7 @@ try {
       person = @{ fullName = 'Fixture de Validación'; nicknames = @(); age = 12; gender = 'F'; nationality = 'GT'; languages = @('es') }
       physical = @{ heightCm = 140; build = 'delgada'; hair = 'castaño'; skinTone = 'trigueña'; distinguishingMarks = @() }
       disappearance = @{ lastSeenAt = (Get-Date).ToUniversalTime().AddHours(-2).ToString('o'); location = @{ lat = 14.6349; lon = -90.5069; address = 'Fixture' }; clothing = 'Suéter azul'; circumstances = 'Fixture del validador' }
-      medical = @{ needsUrgentMedication = $false; cognitiveConditions = @() }
+      medical = @{ needsUrgentMedication = $false; cognitiveConditions = '' }
       legal = @{ policeReportStatus = 'EN_TRAMITE'; complainantWhatsappVerified = $true }
       complainant = @{ fullName = 'Fixture'; phone = $owner.Phone; email = $owner.Email }
       media = @{ mainPhotoKey = $null; secondaryKeys = @() }
@@ -312,7 +347,28 @@ try {
   if ($DisabledProfile) {
     if (-not (Set-UserFlags 'reenable' $DisabledProfile '' 'ENABLED' '')) { Write-Host "ADVERTENCIA: rehabilite manualmente a $($DisabledProfile.Email)" -ForegroundColor Yellow }
   }
-  if ($FixtureCaseId) { [void](AwsCli dynamodb delete-item --table-name $TCases --key (WriteJsonFile 'del.json' @{ caseId = @{ S = $FixtureCaseId } })) }
+  # Casos de prueba: el caso fixture y los "Persona de Prueba" del dueño (validate-api.js los crea con POST /cases),
+  # incluidos los que hayan quedado de corridas anteriores. Se borran con su historial, cartel y PDF.
+  $testCaseIds = @(); if ($FixtureCaseId) { $testCaseIds += $FixtureCaseId }
+  if ($owner) {
+    $scan = AwsCli dynamodb scan --table-name $TCases --projection-expression caseId `
+      --filter-expression 'ownerSub = :o AND #p.#f = :n' --expression-attribute-names (WriteJsonFile 'scan-n.json' @{ '#p' = 'person'; '#f' = 'fullName' }) `
+      --expression-attribute-values (WriteJsonFile 'scan-v.json' @{ ':o' = @{ S = $owner.Sub }; ':n' = @{ S = 'Persona de Prueba' } }) --output json
+    if ($scan -and $scan.Trim()) { $testCaseIds += @(($scan | ConvertFrom-Json).Items | ForEach-Object { $_.caseId.S }) }
+  }
+  foreach ($cid in @($testCaseIds | Where-Object { $_ } | Select-Object -Unique)) {
+    $hist = AwsCli dynamodb query --table-name $THistory --key-condition-expression '#c = :c' --projection-expression '#c, #t' `
+      --expression-attribute-names (WriteJsonFile 'hq-n.json' @{ '#c' = 'caseId'; '#t' = 'ts' }) `
+      --expression-attribute-values (WriteJsonFile 'hq-v.json' @{ ':c' = @{ S = $cid } }) --output json
+    if ($hist -and $hist.Trim()) {
+      foreach ($h in @(($hist | ConvertFrom-Json).Items)) {
+        [void](AwsCli dynamodb delete-item --table-name $THistory --key (WriteJsonFile 'hdel.json' @{ caseId = @{ S = $cid }; ts = $h.ts }))
+      }
+    }
+    [void](AwsCli dynamodb delete-item --table-name $TCases --key (WriteJsonFile 'del.json' @{ caseId = @{ S = $cid } }))
+    foreach ($k in "posters/$cid.png", "reports/$cid.pdf") { [void](AwsCli s3api delete-object --bucket $o.bucket --key $k) }
+  }
+  if ($testCaseIds.Count) { Write-Host "Casos de prueba eliminados: $(@($testCaseIds | Select-Object -Unique).Count)" }
   Remove-Item -Recurse -Force $Tmp -ErrorAction SilentlyContinue
 }
 exit $exitCode

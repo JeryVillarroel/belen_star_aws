@@ -650,6 +650,7 @@ function createKapso(mode = 'accepted') {
   return {
     calls,
     setMode(m) { state.mode = m; },
+    async sendVerificationCode(phone, code) { return this.sendTemplate({ to: phone, code }); },
     async sendTemplate(args) {
       calls.push(clone(args));
       switch (state.mode) {

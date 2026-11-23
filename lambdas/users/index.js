@@ -5,7 +5,7 @@
 const crypto = require('crypto');
 const { GetCommand, PutCommand, UpdateCommand } = require('@aws-sdk/lib-dynamodb');
 const { wrap, res, parseBody, HttpError } = require('../shared/http');
-const { sendTemplate } = require('../shared/kapso');
+const { sendVerificationCode } = require('../shared/kapso');
 const V = require('../shared/verification');
 const { needUser, can, ACTIONS } = require('../shared/auth');
 const { routeKeyOf } = require('../shared/guard');
@@ -152,7 +152,7 @@ async function requestCode(event, auth, purpose) {
   const code = V.codeFromBytes(crypto.randomBytes(24));
   const hash = V.hashCode(secret, purpose, profile.userSub, profile.phone, code);
 
-  const sent = await sendTemplate(profile.phone, process.env.KAPSO_VERIFY_TEMPLATE_ID, [code]);
+  const sent = await sendVerificationCode(profile.phone, code);
   if (sent.invalidNumber) throw new HttpError(422, 'El número no es un WhatsApp válido', [], { code: 'WHATSAPP_NUMBER_INVALID' });
   if (!sent.ok) throw new HttpError(502, 'No se pudo enviar el código por WhatsApp', [], { code: 'WHATSAPP_PROVIDER_ERROR' });
 

@@ -1,4 +1,4 @@
-# Copie este archivo a install\config.ps1 y complete los valores. config.ps1 NO se versiona.
+﻿# Copie este archivo a install\config.ps1 y complete los valores. config.ps1 NO se versiona.
 $Region  = 'us-east-1'            # Región con Rekognition, SES y Cognito disponibles
 $Prefix  = 'belen-star'           # Prefijo de todos los recursos
 $Profile = ''                     # Perfil de AWS CLI (vacío = predeterminado)
@@ -12,15 +12,23 @@ $SesFrom      = 'alertas@midominio.org'
 $PoliceEmails = 'policia1@gov.org,policia2@gov.org'
 $PolicePhones = '+50255500001,+50255500002'   # E.164, destinatarios WhatsApp de alertas
 
-# Kapso (WhatsApp). KapsoApiKey y KapsoPhoneNumberId son obligatorios (envían los códigos de verificación)
-$KapsoApiKey        = ''
-$KapsoPhoneNumberId = ''
-$KapsoBaseUrl       = ''          # vacío = https://api.kapso.ai/meta/whatsapp/v24.0
-$WhatsappBroadcastTo = ''         # destinos de difusión separados por coma
+# Kapso (WhatsApp). Solo mensajes de texto e imagen (sin plantillas).
+# $KapsoMode elige el origen de los mensajes: 'sandbox' (por defecto) usa un numero sandbox de Kapso;
+# 'production' usa una cuenta de WhatsApp Business de Meta conectada en Kapso.
+$KapsoMode = 'sandbox'            # 'sandbox' | 'production' (cualquier otro valor se rechaza)
+# Si dejas el API key o el phone number id vacios, deploy.ps1 los solicita por consola (el API key no se muestra).
+# Sandbox: el destinatario debe unirse al sandbox de Kapso y escribir al numero (ventana de 24 h de Meta).
+$KapsoSandboxApiKey        = ''   # obligatorio si $KapsoMode = 'sandbox'
+$KapsoSandboxPhoneNumberId = ''   # id del numero sandbox (obligatorio si $KapsoMode = 'sandbox')
+# Produccion: cuenta de Meta conectada en Kapso.
+$KapsoProductionApiKey        = ''   # obligatorio si $KapsoMode = 'production'
+$KapsoProductionPhoneNumberId = ''   # obligatorio si $KapsoMode = 'production'
+$KapsoBaseUrl        = ''         # vacio = https://api.kapso.ai/meta/whatsapp/v24.0
+$KapsoMessageLanguage = 'es'      # idioma del mensaje de verificacion: 'es' | 'en'
+$WhatsappBroadcastTo = ''         # destinos de difusion separados por coma
 
-# Verificación de WhatsApp (OBLIGATORIOS: deploy.ps1 se detiene antes de llamar a AWS si alguno está vacío)
-$KapsoVerifyTemplateId  = ''      # Id de la plantilla de WhatsApp (Kapso) que envía el código de 6 dígitos
-$VerificationHmacSecret = ''      # Secreto aleatorio largo (>= 32 caracteres) para el hash HMAC de códigos y Case_Tokens
+# Verificacion de WhatsApp (OBLIGATORIOS: deploy.ps1 se detiene antes de llamar a AWS si alguno esta vacio)
+$VerificationHmacSecret = ''      # Clave secreta INTERNA que inventas tu (>= 32 caracteres aleatorios). No viene de Kapso ni de AWS. Genera una: [Convert]::ToBase64String((1..48 | % { Get-Random -Max 256 }))
 $ValidationWhatsappPhone = ''     # Teléfono E.164 de pruebas que usa install\validate.ps1, ej. +50255500003
 
 # Facebook (Página) y TikTok
@@ -43,6 +51,10 @@ $ReportTimeZone = 'America/Guatemala'   # Zona horaria de las fechas impresas en
 # Sincronización DynamoDB -> Oracle Autonomous Database (ADB)
 # ---------------------------------------------------------------------------
 $OracleSyncEnabled = 'false'      # 'true' habilita la sincronización; con 'false' se ignoran las demás variables Oracle
+# Estos valores también se pueden pasar como argumentos de deploy.ps1 y validate.ps1 (tienen prioridad), p. ej.:
+#   .\install\deploy.ps1 -OracleSyncEnabled true -OracleWalletZipPath C:\ruta\Wallet_BelenStarDB.zip
+# Con la sincronización habilitada, lo que falte (incluidas las contraseñas) se pide por consola; las contraseñas, ocultas.
+# Se recomienda dejar las contraseñas vacías aquí y escribirlas cuando el script las pida.
 
 # Wallet de ADB (ZIP descargado desde la consola de OCI: "Database connection" > "Download wallet")
 $OracleWalletZipPath = ''         # Ruta al ZIP del Wallet; debe contener ewallet.pem y tnsnames.ora. Nunca se versiona (*.wallet.zip, Wallet_*.zip)

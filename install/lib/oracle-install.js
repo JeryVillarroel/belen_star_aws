@@ -86,7 +86,9 @@ async function run(deps) {
         walletPassword: input.walletPassword,
       });
     } catch (err) {
-      throw new Stop(2, `No se pudo conectar a Oracle (${errCode(err)}) con el alias ${input.serviceName}.`);
+      const code = errCode(err);
+      const hint = code === 'ORA-01017' ? ' Usuario o contraseña incorrectos.' : '';
+      throw new Stop(2, `No se pudo conectar a Oracle como ${user} (${code}) con el alias ${input.serviceName}.${hint}`);
     }
   };
 

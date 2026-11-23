@@ -112,7 +112,7 @@ const validCase = () => ({
   person: { fullName: 'Persona de Prueba', nicknames: ['Pru'], age: 12, gender: 'F', nationality: 'GT', languages: ['es'] },
   physical: { heightCm: 140, build: 'delgada', hair: 'castaño largo', skinTone: 'trigueña', distinguishingMarks: ['lunar en mejilla izquierda'] },
   disappearance: { lastSeenAt: new Date(Date.now() - 3600e3).toISOString(), location: { lat: 14.6349, lon: -90.5069, address: 'Ciudad de Guatemala' }, clothing: 'Suéter azul y jeans', circumstances: 'Salió de la escuela' },
-  medical: { needsUrgentMedication: true, medicationDetails: 'Insulina', cognitiveConditions: ['autismo'] },
+  medical: { needsUrgentMedication: true, medicationDetails: 'Insulina', cognitiveConditions: 'autismo' },
   legal: { policeReportStatus: 'EN_TRAMITE' },
   complainant: { fullName: 'Madre de Prueba', phone: '+50255512345', email: 'prueba@example.com' },
 });
@@ -162,7 +162,9 @@ const ZERO_SUB = '00000000-0000-0000-0000-000000000001';
       expect(`${r.method} ${r.path} sin WhatsApp verificado -> 403 WHATSAPP_NOT_VERIFIED`,
         await call(r.method, p, { token: T.unverified, body: r.method === 'GET' ? undefined : {} }), 403, 'WHATSAPP_NOT_VERIFIED');
     }
-    for (const key of ONBOARDING) {
+    // POST /users/me/whatsapp/code se comprueba después de la verificación: pedirlo aquí enviaría un WhatsApp real
+    // y reemplazaría el código sembrado (WHATSAPP_CODE).
+    for (const key of ONBOARDING.filter((k) => k !== 'POST /users/me/whatsapp/code')) {
       const [method, p] = key.split(' ');
       const res = await call(method, p, { token: T.unverified, body: method === 'GET' ? undefined : (p.endsWith('verify') ? { code: '000000' } : {}) });
       if (res.error) fail(`${key} onboarding no devuelve WHATSAPP_NOT_VERIFIED`, 'sin 403 WHATSAPP_NOT_VERIFIED', res.error);
@@ -173,7 +175,14 @@ const ZERO_SUB = '00000000-0000-0000-0000-000000000001';
   if (T.unverified) {
     // Primero la confirmación con el código sembrado; solo si no hay código sembrado se pide uno nuevo (envía un mensaje real).
     if (process.env.WHATSAPP_CODE) {
-      check('POST /users/me/whatsapp/verify', await call('POST', '/users/me/whatsapp/verify', { token: T.unverified, body: { code: process.env.WHATSAPP_CODE } }), verR.success || 200, { fields: verR.fields });
+      const ver = await call('POST', '/users/me/whatsapp/verify', { token: T.unverified, body: { code: process.env.WHATSAPP_CODE } });
+      check('POST /users/me/whatsapp/verify', ver, verR.success || 200, { fields: verR.fields });
+      // Ya verificado, la ruta responde 409 ALREADY_VERIFIED sin enviar mensaje: basta para comprobar que no aplica la guarda.
+      if (ver.status === 200) {
+        const res = await call('POST', '/users/me/whatsapp/code', { token: T.unverified, body: {} });
+        if (res.status === 403 && res.json && res.json.code === 'WHATSAPP_NOT_VERIFIED') fail('POST /users/me/whatsapp/code onboarding no devuelve WHATSAPP_NOT_VERIFIED', 'sin 403 WHATSAPP_NOT_VERIFIED', show(res));
+        else ok('POST /users/me/whatsapp/code (onboarding) no devuelve WHATSAPP_NOT_VERIFIED');
+      } else skip('POST /users/me/whatsapp/code (onboarding)', 'la verificación previa falló');
     } else skip('POST /users/me/whatsapp/verify (válido)', 'WHATSAPP_CODE no definido');
     if (SEND_CODES && !process.env.WHATSAPP_CODE) {
       check('POST /users/me/whatsapp/code', await call('POST', '/users/me/whatsapp/code', { token: T.unverified, body: {} }), codeR.success || 200, { fields: codeR.fields });
@@ -184,10 +193,13 @@ const ZERO_SUB = '00000000-0000-0000-0000-000000000001';
 
   // ---- Verificación de caso y Case_Token
   console.log('\n[Verificación de caso y Case_Token]');
+  let caseToken = process.env.CASE_TOKEN;
   const reqR = routeOf('POST', '/cases/verification/request'), confR = routeOf('POST', '/cases/verification/confirm');
   checkBad('POST /cases/verification/confirm inválido -> 400', await call('POST', '/cases/verification/confirm', { token: T.owner, body: { code: 'abc' } }));
   if (process.env.CASE_VERIFY_CODE) {
-    check('POST /cases/verification/confirm', await call('POST', '/cases/verification/confirm', { token: T.owner, body: { code: process.env.CASE_VERIFY_CODE } }), confR.success || 200, { fields: confR.fields });
+    const conf = await call('POST', '/cases/verification/confirm', { token: T.owner, body: { code: process.env.CASE_VERIFY_CODE } });
+    check('POST /cases/verification/confirm', conf, confR.success || 200, { fields: confR.fields });
+    if (!caseToken && conf.json && conf.json.caseToken) caseToken = conf.json.caseToken;
   } else skip('POST /cases/verification/confirm (válido)', 'CASE_VERIFY_CODE no definido');
   if (SEND_CODES) {
     check('POST /cases/verification/request', await call('POST', '/cases/verification/request', { token: T.owner, body: {} }), reqR.success || 200, { fields: reqR.fields });
@@ -204,10 +216,11 @@ const ZERO_SUB = '00000000-0000-0000-0000-000000000001';
 
   // ---- Casos
   console.log('\n[Casos]');
-  checkBad('POST /cases payload inválido -> 400', await call('POST', '/cases', { token: T.owner, body: { person: {}, caseToken: process.env.CASE_TOKEN || 'A'.repeat(43) } }));
+  checkBad('POST /cases payload inválido -> 400', await call('POST', '/cases', { token: T.owner, body: { person: {}, caseToken: caseToken || 'A'.repeat(43) } }));
   let id = process.env.CASE_ID;
-  if (process.env.CASE_TOKEN) {
-    const created = await call('POST', '/cases', { token: T.owner, body: { ...validCase(), caseToken: process.env.CASE_TOKEN } });
+  if (caseToken) {
+    // El payload inválido anterior no consume el token (Requerimiento 22.15).
+    const created = await call('POST', '/cases', { token: T.owner, body: { ...validCase(), caseToken } });
     check('POST /cases -> 201', created, routeOf('POST', '/cases').success || 201, { shape: { caseId: 'string', status: 'string', createdAt: 'string' } });
     if (created.json && created.json.caseId) id = created.json.caseId;
   } else skip('POST /cases (válido)', 'CASE_TOKEN no definido');
@@ -221,16 +234,16 @@ const ZERO_SUB = '00000000-0000-0000-0000-000000000001';
   check('GET /cases (propios)', await call('GET', '/cases', { token: T.owner }), 200, { shape: { items: 'array' } });
   check('GET /cases/{id}/history', await call('GET', `/cases/${id}/history`, { token: T.owner }), 200, { shape: { history: 'array', currentStatus: 'string' } });
   const putCaseR = routeOf('PUT', '/cases/{caseId}');
-  check('PUT /cases/{id}', await call('PUT', `/cases/${id}`, { token: T.owner, body: { disappearance: { clothing: 'Suéter azul y jeans' } } }), putCaseR.success || 200, { fields: putCaseR.fields });
-  expect('PUT status como Denunciante -> 403', await call('PUT', `/cases/${id}/status`, { token: T.owner, body: { status: 'CERRADO' } }), 403);
+  check('PUT /cases/{id}', await call('PUT', `/cases/${id}`, { token: T.owner, body: (() => { const c = validCase(); c.disappearance.clothing = 'Suéter azul y jeans'; return c; })() }), putCaseR.success || 200, { fields: putCaseR.fields });
+  check('PUT status como dueño -> 200', await call('PUT', `/cases/${id}/status`, { token: T.owner, body: { status: 'ACTIVO', note: 'Sin cambio' } }), 200, { shape: { status: 'string' } });
   const t0 = Date.now();
   const repOwner = await call('GET', `/cases/${id}/report`, { token: T.owner });
   check('GET /cases/{id}/report (dueño)', repOwner, 200, { shape: { reportUrl: 'string', reportKey: 'string', sightingsCount: 'number', expiresInSeconds: 'number' } });
   console.log(`        (reporte generado en ${Date.now() - t0} ms)`);
   await checkPdf('PDF del reporte (dueño) descargable', repOwner);
   check('GET /cases/{id}/report inexistente -> 404', await call('GET', `/cases/${ZERO_ID}/report`, { token: T.owner }), 404);
-  check('POST media-upload-url', await call('POST', `/cases/${id}/media-upload-url`, { token: T.owner, body: { kind: 'main', contentType: 'image/jpeg' } }), 200, { shape: { uploadUrl: 'string', key: 'string' } });
-  checkBad('POST media-upload-url tipo inválido -> 400', await call('POST', `/cases/${id}/media-upload-url`, { token: T.owner, body: { kind: 'main', contentType: 'text/html' } }));
+  check('POST media-upload-url', await call('POST', `/cases/${id}/media-upload-url`, { token: T.owner, body: { kind: 'main', contentType: 'image/jpeg', size: 1024 } }), 200, { shape: { uploadUrl: 'string', key: 'string' } });
+  checkBad('POST media-upload-url tipo inválido -> 400', await call('POST', `/cases/${id}/media-upload-url`, { token: T.owner, body: { kind: 'main', contentType: 'text/html', size: 1024 } }));
   checkBad('POST /cases/{id}/media inválido -> 400', await call('POST', `/cases/${id}/media`, { token: T.owner, body: { keys: 'no-es-arreglo' } }));
   checkBad('POST sighting sin media -> 400', await call('POST', `/cases/${id}/sightings`, { token: T.owner, body: { description: 'visto', location: { lat: 1, lon: 1 }, reporter: { email: 'a@b.co', phone: '+50255512345' }, mediaKeys: [] } }));
   check('POST /sightings/media-upload-url', await call('POST', '/sightings/media-upload-url', { token: T.owner, body: { contentType: 'image/jpeg' } }), 200, { shape: { uploadUrl: 'string', key: 'string' } });
@@ -251,7 +264,7 @@ const ZERO_SUB = '00000000-0000-0000-0000-000000000001';
     check('PUT status como Policia -> 200', upd, 200, { shape: { status: 'string' } });
     if (upd.json && upd.json.status !== 'EN_INVESTIGACION') fail('estado persistido', 'EN_INVESTIGACION', `recibido ${upd.json.status}`);
     checkBad('PUT status inválido -> 400', await call('PUT', `/cases/${id}/status`, { token: T.police, body: { status: 'XYZ' } }));
-    expect('PUT mismo status -> 409', await call('PUT', `/cases/${id}/status`, { token: T.police, body: { status: 'EN_INVESTIGACION' } }), 409);
+    check('PUT mismo status -> 200 sin cambios', await call('PUT', `/cases/${id}/status`, { token: T.police, body: { status: 'EN_INVESTIGACION' } }), 200, { shape: { status: 'string' } });
     const hist = await call('GET', `/cases/${id}/history`, { token: T.police });
     check('Historial refleja cambio', hist, 200, { shape: { history: 'array' } });
     if (hist.json && Array.isArray(hist.json.history) && !hist.json.history.some((h) => h.type === 'STATUS_CHANGED')) fail('historial', 'contiene STATUS_CHANGED', 'ausente');

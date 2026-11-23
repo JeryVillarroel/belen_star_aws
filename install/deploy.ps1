@@ -1,8 +1,25 @@
-# Despliegue completo con AWS CLI. Idempotente: se puede ejecutar varias veces.
+﻿# Despliegue completo con AWS CLI. Idempotente: se puede ejecutar varias veces.
 # Requisitos: AWS CLI v2 configurado, Node.js 20+ y npm, tar (incluido en Windows 10+),
 # y para la Lambda Java de reportes (JasperReports): JDK 17 o superior y Apache Maven 3.9+.
 # Maven usa $JavaHome de install\config.ps1 (o la variable de entorno JAVA_HOME) para compilar.
 # Uso: .\install\deploy.ps1
+#      .\install\deploy.ps1 -OracleSyncEnabled true -OracleWalletZipPath C:\ruta\Wallet_BelenStarDB.zip
+#        (las contraseñas de Oracle se solicitan por consola si no están en config.ps1)
+param(
+  # Oracle (opcionales): tienen prioridad sobre install\config.ps1. Con -OracleSyncEnabled true, lo que falte
+  # se pide por consola; las contraseñas se piden ocultas (no las escriba en la línea de comandos: quedan en el historial).
+  [string]$OracleSyncEnabled,                # 'true' | 'false'
+  [string]$OracleWalletZipPath,
+  [object]$OracleWalletPassword,      # SecureString o texto
+  [string]$OracleServiceName,
+  [string]$OracleAdminUser,
+  [object]$OracleAdminPassword,
+  [object]$OracleAppPassword,
+  [object]$OracleReaderPassword
+)
+# Argumentos de Oracle recibidos (config.ps1 los sobrescribiría al cargarse; se reaplican después)
+$OracleCli = @{}
+foreach ($k in @($PSBoundParameters.Keys)) { if ($k -like 'Oracle*') { $OracleCli[$k] = $PSBoundParameters[$k] } }
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path $PSScriptRoot -Parent
 $Utf8 = New-Object Text.UTF8Encoding($false)
@@ -12,10 +29,27 @@ function Fail($msg) { Write-Host "ERROR: $msg" -ForegroundColor Red; exit 1 }
 # ---------- 0. Validación local (ninguna llamada a AWS antes de terminar este bloque)
 if (-not (Test-Path "$PSScriptRoot\config.ps1")) { Fail 'Falta install\config.ps1. Copie install\config.example.ps1 a install\config.ps1 y complételo.' }
 . "$PSScriptRoot\config.ps1"
+. "$PSScriptRoot\lib\oracle-settings.ps1"
+# Kapso: $KapsoMode = 'sandbox' (por defecto) o 'production'; elige el juego de credenciales
+$KapsoModeValue = if (([string]$KapsoMode).Trim()) { ([string]$KapsoMode).Trim().ToLowerInvariant() } else { 'sandbox' }
+if ($KapsoModeValue -notin 'sandbox', 'production') { Fail "KapsoMode inválido ('$KapsoMode'): use 'sandbox' o 'production'." }
+if ($KapsoModeValue -eq 'sandbox') { $KapsoApiKey = $KapsoSandboxApiKey; $KapsoPhoneNumberId = $KapsoSandboxPhoneNumberId }
+else { $KapsoApiKey = $KapsoProductionApiKey; $KapsoPhoneNumberId = $KapsoProductionPhoneNumberId }
+$kapsoPrefix = if ($KapsoModeValue -eq 'sandbox') { 'KapsoSandbox' } else { 'KapsoProduction' }
+# Si falta el API key o el phone number id del modo elegido, se solicitan por consola (el API key no se muestra).
+# En una sesión no interactiva no se pregunta y la validación siguiente se detiene indicando el valor que falta.
+if ([Environment]::UserInteractive -and -not [Console]::IsInputRedirected) {
+  if (-not ([string]$KapsoApiKey).Trim()) {
+    $sec = Read-Host "Kapso ($KapsoModeValue): API key" -AsSecureString
+    $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec)
+    try { $KapsoApiKey = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr) } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
+  }
+  if (-not ([string]$KapsoPhoneNumberId).Trim()) { $KapsoPhoneNumberId = Read-Host "Kapso ($KapsoModeValue): phone number id" }
+}
 $required = [ordered]@{
   Region = $Region; Prefix = $Prefix; CorsOrigin = $CorsOrigin
-  KapsoApiKey = $KapsoApiKey; KapsoPhoneNumberId = $KapsoPhoneNumberId
-  KapsoVerifyTemplateId = $KapsoVerifyTemplateId; VerificationHmacSecret = $VerificationHmacSecret
+  "${kapsoPrefix}ApiKey" = $KapsoApiKey; "${kapsoPrefix}PhoneNumberId" = $KapsoPhoneNumberId
+  VerificationHmacSecret = $VerificationHmacSecret
   ValidationWhatsappPhone = $ValidationWhatsappPhone
 }
 $empty = @($required.Keys | Where-Object { -not ([string]$required[$_]).Trim() })
@@ -32,7 +66,7 @@ if ($SyncEnabled) {
     OracleAppPassword = $OracleAppPassword; OracleReaderPassword = $OracleReaderPassword
   }
   $oracleEmpty = @($oracleRequired.Keys | Where-Object { -not ([string]$oracleRequired[$_]).Trim() })
-  if ($oracleEmpty.Count) { Fail "La sincronización Oracle está habilitada y faltan valores obligatorios en install\config.ps1: $($oracleEmpty -join ', ')" }
+  if ($oracleEmpty.Count) { Fail "La sincronización Oracle está habilitada y faltan valores obligatorios (argumentos de deploy.ps1 o install\config.ps1): $($oracleEmpty -join ', ')" }
   if (([string]$OracleAppUser).Trim() -and ([string]$OracleAppUser).Trim() -cne 'BELENSTAR') { Fail 'OracleAppUser debe ser BELENSTAR; el nombre del esquema no se puede cambiar.' }
   if (-not (Test-Path -LiteralPath $OracleWalletZipPath -PathType Leaf)) { Fail "No existe el archivo del Wallet de Oracle: $OracleWalletZipPath" }
   if (-not (Test-Path -LiteralPath "$PSScriptRoot\oracle-install.ps1" -PathType Leaf)) { Fail 'Falta install\oracle-install.ps1.' }
@@ -69,13 +103,22 @@ foreach ($f in $TableFiles) {
 }
 
 # ---------- Utilidades
+# La función Aws tiene el mismo nombre que el comando aws (PowerShell no distingue mayúsculas): se invoca el ejecutable por ruta para evitar la recursión.
+# Windows PowerShell 5.1 (y PS 7 en modo Legacy) elimina las comillas dobles al pasar argumentos a programas nativos;
+# se escapan para que el JSON inline llegue intacto a aws.exe.
+function NativeArgs([object[]]$a) {
+  $legacy = ($PSVersionTable.PSVersion.Major -lt 7) -or ((Get-Variable PSNativeCommandArgumentPassing -ValueOnly -ErrorAction SilentlyContinue) -eq 'Legacy')
+  if (-not $legacy) { return $a }
+  $a | ForEach-Object { if ($_ -is [string] -and $_.Contains('"')) { $_.Replace('"', '\"') } else { $_ } }
+}
+$script:AwsExe = (Get-Command aws -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
 function Aws {
   $ErrorActionPreference = 'Continue'
-  $o = & aws @args 2>&1
+  $o = & $script:AwsExe @(NativeArgs $args) 2>&1
   if ($LASTEXITCODE -ne 0) { throw "aws $($args -join ' ') falló: $(($o | Out-String).Trim())" }
   ($o | Where-Object { $_ -isnot [Management.Automation.ErrorRecord] }) -join "`n"
 }
-function AwsTry { $ErrorActionPreference = 'Continue'; $o = & aws @args 2>$null; if ($LASTEXITCODE -eq 0) { if ($o) { $o } else { ' ' } } else { $null } }
+function AwsTry { $ErrorActionPreference = 'Continue'; $o = & $script:AwsExe @(NativeArgs $args) 2>$null; if ($LASTEXITCODE -eq 0) { if ($o) { $o } else { ' ' } } else { $null } }
 function Step($label, [scriptblock]$body) {
   Write-Host $label
   try { . $body } catch { Write-Host "ERROR en el paso '$label': $($_.Exception.Message)" -ForegroundColor Red; exit 1 }
@@ -260,6 +303,10 @@ Step '[4/10] Rekognition' {
 }
 
 # ---------- 5. Cognito (pool sin triggers, cliente y grupos)
+# Atributos estándar de Cognito (OIDC) y atributos personalizados que el cliente usa como custom:*
+$StdAttrNames = 'address', 'birthdate', 'email', 'family_name', 'gender', 'given_name', 'locale', 'middle_name', 'name', 'nickname', 'phone_number', 'picture', 'preferred_username', 'profile', 'updated_at', 'website', 'zoneinfo'
+$UserPoolSchema = @(((Get-Content "$Root\cognito\user-pool.json" -Raw -Encoding UTF8) | ConvertFrom-Json).Schema)
+$CustomAttrNames = @(((Get-Content "$Root\cognito\app-client.json" -Raw -Encoding UTF8) | ConvertFrom-Json).ReadAttributes | Where-Object { $_ -like 'custom:*' } | ForEach-Object { $_.Substring(7) })
 Step '[5/10] Cognito' {
   $pid_ = $Outputs['userPoolId']
   if ($pid_ -and -not (AwsTry cognito-idp describe-user-pool --user-pool-id $pid_)) { $pid_ = $null }
@@ -270,12 +317,22 @@ Step '[5/10] Cognito' {
   if (-not $pid_) {
     $pool = (Template "$Root\cognito\user-pool.json" @{ '__PREFIX__' = $Prefix }) | ConvertFrom-Json
     $pool.PSObject.Properties.Remove('LambdaConfig')   # los triggers se asignan después de crear las Lambdas
+    # Un atributo personalizado con nombre de atributo estándar (p. ej. "profile") se crearía como estándar: se agrega después como custom:*
+    $pool.Schema = @($pool.Schema | Where-Object { -not ($CustomAttrNames -contains $_.Name -and $StdAttrNames -contains $_.Name) })
     WriteJson "$Build\user-pool.json" $pool
     $pid_ = (Aws cognito-idp create-user-pool --cli-input-json "file://$(Fwd "$Build\user-pool.json")" --query 'UserPool.Id' --output text).Trim()
     Write-Host "  pool creado: $pid_"
   } else { Write-Host "  pool existente: $pid_" }
   $script:PoolId = $pid_
   $script:PoolArn = "arn:aws:cognito-idp:${Region}:${Account}:userpool/$pid_"
+  # Atributos personalizados (custom:*) que usa el cliente: se agregan los que falten (también corrige pools existentes)
+  $have = @((Aws cognito-idp describe-user-pool --user-pool-id $pid_ --query 'UserPool.SchemaAttributes[].Name' --output json) | ConvertFrom-Json | ForEach-Object { $_ })
+  $missing = @($UserPoolSchema | Where-Object { $CustomAttrNames -contains $_.Name -and $have -notcontains "custom:$($_.Name)" })
+  if ($missing.Count) {
+    WriteJson "$Build\custom-attributes.json" @{ UserPoolId = $pid_; CustomAttributes = $missing }
+    Aws cognito-idp add-custom-attributes --cli-input-json "file://$(Fwd "$Build\custom-attributes.json")" | Out-Null
+    Write-Host "  atributos personalizados agregados: $(($missing | ForEach-Object { "custom:$($_.Name)" }) -join ', ')"
+  }
 
   $client = (Template "$Root\cognito\app-client.json" @{ '__PREFIX__' = $Prefix }) | ConvertFrom-Json
   $cid = $Outputs['appClientId']
@@ -379,9 +436,9 @@ Step '[8/10] Lambdas' {
     FN_NOTIFIER = $fnName['notifier']; FN_PUBLISHER = $fnName['publisher']; FN_POSTER = $fnName['poster']
     FN_REPORT_RENDERER = "$($fnName['jasper_renderer']):live"   # alias que apunta a la versión publicada (SnapStart)
   }
-  $kapso = @{ KAPSO_API_KEY = $KapsoApiKey; KAPSO_PHONE_NUMBER_ID = $KapsoPhoneNumberId; KAPSO_BASE_URL = $KapsoBaseUrl }
+  $kapso = @{ KAPSO_MODE = $KapsoModeValue; KAPSO_API_KEY = $KapsoApiKey; KAPSO_PHONE_NUMBER_ID = $KapsoPhoneNumberId; KAPSO_BASE_URL = $KapsoBaseUrl; KAPSO_MESSAGE_LANG = $KapsoMessageLanguage }
   $extra = @{
-    users        = $kapso + @{ KAPSO_VERIFY_TEMPLATE_ID = $KapsoVerifyTemplateId; VERIFICATION_HMAC_SECRET = $VerificationHmacSecret }
+    users        = $kapso + @{ VERIFICATION_HMAC_SECRET = $VerificationHmacSecret }
     admin        = @{ USER_POOL_ID = $PoolId }
     auth_trigger = @{}
     cases        = @{ REKOGNITION_COLLECTION = $Collection; AUTO_PUBLISH = $AutoPublish; VERIFICATION_HMAC_SECRET = $VerificationHmacSecret }

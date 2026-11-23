@@ -8,7 +8,7 @@ El diseño usa JavaScript (Node.js 20, `node-oracledb` thin) para las Lambdas y 
 
 - [x] 1. Esquema Oracle `BELENSTAR` (scripts SQL)
   - [x] 1.1 Crear `database/oracle/001_schema.sql` y `002_indexes.sql`
-    - Tablas `CASES`, `SIGHTINGS`, `CASE_HISTORY`, `CASE_MEDIA`, `CASE_PUBLISH_RESULTS`, `SIGHTING_MEDIA`, `SYNC_CONTROL`, `SYNC_ERROR_LOG` con `IF NOT EXISTS`, columna `RAW_DOC JSON`, `DOC_HASH`, `LAST_SEQ NUMBER(40,0)`, `IS_DELETED`, `DELETED_AT` y `CHECK` de `STATUS` e `IS_DELETED`
+    - Tablas `CASES`, `SIGHTINGS`, `CASE_HISTORY`, `CASE_MEDIA`, `CASE_PUBLISH_RESULTS`, `SIGHTING_MEDIA`, `SYNC_CONTROL`, `SYNC_ERROR_LOG` con `IF NOT EXISTS`, columna `RAW_DOC JSON`, `DOC_HASH`, `LAST_SEQ NUMBER(38,0)`, `IS_DELETED`, `DELETED_AT` y `CHECK` de `STATUS` e `IS_DELETED`
     - Sin claves foráneas físicas entre `SIGHTINGS`/`CASE_HISTORY` y `CASES`
     - Nombres sin calificar propietario, sin `ALTER SESSION SET CURRENT_SCHEMA`, longitudes acordes a `lambdas/shared/validate.js`
     - Índices de `CASES(STATUS, CREATED_AT)`, `CASES(OWNER_SUB, CREATED_AT)`, `CASES(DISAPP_LAT, DISAPP_LON)`, `SIGHTINGS(CASE_ID, CREATED_AT)`, `SIGHTINGS(LOC_LAT, LOC_LON)` y `SYNC_ERROR_LOG(STATE, CREATED_AT)`

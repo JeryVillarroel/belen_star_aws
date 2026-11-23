@@ -23,7 +23,7 @@ Este diseño replica de forma asíncrona las tablas `cases`, `sightings` e `hist
 
 - **`node-oracledb` en modo thin con Wallet.** El modo thin acepta `configDir` (directorio con `tnsnames.ora`), `walletLocation` (directorio con `ewallet.pem`) y `walletPassword`. No requiere Instant Client, por lo que cabe en el paquete Lambda. Fuente: [documentación de node-oracledb sobre conexiones mTLS](https://node-oracledb.readthedocs.io/en/latest/user_guide/connection_handling.html) y [guía de Oracle para ADB con node-oracledb](https://docs.oracle.com/en/cloud/paas/autonomous-database/serverless/adbsb/connect-node-oracledb.html).
 - **Tipo `JSON` nativo.** En modo thin, `node-oracledb` 6.x puede enlazar objetos JavaScript a `DB_TYPE_JSON` contra Oracle 21c o superior. ADB 26ai lo cumple. Se usa `RAW_DOC JSON`.
-- **`SequenceNumber` de DynamoDB Streams.** Es un número decimal de hasta 40 dígitos, mayor que `Number.MAX_SAFE_INTEGER`. Se trata como cadena en JavaScript, se enlaza como cadena y se almacena en `NUMBER(40,0)`. La comparación `<` ocurre en SQL y no en JavaScript. Para pruebas en JavaScript se compara con `BigInt`.
+- **`SequenceNumber` de DynamoDB Streams.** Es un número decimal de hasta 40 dígitos, mayor que `Number.MAX_SAFE_INTEGER`. Se trata como cadena en JavaScript, se enlaza como cadena y se almacena en `NUMBER(38,0)`. Oracle limita la precisión de `NUMBER` a 38 dígitos; un `SequenceNumber` de DynamoDB suele tener unos 21 dígitos pero puede llegar a 40, y un valor de más de 38 dígitos provoca `ORA-01438` (clasificado `PERMANENT_DB`, va a la DLQ). La comparación `<` ocurre en SQL y no en JavaScript. Para pruebas en JavaScript se compara con `BigInt`.
 - **Reintentos de DynamoDB Streams.** Con `ReportBatchItemFailures`, el valor devuelto en `batchItemFailures[].itemIdentifier` es el `SequenceNumber` del primer registro fallido y Lambda reintenta desde ese punto. Fuente: [Lambda con DynamoDB Streams, informes de fallos parciales](https://docs.aws.amazon.com/lambda/latest/dg/services-ddb-batchfailurereporting.html).
 - **Destino `OnFailure` de DynamoDB Streams.** Solo envía metadatos del lote (`DDBStreamBatchInfo`: `shardId`, `startSequenceNumber`, `endSequenceNumber`, `streamArn`), nunca el contenido. Esto es coherente con el requisito de no enviar PII a la DLQ.
 - **Oracle 23ai/26ai admite `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS` y `CREATE OR REPLACE VIEW`.** Los scripts SQL son idempotentes sin bloques PL/SQL de manejo de excepciones, salvo en la creación de usuarios.
@@ -92,7 +92,7 @@ flowchart TD
   G -- no --> H[CREATE USER BELENSTAR + cuota en DATA]
   G -- sí, con -ResetPassword --> I[ALTER USER BELENSTAR IDENTIFIED BY]
   G -- sí, sin -ResetPassword --> J[Conservar usuario y contraseña]
-  H --> K[GRANT de 6 privilegios mínimos]
+  H --> K[GRANT de 6 privilegios mínimos más GRANT DBA]
   I --> K
   J --> K
   K --> L[Crear o conservar BELENSTAR_READER con CREATE SESSION]
@@ -386,7 +386,7 @@ Entrada: `{ repair?: boolean, tables?: [...] }`.
 | Existe | presente | `ALTER USER BELENSTAR IDENTIFIED BY "…"` |
 | Existe | ausente | ninguna sobre el usuario (conserva contraseña y datos) |
 
-5. **Privilegios mínimos:** `GRANT CREATE SESSION, CREATE TABLE, CREATE VIEW, CREATE SEQUENCE, CREATE PROCEDURE, CREATE TYPE TO BELENSTAR` (idempotente). Sin `DBA`, `RESOURCE` ni privilegios `ANY`. No se emite nunca `DROP USER` ni borrado de objetos (Requerimiento 17.9).
+5. **Privilegios de `BELENSTAR`:** `GRANT CREATE SESSION, CREATE TABLE, CREATE VIEW, CREATE SEQUENCE, CREATE PROCEDURE, CREATE TYPE TO BELENSTAR` y, a continuación, `GRANT DBA TO BELENSTAR`; `ADMIN` ejecuta ambos en cada corrida del instalador (idempotente). Decisión explícita del propietario (Requerimientos 17.12 y 17.25). Al ser un privilegio amplio, la contraseña de `BELENSTAR` se protege con más rigor: solo se recibe por stdin, nunca se escribe en registros, argumentos ni archivos, y todo mensaje pasa por `redact()`. No se emite nunca `DROP USER` ni borrado de objetos (Requerimiento 17.9).
 6. **Usuario `BELENSTAR_READER`:** se crea si no existe con `CREATE SESSION` y la contraseña `-ReaderPassword`; con `-ResetPassword` se reaplica `ALTER USER`. Las reglas de contraseña son las del paso 1. Los `GRANT SELECT` sobre las vistas los otorga `BELENSTAR` como propietario en `004_reader_grants.sql`.
 7. **Conexión 2 (`BELENSTAR`)** con la contraseña recibida; se cierra la de `ADMIN` antes. Se ejecutan `database/oracle/*.sql` (excluido `900_purge.sql`) en orden numérico de nombre; las sentencias se separan con una línea `/`. Los scripts usan nombres sin calificar y `IF NOT EXISTS`/`CREATE OR REPLACE`. Un error detiene la instalación con salida 3 y el nombre del script.
 8. **Verificación de propiedad** (Requerimiento 17.14), con la conexión de `BELENSTAR`: `SELECT object_name, object_type, owner FROM all_objects WHERE object_name IN (<lista esperada>)`. La función pura `verifyOwnership(rows, expected)` falla si algún objeto esperado tiene propietario distinto de `BELENSTAR` o no aparece. La lista esperada es una constante del ayudante (tablas `CASES`, `SIGHTINGS`, `CASE_HISTORY`, `CASE_MEDIA`, `CASE_PUBLISH_RESULTS`, `SIGHTING_MEDIA`, `SYNC_CONTROL`, `SYNC_ERROR_LOG` y las vistas `V_*` y `VR_*`). Salida 4 con el nombre del objeto y su propietario. La comprobación no usa a `ADMIN`, porque el Requerimiento 17.7 limita su uso; por eso un objeto homónimo en otro esquema solo se detecta si `BELENSTAR` puede verlo. La garantía principal es que el DDL se ejecuta ya conectado como `BELENSTAR`.
@@ -457,7 +457,7 @@ Todas las sentencias usan `IF NOT EXISTS`. Los nombres de columna siguen el esti
 | `COMPLAINANT_EMAIL` | `VARCHAR2(254)` | `complainant.email` |
 | `RAW_DOC` | `JSON` | Documento sanitizado completo |
 | `DOC_HASH` | `CHAR(64)` | SHA-256 hexadecimal |
-| `LAST_SEQ` | `NUMBER(40,0)` NOT NULL | `SequenceNumber` (0 en backfill) |
+| `LAST_SEQ` | `NUMBER(38,0)` NOT NULL | `SequenceNumber` (0 en backfill) |
 | `SOURCE_EVENT_AT` | `TIMESTAMP WITH TIME ZONE` | `ApproximateCreationDateTime` |
 | `SYNCED_AT` | `TIMESTAMP WITH TIME ZONE` | `SYSTIMESTAMP` en cada escritura |
 | `IS_DELETED` | `CHAR(1)` DEFAULT `'N'` NOT NULL, CHECK `('Y','N')` | |
@@ -485,9 +485,9 @@ El `CHECK` de `STATUS` hace que un estado nuevo en DynamoDB produzca `ORA-02290`
 
 #### Tablas de control
 
-`SYNC_CONTROL`: `ENTITY VARCHAR2(30)` PK (`CASES`, `SIGHTINGS`, `HISTORY`), `LAST_SEQ NUMBER(40,0)`, `LAST_SYNC_AT TIMESTAMP WITH TIME ZONE`, `ROWS_APPLIED NUMBER(18)`, `ROWS_ERRORED NUMBER(18)`, `BACKFILL_LAST_KEY VARCHAR2(1000)`, `LAST_RECONCILE_AT`, `LAST_RECONCILE_SUMMARY VARCHAR2(1000)`.
+`SYNC_CONTROL`: `ENTITY VARCHAR2(30)` PK (`CASES`, `SIGHTINGS`, `HISTORY`), `LAST_SEQ NUMBER(38,0)`, `LAST_SYNC_AT TIMESTAMP WITH TIME ZONE`, `ROWS_APPLIED NUMBER(18)`, `ROWS_ERRORED NUMBER(18)`, `BACKFILL_LAST_KEY VARCHAR2(1000)`, `LAST_RECONCILE_AT`, `LAST_RECONCILE_SUMMARY VARCHAR2(1000)`.
 
-`SYNC_ERROR_LOG`: `ERROR_ID NUMBER GENERATED ALWAYS AS IDENTITY` PK, `SOURCE_TABLE`, `ITEM_KEY VARCHAR2(200)`, `SEQUENCE_NUMBER NUMBER(40,0)`, `ERROR_CODE VARCHAR2(40)`, `ERROR_MESSAGE VARCHAR2(500)` (sin valores de usuario: se registra el código y la columna), `ATTEMPTS NUMBER(3)`, `CREATED_AT`, `STATE VARCHAR2(12)` CHECK `IN ('PENDIENTE','REPROCESADO','DESCARTADO')`.
+`SYNC_ERROR_LOG`: `ERROR_ID NUMBER GENERATED ALWAYS AS IDENTITY` PK, `SOURCE_TABLE`, `ITEM_KEY VARCHAR2(200)`, `SEQUENCE_NUMBER NUMBER(38,0)`, `ERROR_CODE VARCHAR2(40)`, `ERROR_MESSAGE VARCHAR2(500)` (sin valores de usuario: se registra el código y la columna), `ATTEMPTS NUMBER(3)`, `CREATED_AT`, `STATE VARCHAR2(12)` CHECK `IN ('PENDIENTE','REPROCESADO','DESCARTADO')`.
 
 #### Índices (`002_indexes.sql`)
 
@@ -691,7 +691,7 @@ Pruebas del instalador con doble (`tests/helpers/fakeOracleAdmin.js`, que regist
 - Sin `-SchemaPassword`, o con contraseña inválida: salida 1 y **cero** llamadas a `getConnection`.
 - Usuario inexistente: `ADMIN` ejecuta `CREATE USER BELENSTAR … DEFAULT TABLESPACE DATA QUOTA … ON DATA`.
 - Usuario existente sin `-ResetPassword`: no hay `ALTER USER … IDENTIFIED BY` ni `DROP`. Con `-ResetPassword`: hay un `ALTER USER`. Se cubren las cuatro combinaciones de la tabla de decisión.
-- Las sentencias de `ADMIN` son solo `CREATE USER`, `ALTER USER` y `GRANT`; la lista de `GRANT` es exactamente `CREATE SESSION, CREATE TABLE, CREATE VIEW, CREATE SEQUENCE, CREATE PROCEDURE, CREATE TYPE`, sin `DBA`, `RESOURCE` ni `ANY`.
+- Las sentencias de `ADMIN` son solo `CREATE USER`, `ALTER USER` y `GRANT`; los `GRANT` a `BELENSTAR` son exactamente los seis privilegios `CREATE SESSION, CREATE TABLE, CREATE VIEW, CREATE SEQUENCE, CREATE PROCEDURE, CREATE TYPE` más `GRANT DBA TO BELENSTAR`, y nada más para `ADMIN` aparte de `CREATE USER`, `ALTER USER` y `GRANT` (sin `DROP USER`).
 - El DDL se ejecuta en la conexión de `BELENSTAR`, en orden numérico, sin `900_purge.sql`; se detiene en el primer error con salida 3 y el nombre del script.
 - `BELENSTAR_READER`: creación idempotente y `GRANT SELECT` solo sobre `VR_*`.
 - Códigos de salida 2 y 4 con fallos inyectados en la conexión y en la verificación.

@@ -114,10 +114,17 @@ function getStatement(id) {
 
 function idOf(text) { return ID_BY_TEXT.get(text); }
 
+// node-oracledb no acepta objetos JS sin tipo como bind (NJS-044): los documentos (RAW_DOC) viajan como texto JSON
+// y Oracle los convierte al tipo JSON de la columna. Date, Buffer, texto, números y null pasan sin cambios.
+function bindValue(v) {
+  if (v === null || v === undefined || v instanceof Date || Buffer.isBuffer(v)) return v;
+  if (typeof v === 'object') return JSON.stringify(v);
+  return v;
+}
 // Fila de transform -> binds con nombre en minúsculas. Las claves de transform ya están en MAYÚSCULAS.
 function toBinds(row, extra) {
   const out = {};
-  for (const k of Object.keys(row)) out[k.toLowerCase()] = row[k];
+  for (const k of Object.keys(row)) out[k.toLowerCase()] = bindValue(row[k]);
   return Object.assign(out, extra || {});
 }
 

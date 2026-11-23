@@ -263,7 +263,7 @@ Mecanismo: DynamoDB Streams con una Lambda replicadora (Node.js 20, `node-oracle
 #### Acceptance Criteria
 
 1. THE Replicator SHALL conectarse a Oracle_DB únicamente por mTLS con el Wallet, sin permitir conexiones no cifradas.
-2. THE Sync_System SHALL crear el usuario `BELENSTAR` con los privilegios mínimos del Requerimiento 17 y sin privilegios de administrador; el usuario administrador SHALL usarse únicamente en el paso de aprovisionamiento.
+2. THE Sync_System SHALL crear el usuario `BELENSTAR` con los privilegios del Requerimiento 17 (incluido el rol `DBA`, decisión explícita del propietario); el usuario administrador `ADMIN` SHALL usarse únicamente en el paso de aprovisionamiento.
 3. THE Sync_System SHALL almacenar el secreto del usuario administrador solo en la configuración local de `deploy.ps1` y no en el Secrets_Store ni en variables de entorno de las Lambdas.
 4. THE Sync_System SHALL excluir de `RAW_DOC` y de las columnas relacionales los tokens y valores secretos (por ejemplo `caseToken`, `codeHash`, `tokenHash`), y SHALL almacenar solo las claves S3 de la multimedia, no su contenido.
 5. THE Sync_System SHALL registrar en CloudWatch, SQS y Sync_Error_Log únicamente claves e identificadores, sin valores de PII.
@@ -316,7 +316,7 @@ Mecanismo: DynamoDB Streams con una Lambda replicadora (Node.js 20, `node-oracle
 9. WHEN el usuario `BELENSTAR` ya existe en Oracle_DB, THE Oracle_Install_Script SHALL conservar el usuario y todos sus datos sin ejecutar `DROP USER` ni borrar objetos.
 10. WHERE el interruptor `-ResetPassword` está presente y el usuario `BELENSTAR` ya existe, THE Oracle_Install_Script SHALL cambiar la contraseña de `BELENSTAR` al Schema_Password recibido.
 11. WHEN el usuario `BELENSTAR` ya existe y el interruptor `-ResetPassword` no está presente, THE Oracle_Install_Script SHALL conservar la contraseña vigente de `BELENSTAR`.
-12. THE Oracle_Install_Script SHALL otorgar a `BELENSTAR` únicamente los privilegios `CREATE SESSION`, `CREATE TABLE`, `CREATE VIEW`, `CREATE SEQUENCE`, `CREATE PROCEDURE` y `CREATE TYPE`, más la cuota de tablespace, sin roles `DBA` ni `RESOURCE` y sin privilegios `ANY`.
+12. THE Oracle_Install_Script SHALL otorgar a `BELENSTAR` los privilegios `CREATE SESSION`, `CREATE TABLE`, `CREATE VIEW`, `CREATE SEQUENCE`, `CREATE PROCEDURE` y `CREATE TYPE`, la cuota de tablespace y el rol `DBA` (`GRANT DBA TO BELENSTAR`), ejecutando el otorgamiento del rol `DBA` en cada ejecución, también cuando el usuario ya existía.
 13. THE Oracle_Install_Script SHALL ejecutar los scripts SQL de `database/oracle/` en orden numérico conectado como `BELENSTAR` (no como `ADMIN` ni mediante `ALTER SESSION SET CURRENT_SCHEMA`), de modo que `BELENSTAR` sea propietario de todos los objetos creados.
 14. WHEN los scripts SQL terminan, THE Oracle_Install_Script SHALL verificar mediante `ALL_OBJECTS` que los objetos de esta funcionalidad pertenecen a `BELENSTAR` y SHALL fallar con un mensaje en español si existe alguno con otro propietario.
 15. THE Oracle_Install_Script SHALL crear el usuario `BELENSTAR_READER` de forma idempotente con `CREATE SESSION` y otorgarle `SELECT` únicamente sobre las vistas de `BELENSTAR`, recibiendo su contraseña como parámetro `-ReaderPassword` con las mismas reglas de los criterios 4 a 6.
@@ -327,6 +327,9 @@ Mecanismo: DynamoDB Streams con una Lambda replicadora (Node.js 20, `node-oracle
 20. THE `install/config.example.ps1` SHALL documentar, con comentarios en español, que `$OracleAppUser` es fijo (`BELENSTAR`), que `$OracleAppPassword` es el Schema_Password, las reglas de complejidad del criterio 4 y que `config.ps1` no se versiona.
 21. THE `install/validate.ps1` SHALL verificar que `BELENSTAR` es propietario de las tablas `CASES`, `SIGHTINGS`, `CASE_HISTORY`, `SYNC_CONTROL` y `SYNC_ERROR_LOG`.
 22. FOR ALL valores de Schema_Password que incumplen alguna regla del criterio 4, THE Oracle_Install_Script SHALL rechazarlos antes de conectarse a Oracle_DB (propiedad de validación).
+23. THE Oracle_Install_Script SHALL otorgar a `BELENSTAR_READER` únicamente el privilegio `CREATE SESSION` más `SELECT` sobre las vistas de `BELENSTAR`.
+24. THE Oracle_Install_Script SHALL limitar las sentencias ejecutadas como `ADMIN` a `CREATE USER`, `ALTER USER` y `GRANT`, sin emitir `DROP USER`.
+25. THE Sync_System SHALL documentar que el rol `DBA` de `BELENSTAR` es una decisión explícita del propietario, que amplía los privilegios de `BELENSTAR` más allá de su propio esquema y que, por tanto, las credenciales de `BELENSTAR` deben protegerse; el secreto de credenciales de la aplicación en Secrets_Store es el único lugar de AWS donde residen.
 
 ## Out of Scope (Fuera de alcance)
 
