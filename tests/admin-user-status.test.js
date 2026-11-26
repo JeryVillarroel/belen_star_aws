@@ -5,6 +5,7 @@ const { createPlatformDynamo } = require('./helpers/fakes');
 
 process.env.TABLE_USERS = 'users';
 process.env.TABLE_ACTIVITY = 'activity';
+process.env.TABLE_SITE_CONTENT = 'site-content';
 process.env.USER_POOL_ID = 'pool';
 
 const Module = require('node:module');

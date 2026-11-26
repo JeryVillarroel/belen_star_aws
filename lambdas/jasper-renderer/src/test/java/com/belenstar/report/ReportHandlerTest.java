@@ -91,7 +91,7 @@ class ReportHandlerTest {
         TestData.MemoryStore store = new TestData.MemoryStore();
         ReportService broken = new ReportService() {
             @Override
-            public Result render(Map<String, Object> record, String qr, ImageStore s) {
+            public Result render(Map<String, Object> record, String qr, String lang, ImageStore s) {
                 throw new IllegalStateException("boom");
             }
         };

@@ -11,6 +11,9 @@ const { routeKeyOf } = require('../shared/guard');
 const { doc } = require('../shared/db');
 const { resolveRange, eventKeyBounds, emptyStats, aggregate, mergeStats } = require('../shared/stats');
 const { publicProfile, buildProfile, profileFromGroups } = require('../shared/userProfile');
+const {
+  contactToItem, itemToContact, validateContact, validateSiteConfig, publicContactsFor,
+} = require('../shared/siteContent');
 
 const table = (n) => process.env[n];
 const STATUSES = ['ENABLED', 'DISABLED'];
@@ -285,11 +288,114 @@ async function userStats(event) {
   return res(200, aggregate(items, from, to));
 }
 
+// ---- Content_Admin_API: /admin/info-content (public-info-pages task 3.1) ----
+const CONFIG_KEY = { pk: 'SITE', sk: 'CONFIG' };
+
+async function scanAll(params) {
+  const items = [];
+  let lek;
+  do {
+    const out = await doc.send(new ScanCommand(lek ? { ...params, ExclusiveStartKey: lek } : params));
+    items.push(...(out.Items || []));
+    lek = out.LastEvaluatedKey;
+  } while (lek);
+  return items;
+}
+
+async function getInfoContentAdmin(event) {
+  needGroup(event, 'Administrador');
+  const items = await scanAll({ TableName: table('TABLE_SITE_CONTENT') });
+  const contacts = [];
+  const sources = [];
+  let config = null;
+  for (const it of items) {
+    if (typeof it.pk !== 'string') continue;
+    if (it.pk.startsWith('CONTACTS#')) contacts.push(itemToContact(it)); // includes inactive, with `active`
+    else if (it.pk === CONFIG_KEY.pk && it.sk === CONFIG_KEY.sk) config = it;
+    else if (it.pk.startsWith('SOURCES')) sources.push(it);
+  }
+  const projected = publicContactsFor([], undefined, config, sources);
+  return res(200, { contacts, config: projected.config, sources: projected.sources });
+}
+
+async function putContact(event) {
+  const caller = needGroup(event, 'Administrador');
+  const pp = event.pathParameters || {};
+  const body = parseBody(event);
+  const invalid = [];
+  if (body.countryCode !== undefined && body.countryCode !== pp.countryCode) invalid.push('countryCode');
+  if (body.contactId !== undefined && body.contactId !== pp.contactId) invalid.push('contactId');
+  const now = new Date().toISOString();
+  const candidate = { ...body, countryCode: pp.countryCode, contactId: pp.contactId };
+  for (const f of validateContact(candidate, now)) if (!invalid.includes(f)) invalid.push(f);
+  if (invalid.length) throw bad(invalid);
+
+  const item = contactToItem({ ...candidate, updatedAt: now });
+  await doc.send(new PutCommand({ TableName: table('TABLE_SITE_CONTENT'), Item: item }));
+  await recordActivity(buildEvent('ADMIN_INFO_CONTACT_UPDATED', caller.sub,
+    { actorSub: caller.sub, itemKey: { pk: item.pk, sk: item.sk } }, now, crypto.randomUUID()));
+  return res(200, item);
+}
+
+async function deleteContact(event) {
+  const caller = needGroup(event, 'Administrador');
+  const pp = event.pathParameters || {};
+  const invalid = [];
+  if (typeof pp.countryCode !== 'string' || !validateContact({ countryCode: pp.countryCode }).every((f) => f !== 'countryCode')) {
+    invalid.push('countryCode');
+  }
+  if (typeof pp.contactId !== 'string' || pp.contactId.trim() === '') invalid.push('contactId');
+  if (invalid.length) throw bad(invalid);
+
+  // The path has no category, so find the item (its sort key is `<category>#<contactId>`).
+  const found = await queryAll({
+    TableName: table('TABLE_SITE_CONTENT'),
+    KeyConditionExpression: 'pk = :p',
+    FilterExpression: 'contactId = :c',
+    ExpressionAttributeValues: { ':p': `CONTACTS#${pp.countryCode}`, ':c': pp.contactId },
+  });
+  if (!found.length) throw new HttpError(404, 'Contacto no encontrado');
+
+  const now = new Date().toISOString();
+  let stored;
+  for (const it of found) {
+    const out = await doc.send(new UpdateCommand({
+      TableName: table('TABLE_SITE_CONTENT'),
+      Key: { pk: it.pk, sk: it.sk },
+      UpdateExpression: 'SET active = :f, updatedAt = :u',
+      ExpressionAttributeValues: { ':f': false, ':u': now },
+      ReturnValues: 'ALL_NEW',
+    }));
+    stored = (out && out.Attributes) || { ...it, active: false, updatedAt: now };
+    await recordActivity(buildEvent('ADMIN_INFO_CONTACT_UPDATED', caller.sub,
+      { actorSub: caller.sub, itemKey: { pk: it.pk, sk: it.sk }, deleted: true }, now, crypto.randomUUID()));
+  }
+  return res(200, stored);
+}
+
+async function putConfig(event) {
+  const caller = needGroup(event, 'Administrador');
+  const body = parseBody(event);
+  const invalid = validateSiteConfig(body);
+  if (invalid.length) throw bad(invalid);
+  const now = new Date().toISOString();
+  const item = { ...CONFIG_KEY, responseTimeText: body.responseTimeText, updatedAt: now };
+  if (body.contactEmail !== undefined && body.contactEmail !== null) item.contactEmail = body.contactEmail;
+  await doc.send(new PutCommand({ TableName: table('TABLE_SITE_CONTENT'), Item: item }));
+  await recordActivity(buildEvent('ADMIN_INFO_CONTACT_UPDATED', caller.sub,
+    { actorSub: caller.sub, itemKey: { ...CONFIG_KEY } }, now, crypto.randomUUID()));
+  return res(200, item);
+}
+
 const ROUTES = {
   'GET /admin/users': listUsers,
   'PUT /admin/users/{userSub}/status': putStatus,
   'GET /admin/stats': globalStats,
   'GET /admin/users/{userSub}/stats': userStats,
+  'GET /admin/info-content': getInfoContentAdmin,
+  'PUT /admin/info-content/contacts/{countryCode}/{contactId}': putContact,
+  'DELETE /admin/info-content/contacts/{countryCode}/{contactId}': deleteContact,
+  'PUT /admin/info-content/config': putConfig,
 };
 
 const handler = wrap(async (event, context, auth) => {
@@ -298,4 +404,7 @@ const handler = wrap(async (event, context, auth) => {
   return fn(event, auth);
 });
 
-module.exports = { handler, listUsers, putStatus, globalStats, userStats, cognito };
+module.exports = {
+  handler, listUsers, putStatus, globalStats, userStats, cognito,
+  getInfoContentAdmin, putContact, deleteContact, putConfig,
+};

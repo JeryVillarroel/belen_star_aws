@@ -93,7 +93,7 @@ $javaMajor = if ($Matches[1] -eq '1') { [int]$Matches[3] } else { [int]$Matches[
 if ($javaMajor -lt 17) { Fail "Se requiere JDK 17 o superior; $BuildJavaHome es Java $javaMajor." }
 
 $Build = "$Root\aux_files\build"; New-Item -ItemType Directory -Force $Build | Out-Null
-$TableFiles = 'cases', 'history', 'sightings', 'users', 'verifications', 'activity', 'phone-claims'
+$TableFiles = 'cases', 'history', 'sightings', 'users', 'verifications', 'activity', 'phone-claims', 'site-content'
 $TableNames = @{}
 foreach ($f in $TableFiles) {
   $out = "$Build\$f.table.json"
@@ -130,7 +130,7 @@ function Template($file, $map) { $t = Get-Content $file -Raw -Encoding UTF8; for
 
 $env:AWS_DEFAULT_REGION = $Region; if ($Profile) { $env:AWS_PROFILE = $Profile }
 
-$functions = 'users', 'admin', 'auth_trigger', 'cases', 'sightings', 'poster', 'publisher', 'notifier', 'report', 'jasper_renderer'
+$functions = 'users', 'admin', 'auth_trigger', 'cases', 'sightings', 'poster', 'publisher', 'notifier', 'report', 'jasper_renderer', 'info-content'
 $fnName = @{}; foreach ($f in $functions) { $fnName[$f] = "$Prefix-$($f -replace '_','-')" }
 $JavaFunctions = 'jasper_renderer'   # el resto son Node.js 20
 $Collection = "$Prefix-faces"
@@ -159,7 +159,7 @@ Step '[2/10] S3' {
 }
 
 # ---------- 3. DynamoDB
-Step '[3/10] DynamoDB (7 tablas)' {
+Step '[3/10] DynamoDB (8 tablas)' {
   foreach ($f in $TableFiles) {
     $name = $TableNames[$f]
     if (-not (AwsTry dynamodb describe-table --table-name $name)) {
@@ -168,6 +168,13 @@ Step '[3/10] DynamoDB (7 tablas)' {
       Write-Host "  tabla creada: $name"
     } else { Write-Host "  tabla existente: $name" }
   }
+  # Semilla de contenido del sitio: solo si la tabla esta vacia (no pisa ediciones del administrador)
+  $scCount = [int](Aws dynamodb scan --table-name $TableNames['site-content'] --select COUNT --query Count --output text).Trim()
+  if ($scCount -eq 0) {
+    Write-Host '  site-content vacia: cargando semilla'
+    & "$PSScriptRoot\seed-site-content.ps1"
+    if ($LASTEXITCODE -ne 0) { throw "seed-site-content.ps1 termino con el codigo $LASTEXITCODE" }
+  } else { Write-Host "  site-content ya tiene $scCount elementos: no se carga la semilla" }
   $vt = $TableNames['verifications']
   $ttl = (Aws dynamodb describe-time-to-live --table-name $vt --query 'TimeToLiveDescription.TimeToLiveStatus' --output text).Trim()
   if ($ttl -in 'ENABLED', 'ENABLING') { Write-Host "  TTL ya activo en $vt" }
@@ -431,7 +438,7 @@ Step '[8/10] Lambdas' {
   $common = @{
     TABLE_CASES = $TableNames['cases']; TABLE_HISTORY = $TableNames['history']; TABLE_SIGHTINGS = $TableNames['sightings']
     TABLE_USERS = $TableNames['users']; TABLE_VERIFICATIONS = $TableNames['verifications']
-    TABLE_PHONE_CLAIMS = $TableNames['phone-claims']; TABLE_ACTIVITY = $TableNames['activity']
+    TABLE_PHONE_CLAIMS = $TableNames['phone-claims']; TABLE_ACTIVITY = $TableNames['activity']; TABLE_SITE_CONTENT = $TableNames['site-content']
     MEDIA_BUCKET = $Bucket; CORS_ORIGIN = $CorsOrigin; PORTAL_URL = $PortalUrl; PUBLIC_CONTACT = $PublicContact
     FN_NOTIFIER = $fnName['notifier']; FN_PUBLISHER = $fnName['publisher']; FN_POSTER = $fnName['poster']
     FN_REPORT_RENDERER = "$($fnName['jasper_renderer']):live"   # alias que apunta a la versión publicada (SnapStart)
@@ -443,6 +450,7 @@ Step '[8/10] Lambdas' {
     auth_trigger = @{}
     cases        = @{ REKOGNITION_COLLECTION = $Collection; AUTO_PUBLISH = $AutoPublish; VERIFICATION_HMAC_SECRET = $VerificationHmacSecret }
     sightings    = @{ MATCH_THRESHOLD = $MatchThreshold }
+    'info-content' = @{}
     poster       = @{ FONT_FAMILY = 'Noto Sans' }
     publisher    = $kapso + @{ WHATSAPP_BROADCAST_TO = $WhatsappBroadcastTo; FB_PAGE_ID = $FbPageId; FB_PAGE_TOKEN = $FbPageToken; TIKTOK_ACCESS_TOKEN = $TiktokAccessToken; TIKTOK_POST_MODE = $TiktokPostMode }
     notifier     = $kapso + @{ SES_FROM_EMAIL = $SesFrom; POLICE_EMAILS = $PoliceEmails; POLICE_PHONES = $PolicePhones }
@@ -462,7 +470,7 @@ Step '[8/10] Lambdas' {
     foreach ($f in $SyncFunctions) { $extra[$f] = $syncEnv }
   }
   $spec = @{ users = @(15, 256); admin = @(30, 256); auth_trigger = @(10, 256); cases = @(30, 512); sightings = @(60, 512); poster = @(30, 1024); publisher = @(60, 512); notifier = @(60, 256)
-             report = @(60, 512); jasper_renderer = @(60, 1536) }   # API Gateway corta a los 29 s
+             report = @(60, 512); jasper_renderer = @(60, 1536); 'info-content' = @(10, 256) }   # API Gateway corta a los 29 s
   if ($SyncEnabled) { $spec['replicator'] = @(60, 512); $spec['backfiller'] = @(300, 512); $spec['reconciler'] = @(300, 512) }
 
   foreach ($fn in $functions) {
@@ -698,7 +706,7 @@ Step '[10/10] API Gateway' {
     $ApiId = (Aws apigateway import-rest-api --body "fileb://$(Fwd $oas)" --query id --output text).Trim()
     $Outputs['apiId'] = $ApiId
   }
-  foreach ($fn in 'users', 'admin', 'cases', 'sightings', 'poster', 'publisher', 'report') {
+  foreach ($fn in 'users', 'admin', 'cases', 'sightings', 'poster', 'publisher', 'report', 'info-content') {
     AwsTry lambda add-permission --function-name $fnName[$fn] --statement-id apigw-invoke --action lambda:InvokeFunction `
       --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:${Account}:$ApiId/*/*/*" | Out-Null
   }

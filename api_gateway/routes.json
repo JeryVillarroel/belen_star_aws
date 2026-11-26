@@ -12,7 +12,7 @@
   { "method": "POST", "path": "/cases/{caseId}/sightings",         "fn": "sightings", "auth": true,  "summary": "Reportar posible identificación" },
   { "method": "GET",  "path": "/cases/{caseId}/sightings",         "fn": "sightings", "auth": true,  "summary": "Listar avistamientos" },
   { "method": "POST", "path": "/sightings/media-upload-url",       "fn": "sightings", "auth": true,  "summary": "URL prefirmada para evidencia" },
-  { "method": "GET",  "path": "/public/cases",                     "fn": "cases",     "auth": false, "summary": "Portal: casos activos por cercanía" },
+  { "method": "GET",  "path": "/public/cases",                     "fn": "cases",     "auth": false, "summary": "Portal: casos activos por cercanía", "query": ["lat", "lon", "limit", "country"] },
   { "method": "PUT",  "path": "/cases/{caseId}",                   "fn": "cases",     "auth": true,  "summary": "Actualizar datos del caso", "success": 200, "fields": ["caseId"] },
   { "method": "POST", "path": "/cases/{caseId}/publish/{channel}/retry", "fn": "publisher", "auth": true, "summary": "Reintentar publicación", "success": 200 },
   { "method": "GET",  "path": "/users/me",                         "fn": "users",     "auth": true,  "summary": "Perfil propio", "success": 200, "fields": ["userSub","fullName","email","phone","country","profile","status","whatsappVerified"] },
@@ -24,5 +24,10 @@
   { "method": "GET",  "path": "/admin/users",                      "fn": "admin",     "auth": true,  "summary": "Listar usuarios", "success": 200, "fields": ["items"] },
   { "method": "PUT",  "path": "/admin/users/{userSub}/status",     "fn": "admin",     "auth": true,  "summary": "Habilitar o deshabilitar usuario", "success": 200, "fields": ["userSub","status"] },
   { "method": "GET",  "path": "/admin/stats",                      "fn": "admin",     "auth": true,  "summary": "Estadísticas globales", "success": 200, "fields": ["from","to","casesCreated","statusChanges","publishAttempts","sightingsReported","notifications","posterGenerations","reportGenerations"] },
-  { "method": "GET",  "path": "/admin/users/{userSub}/stats",      "fn": "admin",     "auth": true,  "summary": "Estadísticas de un usuario", "success": 200, "fields": ["from","to","casesCreated","statusChanges","publishAttempts","sightingsReported","notifications","posterGenerations","reportGenerations"] }
+  { "method": "GET",  "path": "/admin/users/{userSub}/stats",      "fn": "admin",     "auth": true,  "summary": "Estadísticas de un usuario", "success": 200, "fields": ["from","to","casesCreated","statusChanges","publishAttempts","sightingsReported","notifications","posterGenerations","reportGenerations"] },
+  { "method": "GET",    "path": "/public/info-content",                                   "fn": "info-content", "auth": false, "summary": "Contenido público: contactos de emergencia y configuración del sitio", "success": 200, "query": ["country", "lang"] },
+  { "method": "GET",    "path": "/admin/info-content",                                    "fn": "admin",        "auth": true,  "summary": "Administrar contenido: listar contactos y configuración", "success": 200 },
+  { "method": "PUT",    "path": "/admin/info-content/contacts/{countryCode}/{contactId}", "fn": "admin",        "auth": true,  "summary": "Crear o actualizar contacto de emergencia", "success": 200 },
+  { "method": "DELETE", "path": "/admin/info-content/contacts/{countryCode}/{contactId}", "fn": "admin",        "auth": true,  "summary": "Desactivar contacto de emergencia", "success": 200 },
+  { "method": "PUT",    "path": "/admin/info-content/config",                             "fn": "admin",        "auth": true,  "summary": "Actualizar configuración del sitio", "success": 200 }
 ]

@@ -1,0 +1,21 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  errors:
+    # This SDK deprecates package:flutter/material.dart in favor of material_ui;
+    # the project keeps material.dart because the whole package ecosystem uses it.
+    deprecated_member_use: ignore
+  exclude:
+    - build/**
+    - web/**
+    - lib/l10n/app_localizations*.dart
+
+linter:
+  rules:
+    prefer_single_quotes: true
+    require_trailing_commas: true
+    always_declare_return_types: true
+    avoid_print: true
+    prefer_const_constructors: true
+    prefer_final_locals: true
+    unawaited_futures: true

@@ -10,10 +10,11 @@ const { decideCaseToken } = require('./shared/verification');
 const { buildEvent, recordActivity } = require('./shared/activity');
 const { decideUpdate, mergeCaseUpdate, changedFields } = require('./shared/caseUpdate');
 const { safeLog } = require('./shared/log');
-const { validateCase, validateStatusChange, STATUSES } = require('./shared/validate');
+const { validateCase, validateStatusChange, STATUSES, isCountryCode } = require('./shared/validate');
 const { orderPublic, PUBLIC_STATUSES } = require('./shared/geo');
 const { s3, BUCKET, presignUpload, presignGet, GET_PUBLIC_SECONDS, UPLOAD_CASES_SECONDS } = require('./shared/media');
 const { invokeAsync } = require('./shared/invoke');
+const { SIGHTING_SCAN_BOUND, listScope, attachPhotoUrls, attachSightingSummaries } = require('./shared/caseList');
 
 const rek = new RekognitionClient({});
 const COLLECTION = process.env.REKOGNITION_COLLECTION;
@@ -61,6 +62,16 @@ async function queryTop(params, limit, status) {
     key = out.LastEvaluatedKey;
   } while (key && items.length < limit);
   return items.slice(0, limit);
+}
+
+// Avistamientos recientes de un caso (solo likelyMatch), acotados a SIGHTING_SCAN_BOUND.
+async function fetchRecentSightings(caseId) {
+  const out = await doc.send(new QueryCommand({
+    TableName: T.sightings, IndexName: 'caseId-createdAt-index',
+    KeyConditionExpression: 'caseId = :c', ExpressionAttributeValues: { ':c': caseId },
+    ProjectionExpression: 'likelyMatch', ScanIndexForward: false, Limit: SIGHTING_SCAN_BOUND,
+  }));
+  return out.Items || [];
 }
 
 async function addHistory(caseId, entry) {
@@ -152,7 +163,7 @@ const routes = {
       limit = Number(q.limit);
     }
     if (q.status !== undefined && !STATUSES.includes(q.status)) throw new HttpError(400, 'status inválido', [`status debe ser uno de ${STATUSES.join(', ')}`]);
-    const ownOnly = !isStaff(user) && !user.groups.includes(GROUPS.REPORTER);
+    const ownOnly = listScope(user) === 'own';
     let items;
     if (ownOnly) {
       items = await queryTop({ IndexName: 'ownerSub-createdAt-index', KeyConditionExpression: 'ownerSub = :o', ExpressionAttributeValues: { ':o': user.sub } }, limit, q.status);
@@ -166,6 +177,8 @@ const routes = {
     }
     items.sort(byCreatedDesc);
     items = items.slice(0, limit);
+    items = await attachPhotoUrls(items, (k) => presignGet(k));
+    if (isStaff(user)) items = await attachSightingSummaries(items, fetchRecentSightings);
     return res(200, { items, count: items.length });
   },
 
@@ -184,6 +197,8 @@ const routes = {
     const decision = decideUpdate(user, item);
     if (!decision.ok) throw new HttpError(decision.code, decision.error);
     const data = validateCase(parseBody(e));
+    // Keep the stored country when the update does not send a valid one.
+    if (data.country === undefined && item.country !== undefined) data.country = item.country;
     const merged = { ...mergeCaseUpdate(item, data), updatedAt: now() };
     try {
       await doc.send(new PutCommand({
@@ -346,11 +361,16 @@ const routes = {
       if (!/^\d+$/.test(String(q.limit)) || Number(q.limit) < 1 || Number(q.limit) > 50) throw new HttpError(400, 'limit inválido', ['limit debe ser un entero de 1 a 50']);
       limit = Number(q.limit);
     }
+    let country;
+    if (has(q.country)) {
+      country = String(q.country).toUpperCase();
+      if (!isCountryCode(country)) throw new HttpError(400, 'country inválido', ['country debe ser un código de país de 2 letras (ISO 3166-1 alpha-2)']);
+    }
     const lists = await Promise.all(PUBLIC_STATUSES.map((s) => queryAll({
       TableName: T.cases, IndexName: 'status-createdAt-index', KeyConditionExpression: '#s = :s',
       ExpressionAttributeNames: { '#s': 'status' }, ExpressionAttributeValues: { ':s': s }, ScanIndexForward: false,
     })));
-    const top = orderPublic(lists.flat(), ref, limit);
+    const top = orderPublic(lists.flat(), ref, limit, country);
     const items = await Promise.all(top.map(async ({ photoKey, createdAt, ...item }) => ({
       ...item, photoUrl: photoKey ? await presignGet(photoKey, GET_PUBLIC_SECONDS) : null,
     })));

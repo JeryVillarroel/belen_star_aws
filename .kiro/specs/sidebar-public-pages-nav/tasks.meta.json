@@ -1,0 +1,338 @@
+{
+  "pbtResults": {
+    "5.3 Write property test for ThemeModeCodec round-trip": {
+      "status": "passed",
+      "lastRunTimestamp": 1795641577299
+    },
+    "4.3 Write property test for trailing slash selection": {
+      "status": "passed",
+      "lastRunTimestamp": 1795642156830
+    }
+  },
+  "executionHistory": {
+    "1.1 Add the ten `infoNav*` keys to the ARB files and regenerate localizations": [
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795640358052
+      },
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795640368123
+      },
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795640426268
+      }
+    ],
+    "1.2 Write localization test for Short_Labels": [
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795640358388
+      },
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795640432918
+      },
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795640940255
+      }
+    ],
+    "2. Expose the full Info_Page title lookup": [
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795640358606
+      },
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795640368390
+      },
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795640426979
+      }
+    ],
+    "3.1 Add `showInCompact`, `indented` and `tooltip` to `ShellDestination`, and `compactSelectedIndex` and `groupLabel` to `ResponsiveShell`": [
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795640358812
+      },
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795640368688
+      },
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795640427952
+      }
+    ],
+    "3.2 Write widget tests for ResponsiveShell": [
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795640358986
+      },
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795640433294
+      },
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795640941360
+      }
+    ],
+    "4.1 Build the Info_Group and selection logic in `lib/app_wiring/app_shell.dart`": [
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795640359175
+      },
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795640434001
+      },
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795640942641
+      }
+    ],
+    "4.2 Write widget tests for AppShell navigation": [
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795640359346
+      },
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795641527650
+      },
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795641833913
+      }
+    ],
+    "4.3 Write property test for trailing slash selection": [
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795640359548
+      },
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795642040536
+      },
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795642296520
+      }
+    ],
+    "5.1 Update `SettingsCubit`, `SettingsState` and `ThemeModeCodec` defaults": [
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795640359739
+      },
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795640369641
+      },
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795640428502
+      }
+    ],
+    "5.2 Update existing tests that assume Spanish or `ThemeMode.system` defaults": [
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795640359930
+      },
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795640434465
+      },
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795641523819
+      }
+    ],
+    "5.3 Write property test for ThemeModeCodec round-trip": [
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795640360110
+      },
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795641528163
+      },
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795641834343
+      }
+    ],
+    "5.4 Write unit tests for the new defaults": [
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795640360295
+      },
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795642041745
+      },
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795642295276
+      }
+    ],
+    "6.1 Create `ThemeSwitch`, `ThemeMenu` and `selectedThemeOption`": [
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795640360449
+      },
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795640435176
+      },
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795640943087
+      }
+    ],
+    "6.2 Write widget tests for `ThemeSwitch` and `ThemeMenu`": [
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795640360735
+      },
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795641528847
+      },
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795641834766
+      }
+    ],
+    "6.3 Place the Theme_Selector in `AppShell` below the Language_Selector": [
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795640361075
+      },
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795641529246
+      },
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795642036994
+      }
+    ],
+    "6.4 Write widget tests for Theme_Selector placement and effect": [
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795640361360
+      },
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795642042467
+      },
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795642297787
+      }
+    ],
+    "7. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795640361624
+      },
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795642301165
+      },
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795642567441
+      }
+    ],
+    "1. Add Short_Label localization keys": [
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795640940804
+      }
+    ],
+    "3. Extend ResponsiveShell with per-destination attributes": [
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795640941778
+      }
+    ],
+    "5. Change settings defaults to English and Light": [
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795642295887
+      }
+    ],
+    "4. Wire the Info_Group into AppShell": [
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795642296972
+      }
+    ],
+    "6. Add the Theme_Selector": [
+      {
+        "executionId": "ac154ee5-90fc-4cf0-965c-ee4b9852e99a",
+        "chatSessionId": "sess_9edf3a4b-3fc0-4c95-8c0e-ce634da2c460",
+        "timestamp": 1795642298114
+      }
+    ]
+  }
+}

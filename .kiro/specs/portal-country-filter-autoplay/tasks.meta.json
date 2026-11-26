@@ -1,0 +1,630 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Add the Country_Code check to `lambdas/shared/validate.js`": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663267978
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663289310
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663326681
+      }
+    ],
+    "1.3 Add `country` to the Public_Projection in `lambdas/shared/geo.js`": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663268244
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663289811
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663325581
+      }
+    ],
+    "2.1 Add a `country` parameter to `orderPublic`": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663268818
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663332274
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663356691
+      }
+    ],
+    "3.1 Parse and validate the `country` query parameter on `GET /public/cases`": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663269191
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663361911
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663392860
+      }
+    ],
+    "3.2 Preserve `country` on case update in `PUT /cases/{caseId}`": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663269580
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663362330
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663393631
+      }
+    ],
+    "4. Document the new query parameter": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663269958
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663396721
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663430440
+      }
+    ],
+    "5. Checkpoint - Ensure all backend tests pass": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663270358
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663433510
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663461414
+      }
+    ],
+    "6.1 Add `country` to `PublicCase` in `flutter_client/lib/core/models/case_models.dart`": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663270859
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663466316
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663510263
+      }
+    ],
+    "6.2 Add `country` to `CaseData` in `flutter_client/lib/core/models/case_models.dart`": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663271331
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663511916
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663538726
+      }
+    ],
+    "7.1 Create `flutter_client/lib/core/models/countries.dart`": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663271676
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663466673
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663511049
+      }
+    ],
+    "8.1 Add `country` to `buildPortalQuery` in `flutter_client/lib/core/util/query_builders.dart`": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663272509
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663545092
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663568275
+      }
+    ],
+    "8.3 Add `country` to `PortalRepository.fetch` in `flutter_client/lib/features/portal/data/portal_repository.dart`": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663273063
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663571826
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663627231
+      }
+    ],
+    "9.1 Add `PortalCountrySelected` and `selectedCountry` to `flutter_client/lib/features/portal/bloc/portal_bloc.dart`": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663273655
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663632141
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663842542
+      }
+    ],
+    "10. Checkpoint - Ensure backend and Portal_Bloc tests pass": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663274109
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663989701
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795664288112
+      }
+    ],
+    "11.1 Implement `CountryFilter` in `flutter_client/lib/features/portal/presentation/portal_widgets.dart`": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663274490
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795664292698
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795664346465
+      }
+    ],
+    "11.2 Wire `CountryFilter` into `flutter_client/lib/features/portal/presentation/portal_page.dart`": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663274899
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795664492629
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795665103163
+      }
+    ],
+    "12.1 Add a pure filter function (e.g. `filterByCountry` in `portal_bloc.dart` or `core/util/`) that selects `PublicCase` items whose `country` equals a given code, preserving order": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663275389
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795664293670
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795664486688
+      }
+    ],
+    "13.1 Create `flutter_client/lib/core/util/auto_advance_controller.dart`": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663275737
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795664294282
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795664345851
+      }
+    ],
+    "13.3 Convert `PortalCarouselView` to a `StatefulWidget` with the Auto_Advance timer": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663276783
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795664493026
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795665103988
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795665745974
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795666304585
+      }
+    ],
+    "14. Checkpoint - Ensure Flutter tests pass": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663277195
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795665114740
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795665409421
+      }
+    ],
+    "15.1 Add `fit` and `backgroundColor` parameters to `CasePhoto` in `portal_widgets.dart`": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663277561
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795665412976
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795665437330
+      }
+    ],
+    "15.2 Update `PortalCarouselItem` to use `BoxFit.contain` and a fixed photo width": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663278022
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795665437802
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795665555116
+      }
+    ],
+    "16.1 Add the country field to `flutter_client/lib/features/case_form/presentation/case_form_screen.dart`": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663278402
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795664495216
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795665102173
+      }
+    ],
+    "16.2 Add the country field to `flutter_client/lib/features/cases/presentation/case_edit_screen.dart`": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663278745
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795664495564
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795665101357
+      }
+    ],
+    "17.1 Add keys to `flutter_client/lib/l10n/app_es.arb` and `app_en.arb`": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663279134
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663849284
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663988925
+      }
+    ],
+    "18.1 Extract a pure mapping function from `aux_files/tools/translate-test-cases-en.js`": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663279492
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795665558654
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795665619158
+      }
+    ],
+    "18.2 Update `aux_files/tools/seed-test-cases.js` to create cases with English text and `country: 'US'`": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663279895
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795665620339
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795665648587
+      }
+    ],
+    "19.1 Replace the `'does not auto-advance over time'` test in `flutter_client/test/features/portal/portal_carousel_a11y_responsive_test.dart`": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663280250
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795665652471
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795666305291
+      }
+    ],
+    "19.2 Search and update any other existing test asserting no auto-advance": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663280570
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795666308891
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795666416268
+      }
+    ],
+    "20. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663281058
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795666419904
+      },
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795666736388
+      }
+    ],
+    "1. Add `country` to Shared_Validation and the Public_Projection": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663327071
+      }
+    ],
+    "2. Filter `GET /public/cases` by `country` in `lambdas/shared/geo.js`": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663357156
+      }
+    ],
+    "3. Wire `country` into the Cases_Lambda routes in `lambdas/cases/index.js`": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663393925
+      }
+    ],
+    "7. Add the Client country list": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663511469
+      }
+    ],
+    "6. Add `country` to the Client's case models": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663539907
+      }
+    ],
+    "8. Add `country` to the Portal query and repository": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663627846
+      }
+    ],
+    "9. Add Selected_Country to `PortalBloc`": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663843126
+      }
+    ],
+    "17. Add the new localization keys": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795663989301
+      }
+    ],
+    "12. Add the client-side country filter used by `PortalCaseDetailPage` and the deployment fallback": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795664487030
+      }
+    ],
+    "16. Add the country combo box to the Case_Form": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795665102445
+      }
+    ],
+    "11. Add the Country_Filter widget": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795665103379
+      }
+    ],
+    "13. Implement Auto_Advance": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795665104407
+      }
+    ],
+    "15. Implement the complete-photo presentation": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795665555454
+      }
+    ],
+    "18. Update the seed and translation scripts": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795665649231
+      }
+    ],
+    "19. Update existing tests that assert no auto-advance": [
+      {
+        "executionId": "13de7e94-f2e8-4dd4-b369-0bcc3a09305f",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795666416828
+      }
+    ]
+  }
+}

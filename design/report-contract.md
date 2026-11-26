@@ -19,6 +19,24 @@ Fallos de generación: `{ error, step, message }` con `step` `report_generation_
 Cada llamada genera un PDF nuevo y registra el evento de actividad `REPORT_GENERATED` (`result`: `success` o `failed`),
 que aparece en las estadísticas como `reportGenerations`.
 
+## Idioma (`lang`)
+
+`GET /cases/{caseId}/poster` y `GET /cases/{caseId}/report` aceptan el parámetro de consulta `lang` con los valores
+`es` o `en`. Controla el idioma de las etiquetas, los mensajes de error y el formato de fechas del afiche y del PDF.
+
+Orden de resolución (`langFromEvent` en `lambdas/poster/index.js` y `lambdas/report/index.js`, valores normalizados
+con `resolveLang` de `lambdas/shared/i18n.js`):
+
+1. `queryStringParameters.lang`, si no está vacío.
+2. Primer tag del encabezado `Accept-Language` (se ignoran el resto de tags y los `q`; el nombre del encabezado no
+   distingue mayúsculas).
+3. Campo `lang` del evento, para invocación directa (por ejemplo, el publisher llama al poster).
+4. `es` por defecto.
+
+Normalización: `en`, `EN`, `en-US` y `en_GB` dan `en`. Cualquier otro valor (vacío, `fr`, `es-MX`, no cadena) da `es`.
+Un `lang` de la consulta con valor no soportado resulta en `es` y no pasa a `Accept-Language`.
+Fechas: `en` usa `en-US` y `es` usa `es-GT`.
+
 ## Contrato Node -> Java
 
 Lo arma `lambdas/shared/reportData.js` (`buildReportPayload`) y lo consume `ReportHandler`.
@@ -28,11 +46,16 @@ Lo arma `lambdas/shared/reportData.js` (`buildReportPayload`) y lo consume `Repo
   "caseId": "uuid",
   "outputKey": "reports/{caseId}.pdf",
   "qr": "{\"v\":1,...}",
+  "lang": "es",
   "record": { "...campos de texto de la ficha...", "sightings": [ { "...campos del avistamiento..." } ] }
 }
 ```
 
 - `outputKey` debe cumplir `^reports/[A-Za-z0-9._-]+\.pdf$`.
+- `lang` (`es` o `en`) va en el nivel superior, junto a `caseId`, `outputKey` y `qr`. `buildReportPayload` siempre lo
+  envía ya resuelto. `ReportHandler` usa `input.lang`; si falta usa `record.lang`. Si ambos faltan, están vacíos o no
+  son `es`/`en` (se acepta `en-XX` sin distinguir mayúsculas como `en`), `ReportService` usa `es`. Elige las etiquetas
+  del PDF (`ReportLabels`) y el locale; los valores de `record` ya llegan formateados en el idioma pedido.
 - Todos los valores de `record` y de cada avistamiento son cadenas ya formateadas (fechas en `America/Guatemala`
   o `TZ_NAME`). Si falta alguno, Java usa cadena vacía.
 - `record`: `caseId, caseShort, statusText, fullName, nicknames, ageText, gender, heightText, physicalText, marks,

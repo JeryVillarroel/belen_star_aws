@@ -7,6 +7,8 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // E.164: "+", first digit 1-9, 8 to 15 digits in total.
 const PHONE_RE = /^\+[1-9][0-9]{7,14}$/;
 const FUTURE_TOLERANCE_MS = 5 * 60 * 1000;
+// Country_Code: ISO 3166-1 alpha-2, two uppercase letters. Case is normalized at the route edge, not here.
+const COUNTRY_RE = /^[A-Z]{2}$/;
 
 const isStr = (v) => typeof v === 'string';
 // Required string: trimmed length within [min, max].
@@ -21,6 +23,12 @@ const clean = (v) => (isStr(v) ? v.trim() : v);
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const validEmail = (v) => isStr(v) && v.length <= 254 && EMAIL_RE.test(v);
 const validPhone = (v) => isStr(v) && PHONE_RE.test(v);
+const isCountryCode = (v) => isStr(v) && COUNTRY_RE.test(v);
+
+function checkCountry(v, path, e) {
+  if (absent(v)) return;
+  if (!isCountryCode(v)) e.push(`${path} debe ser un código de país de 2 letras mayúsculas (ISO 3166-1 alpha-2)`);
+}
 
 // List of strings: absent or array of 0..maxItems strings, each minLen..maxLen characters.
 function checkList(v, path, maxItems, minLen, maxLen, e) {
@@ -52,6 +60,8 @@ function validateCase(b) {
   const body = obj(b);
   const p = obj(body.person), ph = obj(body.physical), d = obj(body.disappearance);
   const m = obj(body.medical), l = obj(body.legal), c = obj(body.complainant);
+
+  checkCountry(body.country, 'country', e);
 
   // Identification (1.2)
   if (!str(p.fullName, 1, 200)) e.push('person.fullName requerido (1-200)');
@@ -92,7 +102,7 @@ function validateCase(b) {
 
   if (e.length) throw new HttpError(400, 'Validación fallida', e);
 
-  return {
+  const result = {
     person: {
       fullName: clean(p.fullName), nicknames: cleanList(p.nicknames), age: p.age, birthDate: optClean(p.birthDate),
       gender: clean(p.gender), nationality: optClean(p.nationality), languages: cleanList(p.languages),
@@ -117,6 +127,9 @@ function validateCase(b) {
     },
     complainant: { fullName: clean(c.fullName), phone: c.phone, email: clean(c.email).toLowerCase() },
   };
+  // Only present when valid; never defaulted (legacy cases have no country).
+  if (isCountryCode(body.country)) result.country = body.country;
+  return result;
 }
 
 function optClean(v) { return isStr(v) && v.trim() ? v.trim() : undefined; }
@@ -159,5 +172,5 @@ function validateStatusChange(b) {
 }
 
 module.exports = {
-  STATUSES, POLICE_REPORT_STATES, PHONE_RE, validateCase, validateSighting, validateStatusChange, str, EMAIL_RE,
+  STATUSES, POLICE_REPORT_STATES, PHONE_RE, validateCase, validateSighting, validateStatusChange, str, EMAIL_RE, isCountryCode,
 };

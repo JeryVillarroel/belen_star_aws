@@ -1,0 +1,287 @@
+{
+    "contacts":  [
+                     {
+                         "languages":  [
+                                           "en",
+                                           "es"
+                                       ],
+                         "tags":  [
+                                      "emergency"
+                                  ],
+                         "category":  "POLICE",
+                         "name":  {
+                                      "es":  "Emergencias (911)",
+                                      "en":  "Emergency services (911)"
+                                  },
+                         "isExample":  true,
+                         "phone":  "911",
+                         "countryCode":  "US",
+                         "notes":  {
+                                       "es":  "Llama de inmediato si hay peligro.",
+                                       "en":  "Call right away if there is danger."
+                                   },
+                         "contactId":  "us-911"
+                     },
+                     {
+                         "languages":  [
+                                           "en",
+                                           "es"
+                                       ],
+                         "tags":  [
+                                      "child",
+                                      "missing"
+                                  ],
+                         "category":  "CHILD_HELPLINE",
+                         "name":  {
+                                      "es":  "1-800-THE-LOST (NCMEC)",
+                                      "en":  "1-800-THE-LOST (NCMEC)"
+                                  },
+                         "isExample":  true,
+                         "phone":  "1-800-843-5678",
+                         "countryCode":  "US",
+                         "notes":  {
+                                       "es":  "Línea nacional para niños desaparecidos en Estados Unidos.",
+                                       "en":  "National missing children helpline in the United States."
+                                   },
+                         "contactId":  "us-1-800-the-lost"
+                     },
+                     {
+                         "languages":  [
+                                           "en",
+                                           "es"
+                                       ],
+                         "tags":  [
+                                      "emotional-support"
+                                  ],
+                         "category":  "EMOTIONAL_SUPPORT",
+                         "name":  {
+                                      "es":  "Línea 988 de crisis y suicidio",
+                                      "en":  "988 Suicide and Crisis Lifeline"
+                                  },
+                         "isExample":  true,
+                         "phone":  "988",
+                         "countryCode":  "US",
+                         "notes":  {
+                                       "es":  "Apoyo emocional gratuito, todo el día.",
+                                       "en":  "Free emotional support, around the clock."
+                                   },
+                         "contactId":  "us-988"
+                     },
+                     {
+                         "languages":  [
+                                           "es"
+                                       ],
+                         "tags":  [
+                                      "emergency"
+                                  ],
+                         "category":  "POLICE",
+                         "name":  {
+                                      "es":  "Policía Boliviana (110)",
+                                      "en":  "Bolivian Police (110)"
+                                  },
+                         "isExample":  true,
+                         "phone":  "110",
+                         "countryCode":  "BO",
+                         "notes":  {
+                                       "es":  "Número de emergencia policial en Bolivia.",
+                                       "en":  "Police emergency number in Bolivia."
+                                   },
+                         "contactId":  "bo-110"
+                     },
+                     {
+                         "languages":  [
+                                           "es"
+                                       ],
+                         "tags":  [
+                                      "emergency"
+                                  ],
+                         "category":  "EMERGENCY",
+                         "name":  {
+                                      "es":  "Emergencias (911)",
+                                      "en":  "Emergency services (911)"
+                                  },
+                         "isExample":  true,
+                         "phone":  "911",
+                         "countryCode":  "BO",
+                         "notes":  {
+                                       "es":  "Número de emergencias general en Bolivia.",
+                                       "en":  "General emergency number in Bolivia."
+                                   },
+                         "contactId":  "bo-911"
+                     },
+                     {
+                         "languages":  [
+                                           "es"
+                                       ],
+                         "tags":  [
+                                      "child",
+                                      "protection"
+                                  ],
+                         "category":  "CHILD_HELPLINE",
+                         "name":  {
+                                      "es":  "Protección de la niñez (156)",
+                                      "en":  "Child protection (156)"
+                                  },
+                         "isExample":  true,
+                         "phone":  "156",
+                         "countryCode":  "BO",
+                         "notes":  {
+                                       "es":  "Denuncia y orientación sobre niñas, niños y adolescentes.",
+                                       "en":  "Reports and guidance about children and adolescents."
+                                   },
+                         "contactId":  "bo-156"
+                     },
+                     {
+                         "url":  "https://mhpsshub.org",
+                         "languages":  [
+                                           "es"
+                                       ],
+                         "tags":  [
+                                      "emotional-support"
+                                  ],
+                         "category":  "EMOTIONAL_SUPPORT",
+                         "name":  {
+                                      "es":  "Apoyo emocional para familias",
+                                      "en":  "Emotional support for families"
+                                  },
+                         "isExample":  true,
+                         "countryCode":  "BO",
+                         "notes":  {
+                                       "es":  "Busca a un servicio de salud mental o a un psicólogo local.",
+                                       "en":  "Look for a local mental health service or psychologist."
+                                   },
+                         "contactId":  "bo-emotional-support"
+                     },
+                     {
+                         "languages":  [
+                                           "en",
+                                           "es"
+                                       ],
+                         "tags":  [
+                                      "child",
+                                      "missing"
+                                  ],
+                         "category":  "CHILD_HELPLINE",
+                         "name":  {
+                                      "es":  "Línea europea de niños desaparecidos (116 000)",
+                                      "en":  "EU missing children helpline (116 000)"
+                                  },
+                         "isExample":  true,
+                         "phone":  "116 000",
+                         "countryCode":  "INTL",
+                         "notes":  {
+                                       "es":  "Disponible en los países de la Unión Europea.",
+                                       "en":  "Available in European Union countries."
+                                   },
+                         "contactId":  "intl-116-000"
+                     },
+                     {
+                         "url":  "https://mhpsshub.org/wp-content/uploads/2023/05/supporting_people_with_missing_family_members_2023-2.pdf",
+                         "languages":  [
+                                           "en"
+                                       ],
+                         "tags":  [
+                                      "emotional-support"
+                                  ],
+                         "category":  "EMOTIONAL_SUPPORT",
+                         "name":  {
+                                      "es":  "Apoyo psicosocial a familias de personas desaparecidas",
+                                      "en":  "Psychosocial support for families of missing people"
+                                  },
+                         "isExample":  true,
+                         "countryCode":  "INTL",
+                         "notes":  {
+                                       "es":  "Guía del Centro Psicosocial de la FICR.",
+                                       "en":  "IFRC Psychosocial Centre guide."
+                                   },
+                         "contactId":  "intl-psychosocial-support"
+                     }
+                 ],
+    "config":  {
+                   "responseTimeText":  {
+                                            "es":  "Respondemos en un plazo de 2 a 3 días hábiles.",
+                                            "en":  "We reply within 2 to 3 business days."
+                                        },
+                   "contactEmail":  null
+               },
+    "sources":  [
+                    {
+                        "sourceUrl":  "https://dps.mn.gov/news/ojp/dont-wait-when-loved-one-goes-missing-file-report-right-away",
+                        "sourceKey":  "mn-dps-dont-wait",
+                        "sourceName":  "Minnesota Department of Public Safety",
+                        "consultedAt":  "2026-11-25"
+                    },
+                    {
+                        "sourceUrl":  "https://www.searchinvestigations.org/blog/what-to-do-first-24-hours-missing-person",
+                        "sourceKey":  "search-investigations-24h",
+                        "sourceName":  "Search Investigations",
+                        "consultedAt":  "2026-11-25"
+                    },
+                    {
+                        "sourceUrl":  "https://www.crimesolverscentral.com/guides/child-is-missing",
+                        "sourceKey":  "crime-solvers-central-checklist",
+                        "sourceName":  "Crime Solvers Central checklist",
+                        "consultedAt":  "2026-11-25"
+                    },
+                    {
+                        "sourceUrl":  "https://floridathemisproject.org/files/1425311/themis-first-24-hours-missing-person-checklist.pdf",
+                        "sourceKey":  "florida-themis-checklist",
+                        "sourceName":  "Florida Themis Project checklist",
+                        "consultedAt":  "2026-11-25"
+                    },
+                    {
+                        "sourceUrl":  "https://europa.eu/youreurope/citizens/travel/security-and-emergencies/emergency/index_en.htm",
+                        "sourceKey":  "eu-emergency",
+                        "sourceName":  "European Union",
+                        "consultedAt":  "2026-11-25"
+                    },
+                    {
+                        "sourceUrl":  "https://ncmec.org/gethelpnow/isyourchildmissing",
+                        "sourceKey":  "ncmec-is-your-child-missing",
+                        "sourceName":  "NCMEC",
+                        "consultedAt":  "2026-11-25"
+                    },
+                    {
+                        "sourceUrl":  "https://www.icmec.org/global-missing-childrens-center/imcd/",
+                        "sourceKey":  "icmec-imcd",
+                        "sourceName":  "ICMEC",
+                        "consultedAt":  "2026-11-25"
+                    },
+                    {
+                        "sourceUrl":  "https://www.ic3.gov/PSA/2021/PSA210514",
+                        "sourceKey":  "fbi-ic3-psa210514",
+                        "sourceName":  "FBI IC3",
+                        "consultedAt":  "2026-11-25"
+                    },
+                    {
+                        "sourceUrl":  "https://www.malwarebytes.com/blog/news/2020/08/missing-person-alerts-can-be-a-prime-source-of-inspiration-for-scammers",
+                        "sourceKey":  "malwarebytes-missing-person-scams",
+                        "sourceName":  "Malwarebytes",
+                        "consultedAt":  "2026-11-25"
+                    },
+                    {
+                        "sourceUrl":  "https://www.missingpeople.org.uk/keeping-yourself-safe-online",
+                        "sourceKey":  "missing-people-uk-online-safety",
+                        "sourceName":  "Missing People UK",
+                        "consultedAt":  "2026-11-25"
+                    },
+                    {
+                        "sourceUrl":  "https://www.essex.police.uk/advice/advice-and-information/missing-person/missing-persons/when-missing-person-returns/",
+                        "sourceKey":  "essex-police-missing-returns",
+                        "sourceName":  "Essex Police",
+                        "consultedAt":  "2026-11-25"
+                    },
+                    {
+                        "sourceUrl":  "https://mhpsshub.org/wp-content/uploads/2023/05/supporting_people_with_missing_family_members_2023-2.pdf",
+                        "sourceKey":  "ifrc-psychosocial-missing-family",
+                        "sourceName":  "IFRC Psychosocial Centre",
+                        "consultedAt":  "2026-11-25"
+                    },
+                    {
+                        "sourceUrl":  "https://www.icrc.org/en/article/human-cost-not-knowing-families-search-missing-loved-ones-support-icrc",
+                        "sourceKey":  "icrc-human-cost-not-knowing",
+                        "sourceName":  "ICRC",
+                        "consultedAt":  "2026-11-25"
+                    }
+                ]
+}

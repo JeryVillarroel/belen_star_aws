@@ -20,6 +20,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.ResourceBundle;
 import java.util.Set;
 
 /** Arma los datos y renderiza el PDF (ficha del caso + detalle de avistamientos). */
@@ -69,6 +70,32 @@ public class ReportService {
      * @param store   origen de las imágenes
      */
     public Result render(Map<String, Object> input, String qr, ImageStore store) throws JRException, IOException {
+        return render(input, qr, null, store);
+    }
+
+    /** Idiomas soportados para las etiquetas del PDF; el predeterminado es es. */
+    static final String DEFAULT_LANG = "es";
+    static final String BUNDLE = "ReportLabels";
+
+    /** Devuelve "en" para en / en-XX (sin distinguir mayúsculas) y "es" para cualquier otro valor. */
+    static String resolveLang(Object raw) {
+        if (raw instanceof String) {
+            String l = ((String) raw).trim().toLowerCase(Locale.ROOT);
+            if (l.equals("en") || l.startsWith("en-") || l.startsWith("en_")) {
+                return "en";
+            }
+        }
+        return DEFAULT_LANG;
+    }
+
+    /**
+     * @param lang    idioma de las etiquetas ("es" o "en"); null, vacío o no soportado equivale a "es"
+     */
+    public Result render(Map<String, Object> input, String qr, String lang, ImageStore store) throws JRException, IOException {
+        String language = resolveLang(lang);
+        Locale locale = "en".equals(language) ? Locale.US : new Locale("es", "GT");
+        ResourceBundle bundle = ResourceBundle.getBundle(BUNDLE, new Locale(language), ReportService.class.getClassLoader(),
+            ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_PROPERTIES));
         Map<String, Object> record = normalize(input);
         int[] warnings = {0};
         Map<String, byte[]> images = new HashMap<>();
@@ -86,7 +113,8 @@ public class ReportService {
         Map<String, Object> params = new HashMap<>();
         params.put("IMAGES", images);
         params.put("SUBREPORT", avistamientos);
-        params.put(JRParameter.REPORT_LOCALE, new Locale("es", "GT"));
+        params.put(JRParameter.REPORT_LOCALE, locale);
+        params.put(JRParameter.REPORT_RESOURCE_BUNDLE, bundle);
 
         byte[] json = MAPPER.writeValueAsBytes(Collections.singletonMap("records", Collections.singletonList(record)));
         JsonDataSource ds = new JsonDataSource(new ByteArrayInputStream(json), "records");

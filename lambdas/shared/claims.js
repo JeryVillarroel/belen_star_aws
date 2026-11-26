@@ -67,7 +67,8 @@ function phoneChangeTransaction(profile, newPhone, now, tables, fields) {
   const T = tableNames(tables);
   const ts = iso(now);
   const names = {};
-  const values = { ':phone': newPhone, ':f': false, ':ts': ts, ':old': profile.phone, ':sub': profile.userSub };
+  // Only values used by the Update expressions: DynamoDB rejects unused ones (ValidationException).
+  const values = { ':phone': newPhone, ':f': false, ':ts': ts, ':old': profile.phone };
   const sets = ['phone = :phone', 'whatsappVerified = :f', 'updatedAt = :ts'];
   let i = 0;
   for (const [k, v] of Object.entries(fields || {})) {

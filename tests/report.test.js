@@ -221,3 +221,101 @@ test('el reporte incluye como máximo MAX_SIGHTINGS avistamientos', async () => 
   assert.equal(r.statusCode, 200);
   assert.equal(body(r).sightingsCount, report._internal.MAX_SIGHTINGS);
 });
+
+// ---------------------------------------------------------------------------
+// Bug condition exploration (poster-pdf-localization-fix, Property 1).
+// isBugCondition: lang = 'en'. These tests encode the EXPECTED behavior and FAIL on unfixed code.
+// ---------------------------------------------------------------------------
+const fc = require('fast-check');
+const { buildReportPayload } = require('../lambdas/shared/reportData');
+
+const TZ_TEST = 'America/Guatemala';
+const SPANISH_FIXED = ['SE BUSCA', 'Visto por última vez', 'En investigación', 'No disponible', 'años', 'Sin avistamientos reportados', 'imagen más no incluida'];
+// User text uses an alphabet that cannot form any Spanish fixed text, so any hit comes from the code.
+const userText = fc.stringOf(fc.constantFrom(...'bcdfghjklmnpqrtvwxz '.split('')), { minLength: 1, maxLength: 20 }).map((s) => `${s.trim() || 'q'}Q`);
+
+const caseArb = fc.record({
+  status: fc.constantFrom('ACTIVO', 'EN_INVESTIGACION', 'ENCONTRADO', 'CERRADO'),
+  fullName: userText,
+  age: fc.integer({ min: 0, max: 99 }),
+  address: userText,
+  clothing: userText,
+  mark: userText,
+  lastSeen: fc.date({ min: new Date('2025-01-01T12:00:00Z'), max: new Date('2027-12-31T12:00:00Z'), noInvalidDate: true }),
+  extraImages: fc.integer({ min: 0, max: 3 }),
+  videos: fc.integer({ min: 0, max: 2 }),
+  noScore: fc.boolean(),
+});
+
+const buildEn = (g) => {
+  const c = caseItem({
+    status: g.status,
+    person: { fullName: g.fullName, age: g.age },
+    physical: { distinguishingMarks: [g.mark] },
+    disappearance: { lastSeenAt: g.lastSeen.toISOString(), location: { lat: 14.6, lon: -90.5, address: g.address }, clothing: g.clothing },
+    legal: { policeReportStatus: 'EN_TRAMITE' },
+  });
+  const mediaKeys = [...Array.from({ length: 4 + g.extraImages }, (_, i) => `i${i}.jpg`), ...Array.from({ length: g.videos }, (_, i) => `v${i}.mp4`)];
+  const s = sighting(1, { mediaKeys, reporter: {}, ...(g.noScore ? { matchScore: undefined } : {}) });
+  return { c, payload: buildReportPayload({ caseItem: c, sightings: [s], profiles: {}, tz: TZ_TEST, publicContact: '911', now: Date.UTC(2026, 2, 5, 18, 0), lang: 'en' }) };
+};
+
+const flatten = (o) => JSON.stringify(o);
+
+test('Property 1 (bug condition): buildReportPayload con lang=en no contiene texto fijo en español', () => {
+  fc.assert(fc.property(caseArb, (g) => {
+    const { payload } = buildEn(g);
+    const out = flatten(payload.record);
+    for (const sp of SPANISH_FIXED) assert.ok(!out.includes(sp), `texto en español "${sp}" en el registro: ${out.slice(0, 400)}`);
+  }), { numRuns: 30 });
+});
+
+test('Property 1 (bug condition): lastSeenText usa el formato inglés en la zona horaria configurada', () => {
+  fc.assert(fc.property(caseArb, (g) => {
+    const { payload } = buildEn(g);
+    const expected = g.lastSeen.toLocaleString('en-US', { dateStyle: 'long', timeStyle: 'short', timeZone: TZ_TEST });
+    assert.equal(payload.record.lastSeenText, expected);
+    const month = g.lastSeen.toLocaleString('en-US', { month: 'long', timeZone: TZ_TEST });
+    assert.ok(payload.record.lastSeenText.includes(month));
+  }), { numRuns: 30 });
+});
+
+test('Property 1 (bug condition): el texto escrito por el usuario no cambia con lang=en', () => {
+  fc.assert(fc.property(caseArb, (g) => {
+    const { payload } = buildEn(g);
+    const r = payload.record;
+    assert.equal(r.fullName, g.fullName);
+    assert.equal(r.address, g.address);
+    assert.equal(r.clothing, g.clothing);
+    assert.equal(r.marks, g.mark);
+    assert.equal(r.sightings[0].description, 'Visto cerca');
+  }), { numRuns: 30 });
+});
+
+test('Property 1 (bug condition): ejemplos concretos en inglés (estado, edad, género, avistamiento)', () => {
+  const c = caseItem({ status: 'EN_INVESTIGACION', person: { fullName: 'Ñandú Álvarez', age: 34 } });
+  const s = sighting(1, { mediaKeys: ['a.jpg', 'b.jpg', 'c.jpg', 'd.jpg', 'e.jpg'], reporter: {} });
+  const r = buildReportPayload({ caseItem: c, sightings: [s], profiles: {}, tz: TZ_TEST, lang: 'en' }).record;
+  assert.equal(r.statusText, 'Under investigation');
+  assert.equal(r.ageText, '34 years');
+  assert.equal(r.gender, 'Not available');
+  assert.equal(r.sightings[0].mediaNote, '1 more image not included');
+});
+
+test('Property 1 (bug condition): 404 con lang=en devuelve mensaje en inglés', async () => {
+  const r = await report.handler({ ...ev(), queryStringParameters: { lang: 'en' } });
+  assert.equal(r.statusCode, 404);
+  assert.notEqual(body(r).error, 'Caso no encontrado');
+  assert.match(body(r).error, /not found/i);
+});
+
+test('Property 1 (bug condition): fallo de generación con lang=en: mensaje en inglés y step sin cambios', async () => {
+  fake.seed('cases', caseItem());
+  renderError = new Error('boom');
+  const r = await report.handler({ ...ev(), queryStringParameters: { lang: 'en' } });
+  assert.equal(r.statusCode, 500);
+  const b = body(r);
+  assert.equal(b.step, 'report_generation_failed');
+  assert.doesNotMatch(b.message, /No se pudo/);
+  assert.equal(b.error, b.message);
+});

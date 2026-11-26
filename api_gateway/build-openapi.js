@@ -18,12 +18,13 @@ routes.forEach((r, i) => {
   }
 });
 const fnArn = (fn) => `arn:aws:lambda:${region}:${account}:function:${prefix}-${fn}`;
-const cors = { 'Access-Control-Allow-Origin': "'*'", 'Access-Control-Allow-Headers': "'Content-Type,Authorization'", 'Access-Control-Allow-Methods': "'GET,POST,PUT,OPTIONS'" };
+const cors = { 'Access-Control-Allow-Origin': "'*'", 'Access-Control-Allow-Headers': "'Content-Type,Authorization'", 'Access-Control-Allow-Methods': "'GET,POST,PUT,DELETE,OPTIONS'" };
 const corsHeaders = Object.fromEntries(Object.keys(cors).map((h) => [h, { type: 'string' }]));
 
 const paths = {};
 for (const r of routes) {
   const params = [...r.path.matchAll(/\{(\w+)\}/g)].map((m) => ({ name: m[1], in: 'path', required: true, type: 'string' }));
+  for (const q of r.query || []) params.push({ name: q, in: 'query', required: false, type: 'string' });
   paths[r.path] = paths[r.path] || {};
   paths[r.path][r.method.toLowerCase()] = {
     summary: r.summary, produces: ['application/json'], parameters: params,

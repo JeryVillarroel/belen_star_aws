@@ -88,6 +88,34 @@ class ReportServiceTest {
     }
 
     @Test
+    void englishAndSpanishLabelsRenderWithSamePageCount() throws Exception {
+        TestData.MemoryStore store = new TestData.MemoryStore();
+        Map<String, Object> rec = TestData.record("Cero", true, true, 0, store);
+        ReportService.Result en = service.render(rec, QR, "en", store);
+        ReportService.Result es = service.render(rec, QR, "es", store);
+        String te = text(en.pdf);
+        String ts = text(es.pdf);
+        assertTrue(te.contains("MISSING PERSON") && te.contains("No sightings reported") && te.contains("Clothing"), te);
+        assertTrue(te.contains("REQUIRES URGENT MEDICATION"));
+        assertTrue(!te.contains("Sin avistamientos reportados") && !te.contains("PERSONA DESAPARECIDA"));
+        assertTrue(ts.contains("Sin avistamientos reportados") && ts.contains("PERSONA DESAPARECIDA"));
+        assertTrue(ts.contains("REQUIERE MEDICACIÓN URGENTE") && ts.contains("Información médica"));
+        assertEquals(es.pages, en.pages);
+    }
+
+    @Test
+    void missingOrUnsupportedLangFallsBackToSpanish() throws Exception {
+        TestData.MemoryStore store = new TestData.MemoryStore();
+        Map<String, Object> rec = TestData.record("Cero", true, false, 1, store);
+        for (String lang : new String[] {null, "", "fr"}) {
+            String t = text(service.render(rec, QR, lang, store).pdf);
+            assertTrue(t.contains("PERSONA DESAPARECIDA") && t.contains("Avistamiento 1"), "lang=" + lang);
+        }
+        String en = text(service.render(rec, QR, "en", store).pdf);
+        assertTrue(en.contains("Sighting 1"), en);
+    }
+
+    @Test
     void twentySightingsPaginateAndRenderQuickly() throws Exception {
         TestData.MemoryStore store = new TestData.MemoryStore();
         Map<String, Object> rec = TestData.record("Veinte", true, true, 20, store);

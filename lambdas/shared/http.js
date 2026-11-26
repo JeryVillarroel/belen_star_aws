@@ -8,7 +8,7 @@ const baseHeaders = () => {
   const h = {
     'Content-Type': 'application/json',
     'Access-Control-Allow-Headers': 'Content-Type,Authorization',
-    'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS',
+    'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS',
   };
   if (process.env.CORS_ORIGIN) h['Access-Control-Allow-Origin'] = process.env.CORS_ORIGIN;
   return h;
@@ -56,8 +56,8 @@ function parseBody(event) {
   }
 }
 
-// The only route served without authentication; it is never guarded.
-const UNGUARDED_ROUTES = Object.freeze(['GET /public/cases']);
+// Routes served without authentication; they are never guarded.
+const UNGUARDED_ROUTES = Object.freeze(['GET /public/cases', 'GET /public/info-content']);
 
 // Runs the request guard before the handler. Handlers receive `{ user, profile }` as the
 // third argument (and as `event.guard`). Internal invocations without an HTTP event skip it.

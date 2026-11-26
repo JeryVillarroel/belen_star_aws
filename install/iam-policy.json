@@ -82,6 +82,20 @@
                                                      ]
                                     },
                                     {
+                                        "Sid":  "SiteContent",
+                                        "Effect":  "Allow",
+                                        "Action":  [
+                                                       "dynamodb:Scan",
+                                                       "dynamodb:Query",
+                                                       "dynamodb:GetItem",
+                                                       "dynamodb:PutItem",
+                                                       "dynamodb:UpdateItem"
+                                                   ],
+                                        "Resource":  [
+                                                         "arn:aws:dynamodb:__REGION__:__ACCOUNT__:table/__PREFIX__-site-content"
+                                                     ]
+                                    },
+                                    {
                                         "Sid":  "CognitoAdmin",
                                         "Effect":  "Allow",
                                         "Action":  [
@@ -474,6 +488,22 @@
                                        }
                                    ]
                  },
+    "info-content":  {
+                   "Version":  "2012-10-17",
+                   "Statement":  [
+                                     {
+                                         "Sid":  "SiteContentRead",
+                                         "Effect":  "Allow",
+                                         "Action":  [
+                                                        "dynamodb:GetItem",
+                                                        "dynamodb:Query"
+                                                    ],
+                                         "Resource":  [
+                                                          "arn:aws:dynamodb:__REGION__:__ACCOUNT__:table/__PREFIX__-site-content"
+                                                      ]
+                                     }
+                                 ]
+               },
     "report":  {
                    "Version":  "2012-10-17",
                    "Statement":  [

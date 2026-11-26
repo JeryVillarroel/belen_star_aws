@@ -32,12 +32,15 @@ function publicProjection(c, distanceKm) {
     photoKey: (c.media && c.media.mainPhotoKey) || null,
   };
   if (distanceKm !== undefined) item.distanceKm = distanceKm;
+  if (c.country) item.country = c.country;
   return item;
 }
 
-// cases: Case items; ref: { lat, lon } or null/undefined; limit: max items.
-function orderPublic(cases, ref, limit) {
-  const open = (cases || []).filter((c) => PUBLIC_STATUSES.includes(c.status));
+// cases: Case items; ref: { lat, lon } or null/undefined; limit: max items;
+// country: already-uppercased Country_Code or undefined (no filter). Applied before `limit`.
+function orderPublic(cases, ref, limit, country) {
+  let open = (cases || []).filter((c) => PUBLIC_STATUSES.includes(c.status));
+  if (country) open = open.filter((c) => c.country === country);
   let ordered;
   if (ref && typeof ref.lat === 'number' && typeof ref.lon === 'number') {
     ordered = open.map((c) => ({

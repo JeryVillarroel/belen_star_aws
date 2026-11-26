@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
- * Entrada: { caseId, outputKey?, qr?, record } (ver design/report-contract.md).
+ * Entrada: { caseId, outputKey?, qr?, lang?, record } (ver design/report-contract.md).
  * Salida correcta: { reportKey, pages, warnings }.
  * Salida con error: { error, step, message } (nunca lanza, igual que la invocación interna del poster).
  */
@@ -56,7 +56,9 @@ public class ReportHandler implements RequestHandler<Map<String, Object>, Map<St
 
         ReportService.Result result;
         try {
-            result = service.render((Map<String, Object>) input.get("record"), qr, store);
+            Map<String, Object> rec = (Map<String, Object>) input.get("record");
+            Object lang = input.get("lang") != null ? input.get("lang") : rec.get("lang");
+            result = service.render(rec, qr, lang instanceof String ? (String) lang : null, store);
         } catch (Exception e) {
             System.err.println("render falló: " + e.getClass().getName());
             return error(STEP_RENDER, "No se pudo generar el PDF del reporte");

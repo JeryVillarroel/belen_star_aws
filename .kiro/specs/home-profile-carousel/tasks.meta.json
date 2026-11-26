@@ -1,0 +1,292 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Create `lambdas/shared/caseList.js`": [
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698075044
+      },
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698084337
+      },
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698115361
+      }
+    ],
+    "2.1 Update the `GET /cases` handler in `lambdas/cases/index.js`": [
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698075203
+      },
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698121297
+      },
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698161858
+      }
+    ],
+    "3. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698075362
+      },
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698166228
+      },
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698193198
+      }
+    ],
+    "4.1 Create `flutter_client/lib/core/domain/home_mode.dart`": [
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698075680
+      },
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698198885
+      },
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698376965
+      }
+    ],
+    "4.4 Add summary fields to `CaseRecord` in `flutter_client/lib/core/models/case_models.dart`": [
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698075834
+      },
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698199329
+      },
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698377837
+      }
+    ],
+    "5.1 Create `flutter_client/lib/core/widgets/case_carousel.dart` and refactor `PortalCarouselView`": [
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698075977
+      },
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698199635
+      },
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698378417
+      }
+    ],
+    "5.3 Add a `fake_async` widget test for `CaseCarousel` with a generic item type": [
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698076111
+      },
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698386577
+      },
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698531500
+      }
+    ],
+    "5.4 Add widget tests for the card fit in `flutter_client/test/core/widgets/case_carousel_fit_test.dart`": [
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698076235
+      },
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698387070
+      },
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698532839
+      }
+    ],
+    "6.1 Create `flutter_client/lib/features/home/bloc/home_logic.dart`": [
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698076351
+      },
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698387638
+      },
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698530813
+      }
+    ],
+    "6.7 Create `flutter_client/lib/features/home/bloc/home_bloc.dart`": [
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698076465
+      },
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698536401
+      },
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698618092
+      }
+    ],
+    "7.1 Add the new Home keys to `app_es.arb` and `app_en.arb` and regenerate localizations": [
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698076580
+      },
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698201433
+      },
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698379034
+      }
+    ],
+    "8.1 Create the Home widgets under `flutter_client/lib/features/home/presentation/`": [
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698076720
+      },
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698621656
+      },
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698694838
+      }
+    ],
+    "8.2 Update `HomeScreen` and its route builder wiring": [
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698076898
+      },
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698695888
+      },
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795699035766
+      }
+    ],
+    "9. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698077060
+      },
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795699041357
+      },
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795699316793
+      }
+    ],
+    "1. Add backend list helpers": [
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698115591
+      }
+    ],
+    "2. Wire the helpers into `GET /cases`": [
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698162025
+      }
+    ],
+    "4. Add Home mode and list model fields on the client": [
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698378080
+      }
+    ],
+    "7. Add localization": [
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698379337
+      }
+    ],
+    "5. Extract the shared carousel": [
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698533083
+      }
+    ],
+    "6. Add Home logic and bloc": [
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795698618447
+      }
+    ],
+    "8. Build the Home widgets and wire the screen": [
+      {
+        "executionId": "6ded82dc-d185-4deb-bf00-ca49a42f001b",
+        "chatSessionId": "sess_4b2a7f8d-d7b6-4367-a7d3-35edf5d9a03e",
+        "timestamp": 1795699036232
+      }
+    ]
+  }
+}
