@@ -106,6 +106,13 @@
       "skillPath": "skills/dart-write-documentation/SKILL.md",
       "computedHash": "672d8e9e5dc290c11eaf58da617a1d07349d0b728f0440cfcf22bf644a50dba6"
     },
+    "flutter-accessibility": {
+      "source": "musabekisakov-imj/flutter-design-engineer",
+      "commit": "9355c1ab90ed870250fb3ba979321456ff7addda",
+      "sourceType": "github",
+      "skillPath": "skills/flutter-accessibility/SKILL.md",
+      "computedHash": "cd66cd6d2395445d647d90f44971dd04feace49732ef79ab2331b2402b641234"
+    },
     "flutter-add-integration-test": {
       "source": "flutter/agent-plugins",
       "commit": "ff6d472ee66dbed566c4500edee460c94fde0a02",
@@ -127,6 +134,13 @@
       "skillPath": "skills/flutter-add-widget-test/SKILL.md",
       "computedHash": "5cfab5fd20d6b84e28e9b9cc278ac0c3fb2c89a7e850f2b900749b14cb367bbf"
     },
+    "flutter-animation": {
+      "source": "thienqo/flutter-skills",
+      "commit": "af9552b4f24d52c171eac6287b31500965a5b008",
+      "sourceType": "github",
+      "skillPath": "skills/flutter-animation/SKILL.md",
+      "computedHash": "436c41ec7c17ee1751d6f0814c0020ddc60908b3fc3de29f91a85eeff057ff3f"
+    },
     "flutter-apply-architecture-best-practices": {
       "source": "flutter/agent-plugins",
       "commit": "ff6d472ee66dbed566c4500edee460c94fde0a02",
@@ -134,12 +148,33 @@
       "skillPath": "skills/flutter-apply-architecture-best-practices/SKILL.md",
       "computedHash": "a41b999109cc3c2dc79ddbc05b5fd5f39ed08d5c6c17dab728a6b926d3a504de"
     },
+    "flutter-audit": {
+      "source": "musabekisakov-imj/flutter-design-engineer",
+      "commit": "9355c1ab90ed870250fb3ba979321456ff7addda",
+      "sourceType": "github",
+      "skillPath": "skills/flutter-audit/SKILL.md",
+      "computedHash": "28635d252efc495183276ce73652a838b4a97d50daa9c19b8fe73b0bc285dd81"
+    },
     "flutter-build-responsive-layout": {
       "source": "flutter/agent-plugins",
       "commit": "ff6d472ee66dbed566c4500edee460c94fde0a02",
       "sourceType": "github",
       "skillPath": "skills/flutter-build-responsive-layout/SKILL.md",
       "computedHash": "bdb7ab7ca812ee719237a718376a5f2e15b659201ff66818f1012c5d13751487"
+    },
+    "flutter-design": {
+      "source": "musabekisakov-imj/flutter-design-engineer",
+      "commit": "9355c1ab90ed870250fb3ba979321456ff7addda",
+      "sourceType": "github",
+      "skillPath": "skills/flutter-design/SKILL.md",
+      "computedHash": "f89c291ea53ba9bf621e8283dff9c32edf02a85f2f3941f013c39ba5d479fdbb"
+    },
+    "flutter-design-system": {
+      "source": "musabekisakov-imj/flutter-design-engineer",
+      "commit": "9355c1ab90ed870250fb3ba979321456ff7addda",
+      "sourceType": "github",
+      "skillPath": "skills/flutter-design-system/SKILL.md",
+      "computedHash": "2d100b7f66cd4e762cc531c186bfb1f5853705bf0e0f4db42a0481c4b42936b8"
     },
     "flutter-fix-layout-issues": {
       "source": "flutter/agent-plugins",
@@ -155,6 +190,20 @@
       "skillPath": "skills/flutter-implement-json-serialization/SKILL.md",
       "computedHash": "48727033cb05de551ef14264112e36e8aec015b3cf955fa2115cfdac6094fe69"
     },
+    "flutter-implementation": {
+      "source": "musabekisakov-imj/flutter-design-engineer",
+      "commit": "9355c1ab90ed870250fb3ba979321456ff7addda",
+      "sourceType": "github",
+      "skillPath": "skills/flutter-implementation/SKILL.md",
+      "computedHash": "88af9f58100fd83fbab88937629f0e6618f54576ce07d8017946c770c4391f8a"
+    },
+    "flutter-motion": {
+      "source": "musabekisakov-imj/flutter-design-engineer",
+      "commit": "9355c1ab90ed870250fb3ba979321456ff7addda",
+      "sourceType": "github",
+      "skillPath": "skills/flutter-motion/SKILL.md",
+      "computedHash": "0d365aec7de31f30da6704f288871a7b7ed1fc7047d141c64fc171903a61538c"
+    },
     "flutter-setup-declarative-routing": {
       "source": "flutter/agent-plugins",
       "commit": "ff6d472ee66dbed566c4500edee460c94fde0a02",
@@ -169,12 +218,33 @@
       "skillPath": "skills/flutter-setup-localization/SKILL.md",
       "computedHash": "4b4214e30accca0601e7f1d929a44caaa126fe9440d80463198e6ab10e23cdc7"
     },
+    "flutter-ui-design": {
+      "source": "thienqo/flutter-skills",
+      "commit": "af9552b4f24d52c171eac6287b31500965a5b008",
+      "sourceType": "github",
+      "skillPath": "skills/flutter-ui-design/SKILL.md",
+      "computedHash": "7d51a291f9fcdb4d52f25b633f36223308606ba5c838df1dbbff6c0bf4eb555e"
+    },
     "flutter-use-http-package": {
       "source": "flutter/agent-plugins",
       "commit": "ff6d472ee66dbed566c4500edee460c94fde0a02",
       "sourceType": "github",
       "skillPath": "skills/flutter-use-http-package/SKILL.md",
       "computedHash": "a9271fff9ed45b37f908ed57acb5e68012f97d887771b6a5efe088649a1d5ec3"
+    },
+    "flutter-visual-effects": {
+      "source": "thienqo/flutter-skills",
+      "commit": "af9552b4f24d52c171eac6287b31500965a5b008",
+      "sourceType": "github",
+      "skillPath": "skills/flutter-visual-effects/SKILL.md",
+      "computedHash": "5f40be871b57391f0fb12aee6ba2787d3cbeafd19f77c002af298c1fd84de4ae"
+    },
+    "flutter-visual-qa": {
+      "source": "musabekisakov-imj/flutter-design-engineer",
+      "commit": "9355c1ab90ed870250fb3ba979321456ff7addda",
+      "sourceType": "github",
+      "skillPath": "skills/flutter-visual-qa/SKILL.md",
+      "computedHash": "65d29f6f416f1e5483491f038270eac613e6b2682fd97e1d0d35e99d9c5df04e"
     },
     "google-agents-cli-adk-code": {
       "source": "google/agents-cli",
