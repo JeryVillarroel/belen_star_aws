@@ -366,7 +366,7 @@ try {
       }
     }
     [void](AwsCli dynamodb delete-item --table-name $TCases --key (WriteJsonFile 'del.json' @{ caseId = @{ S = $cid } }))
-    foreach ($k in "posters/$cid.png", "reports/$cid.pdf") { [void](AwsCli s3api delete-object --bucket $o.bucket --key $k) }
+    foreach ($k in "posters/$cid.png", "posters/$cid.en.png", "reports/$cid.pdf") { [void](AwsCli s3api delete-object --bucket $o.bucket --key $k) }
   }
   if ($testCaseIds.Count) { Write-Host "Casos de prueba eliminados: $(@($testCaseIds | Select-Object -Unique).Count)" }
   Remove-Item -Recurse -Force $Tmp -ErrorAction SilentlyContinue

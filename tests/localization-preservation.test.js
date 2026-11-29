@@ -222,6 +222,29 @@ test('Property 2: afiche lang es/ausente/fr: 200, claves de respuesta, clave S3 
   assert.ok(ev3.every((e) => e.eventType === 'POSTER_GENERATED' && e.result === 'success' && e.userSub === 'owner' && e.caseId === CASE_ID));
 });
 
+test('afiche lang en: posterKey y clave S3 llevan sufijo .en y las claves de respuesta no cambian', async () => {
+  fake.seed('cases', caseItem());
+  const r = await poster.handler(ev(P, { lang: 'en' }));
+  assert.equal(r.statusCode, 200);
+  const b = body(r);
+  assert.deepEqual(Object.keys(b).sort(), ['expiresInSeconds', 'posterKey', 'posterUrl', 'qrPayload']);
+  assert.equal(b.posterKey, `posters/${CASE_ID}.en.png`);
+  assert.equal(puts.length, 1);
+  assert.equal(puts[0].Key, `posters/${CASE_ID}.en.png`);
+});
+
+test('afiche es y en del mismo caso escriben claves distintas sin sobrescribirse', async () => {
+  fake.seed('cases', caseItem());
+  const es = await poster.handler(ev(P, { lang: 'es' }));
+  const en = await poster.handler(ev(P, { lang: 'en' }));
+  assert.equal(puts.length, 2);
+  assert.notEqual(puts[0].Key, puts[1].Key);
+  assert.equal(puts[0].Key, `posters/${CASE_ID}.png`);
+  assert.equal(puts[1].Key, `posters/${CASE_ID}.en.png`);
+  assert.equal(body(es).posterKey, puts[0].Key);
+  assert.equal(body(en).posterKey, puts[1].Key);
+});
+
 test('Property 2: el qrPayload del afiche no depende de lang', async () => {
   fake.seed('cases', caseItem());
   const qrs = [];

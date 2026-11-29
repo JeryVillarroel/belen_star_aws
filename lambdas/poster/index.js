@@ -16,7 +16,7 @@ const { needUser, can, ACTIONS } = require('./shared/auth');
 const { s3, BUCKET, presignGet, GET_POSTER_SECONDS } = require('./shared/media');
 const { buildQrPayload } = require('./shared/qr');
 const { buildEvent, recordActivity } = require('./shared/activity');
-const { resolveLang, messages, dateLocale } = require('./shared/i18n');
+const { resolveLang, messages, dateLocale, langFromEvent } = require('./shared/i18n');
 
 const RENDER_TIMEOUT_MS = 10000;
 const FONT_DIR = path.join(__dirname, 'fonts');
@@ -114,6 +114,11 @@ async function render(c, lang) {
   return { png, payload };
 }
 
+// Clave S3 del afiche por idioma: es conserva la clave histórica; en usa sufijo .en.
+function posterKey(caseId, lang) {
+  return lang === 'en' ? `posters/${caseId}.en.png` : `posters/${caseId}.png`;
+}
+
 async function generate(c, lang) {
   const m = messages(lang);
   let timer;
@@ -122,7 +127,7 @@ async function generate(c, lang) {
   });
   try {
     const { png, payload } = await Promise.race([render(c, lang), timeout]);
-    const key = `posters/${c.caseId}.png`;
+    const key = posterKey(c.caseId, lang);
     try {
       await s3.send(new PutObjectCommand({ Bucket: BUCKET, Key: key, Body: png, ContentType: 'image/png' }));
     } catch {
@@ -162,17 +167,6 @@ async function run(user, caseId, lang) {
   }
 }
 
-// Idioma: ?lang, primer tag de Accept-Language, campo lang (invocación directa), es.
-function langFromEvent(event) {
-  const q = event && event.queryStringParameters && event.queryStringParameters.lang;
-  if (q) return resolveLang(q);
-  const h = (event && event.headers) || {};
-  const key = Object.keys(h).find((k) => k.toLowerCase() === 'accept-language');
-  const first = key && typeof h[key] === 'string' ? h[key].split(',')[0].split(';')[0].trim() : '';
-  if (first) return resolveLang(first);
-  return resolveLang(event && event.lang);
-}
-
 const apiHandler = wrap(async (event) => {
   const lang = langFromEvent(event);
   if (event.httpMethod !== 'GET') throw new HttpError(405, messages(lang).errMethodNotAllowed);
@@ -199,4 +193,4 @@ async function internalHandler(event) {
 }
 
 exports.handler = async (event, ctx) => (event && event.httpMethod ? apiHandler(event, ctx) : internalHandler(event || {}));
-exports._internal = { buildSvg, wrapText, run, langFromEvent };
+exports._internal = { buildSvg, wrapText, run, langFromEvent, posterKey };

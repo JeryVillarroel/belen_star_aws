@@ -1,0 +1,221 @@
+{
+  "pbtResults": {
+    "3.8 Verify bug condition exploration test now passes": {
+      "status": "passed",
+      "lastRunTimestamp": 1795814109863
+    }
+  },
+  "executionHistory": {
+    "1. Write bug condition exploration test": [
+      {
+        "executionId": "4be22f8e-1f80-4975-8f48-d762a7fb4733",
+        "chatSessionId": "sess_e9ee070a-45b9-4aa4-b00f-b6fa4abaef56",
+        "timestamp": 1795813360700
+      },
+      {
+        "executionId": "4be22f8e-1f80-4975-8f48-d762a7fb4733",
+        "chatSessionId": "sess_e9ee070a-45b9-4aa4-b00f-b6fa4abaef56",
+        "timestamp": 1795813367346
+      },
+      {
+        "executionId": "4be22f8e-1f80-4975-8f48-d762a7fb4733",
+        "chatSessionId": "sess_e9ee070a-45b9-4aa4-b00f-b6fa4abaef56",
+        "timestamp": 1795813483287
+      }
+    ],
+    "2. Write preservation property tests (BEFORE implementing fix)": [
+      {
+        "executionId": "4be22f8e-1f80-4975-8f48-d762a7fb4733",
+        "chatSessionId": "sess_e9ee070a-45b9-4aa4-b00f-b6fa4abaef56",
+        "timestamp": 1795813361007
+      },
+      {
+        "executionId": "4be22f8e-1f80-4975-8f48-d762a7fb4733",
+        "chatSessionId": "sess_e9ee070a-45b9-4aa4-b00f-b6fa4abaef56",
+        "timestamp": 1795813486109
+      },
+      {
+        "executionId": "4be22f8e-1f80-4975-8f48-d762a7fb4733",
+        "chatSessionId": "sess_e9ee070a-45b9-4aa4-b00f-b6fa4abaef56",
+        "timestamp": 1795813725262
+      }
+    ],
+    "3.1 Add caption messages and shared `langFromEvent` in `lambdas/shared/i18n.js`": [
+      {
+        "executionId": "4be22f8e-1f80-4975-8f48-d762a7fb4733",
+        "chatSessionId": "sess_e9ee070a-45b9-4aa4-b00f-b6fa4abaef56",
+        "timestamp": 1795813361230
+      },
+      {
+        "executionId": "4be22f8e-1f80-4975-8f48-d762a7fb4733",
+        "chatSessionId": "sess_e9ee070a-45b9-4aa4-b00f-b6fa4abaef56",
+        "timestamp": 1795813732045
+      },
+      {
+        "executionId": "4be22f8e-1f80-4975-8f48-d762a7fb4733",
+        "chatSessionId": "sess_e9ee070a-45b9-4aa4-b00f-b6fa4abaef56",
+        "timestamp": 1795813772011
+      }
+    ],
+    "3.2 Add per-language poster key in `lambdas/poster/index.js`": [
+      {
+        "executionId": "4be22f8e-1f80-4975-8f48-d762a7fb4733",
+        "chatSessionId": "sess_e9ee070a-45b9-4aa4-b00f-b6fa4abaef56",
+        "timestamp": 1795813361479
+      },
+      {
+        "executionId": "4be22f8e-1f80-4975-8f48-d762a7fb4733",
+        "chatSessionId": "sess_e9ee070a-45b9-4aa4-b00f-b6fa4abaef56",
+        "timestamp": 1795813774922
+      },
+      {
+        "executionId": "4be22f8e-1f80-4975-8f48-d762a7fb4733",
+        "chatSessionId": "sess_e9ee070a-45b9-4aa4-b00f-b6fa4abaef56",
+        "timestamp": 1795813815156
+      }
+    ],
+    "3.3 Thread language through `lambdas/publisher/index.js`": [
+      {
+        "executionId": "4be22f8e-1f80-4975-8f48-d762a7fb4733",
+        "chatSessionId": "sess_e9ee070a-45b9-4aa4-b00f-b6fa4abaef56",
+        "timestamp": 1795813361645
+      },
+      {
+        "executionId": "4be22f8e-1f80-4975-8f48-d762a7fb4733",
+        "chatSessionId": "sess_e9ee070a-45b9-4aa4-b00f-b6fa4abaef56",
+        "timestamp": 1795813817761
+      },
+      {
+        "executionId": "4be22f8e-1f80-4975-8f48-d762a7fb4733",
+        "chatSessionId": "sess_e9ee070a-45b9-4aa4-b00f-b6fa4abaef56",
+        "timestamp": 1795813893125
+      }
+    ],
+    "3.4 Accept optional `lang` in `lambdas/cases/index.js`": [
+      {
+        "executionId": "4be22f8e-1f80-4975-8f48-d762a7fb4733",
+        "chatSessionId": "sess_e9ee070a-45b9-4aa4-b00f-b6fa4abaef56",
+        "timestamp": 1795813361828
+      },
+      {
+        "executionId": "4be22f8e-1f80-4975-8f48-d762a7fb4733",
+        "chatSessionId": "sess_e9ee070a-45b9-4aa4-b00f-b6fa4abaef56",
+        "timestamp": 1795813895717
+      },
+      {
+        "executionId": "4be22f8e-1f80-4975-8f48-d762a7fb4733",
+        "chatSessionId": "sess_e9ee070a-45b9-4aa4-b00f-b6fa4abaef56",
+        "timestamp": 1795813926746
+      }
+    ],
+    "3.5 Send the app language from the Flutter client": [
+      {
+        "executionId": "4be22f8e-1f80-4975-8f48-d762a7fb4733",
+        "chatSessionId": "sess_e9ee070a-45b9-4aa4-b00f-b6fa4abaef56",
+        "timestamp": 1795813362148
+      },
+      {
+        "executionId": "4be22f8e-1f80-4975-8f48-d762a7fb4733",
+        "chatSessionId": "sess_e9ee070a-45b9-4aa4-b00f-b6fa4abaef56",
+        "timestamp": 1795813932939
+      },
+      {
+        "executionId": "4be22f8e-1f80-4975-8f48-d762a7fb4733",
+        "chatSessionId": "sess_e9ee070a-45b9-4aa4-b00f-b6fa4abaef56",
+        "timestamp": 1795814036824
+      }
+    ],
+    "3.6 Update `install/validate.ps1` cleanup": [
+      {
+        "executionId": "4be22f8e-1f80-4975-8f48-d762a7fb4733",
+        "chatSessionId": "sess_e9ee070a-45b9-4aa4-b00f-b6fa4abaef56",
+        "timestamp": 1795813362347
+      },
+      {
+        "executionId": "4be22f8e-1f80-4975-8f48-d762a7fb4733",
+        "chatSessionId": "sess_e9ee070a-45b9-4aa4-b00f-b6fa4abaef56",
+        "timestamp": 1795814039569
+      },
+      {
+        "executionId": "4be22f8e-1f80-4975-8f48-d762a7fb4733",
+        "chatSessionId": "sess_e9ee070a-45b9-4aa4-b00f-b6fa4abaef56",
+        "timestamp": 1795814055575
+      }
+    ],
+    "3.7 Review and update existing tests that assert `posterKey`": [
+      {
+        "executionId": "4be22f8e-1f80-4975-8f48-d762a7fb4733",
+        "chatSessionId": "sess_e9ee070a-45b9-4aa4-b00f-b6fa4abaef56",
+        "timestamp": 1795813362530
+      },
+      {
+        "executionId": "4be22f8e-1f80-4975-8f48-d762a7fb4733",
+        "chatSessionId": "sess_e9ee070a-45b9-4aa4-b00f-b6fa4abaef56",
+        "timestamp": 1795814058289
+      },
+      {
+        "executionId": "4be22f8e-1f80-4975-8f48-d762a7fb4733",
+        "chatSessionId": "sess_e9ee070a-45b9-4aa4-b00f-b6fa4abaef56",
+        "timestamp": 1795814097049
+      }
+    ],
+    "3.8 Verify bug condition exploration test now passes": [
+      {
+        "executionId": "4be22f8e-1f80-4975-8f48-d762a7fb4733",
+        "chatSessionId": "sess_e9ee070a-45b9-4aa4-b00f-b6fa4abaef56",
+        "timestamp": 1795813362709
+      },
+      {
+        "executionId": "4be22f8e-1f80-4975-8f48-d762a7fb4733",
+        "chatSessionId": "sess_e9ee070a-45b9-4aa4-b00f-b6fa4abaef56",
+        "timestamp": 1795814099854
+      },
+      {
+        "executionId": "4be22f8e-1f80-4975-8f48-d762a7fb4733",
+        "chatSessionId": "sess_e9ee070a-45b9-4aa4-b00f-b6fa4abaef56",
+        "timestamp": 1795814116269
+      }
+    ],
+    "3.9 Verify preservation tests still pass": [
+      {
+        "executionId": "4be22f8e-1f80-4975-8f48-d762a7fb4733",
+        "chatSessionId": "sess_e9ee070a-45b9-4aa4-b00f-b6fa4abaef56",
+        "timestamp": 1795813362889
+      },
+      {
+        "executionId": "4be22f8e-1f80-4975-8f48-d762a7fb4733",
+        "chatSessionId": "sess_e9ee070a-45b9-4aa4-b00f-b6fa4abaef56",
+        "timestamp": 1795814119059
+      },
+      {
+        "executionId": "4be22f8e-1f80-4975-8f48-d762a7fb4733",
+        "chatSessionId": "sess_e9ee070a-45b9-4aa4-b00f-b6fa4abaef56",
+        "timestamp": 1795814135844
+      }
+    ],
+    "4. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "4be22f8e-1f80-4975-8f48-d762a7fb4733",
+        "chatSessionId": "sess_e9ee070a-45b9-4aa4-b00f-b6fa4abaef56",
+        "timestamp": 1795813363039
+      },
+      {
+        "executionId": "4be22f8e-1f80-4975-8f48-d762a7fb4733",
+        "chatSessionId": "sess_e9ee070a-45b9-4aa4-b00f-b6fa4abaef56",
+        "timestamp": 1795814138979
+      },
+      {
+        "executionId": "4be22f8e-1f80-4975-8f48-d762a7fb4733",
+        "chatSessionId": "sess_e9ee070a-45b9-4aa4-b00f-b6fa4abaef56",
+        "timestamp": 1795814174028
+      }
+    ],
+    "3. Fix for English publish, retry and auto-publish producing Spanish output": [
+      {
+        "executionId": "4be22f8e-1f80-4975-8f48-d762a7fb4733",
+        "chatSessionId": "sess_e9ee070a-45b9-4aa4-b00f-b6fa4abaef56",
+        "timestamp": 1795814136251
+      }
+    ]
+  }
+}

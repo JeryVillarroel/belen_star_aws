@@ -10,10 +10,12 @@ import 'package:belen_star/core/storage/key_value_store.dart';
 import 'package:belen_star/features/settings/bloc/settings_cubit.dart';
 
 import 'package:belen_star/core/domain/capabilities.dart';
+import 'package:belen_star/core/models/case_models.dart';
 import 'package:belen_star/core/models/publish_models.dart';
 import 'package:belen_star/core/network/api_client.dart';
 import 'package:belen_star/core/network/failure.dart';
 import 'package:belen_star/core/network/token_refresher.dart';
+import 'package:belen_star/features/case_form/data/case_registration_repository.dart';
 import 'package:belen_star/features/publish/bloc/publish_bloc.dart';
 import 'package:belen_star/features/publish/data/publish_repository.dart';
 
@@ -47,7 +49,8 @@ class _Repo implements PublishRepository {
 
   @override
   Future<Map<Channel, PublishResult>> publish(
-      String caseId, List<Channel> channels) async {
+      String caseId, List<Channel> channels,
+      {String lang = 'es'}) async {
     publishArgs.add(channels);
     if (publishError != null) throw publishError!;
     return {
@@ -57,7 +60,8 @@ class _Repo implements PublishRepository {
   }
 
   @override
-  Future<PublishResult> retry(String caseId, Channel channel) async {
+  Future<PublishResult> retry(String caseId, Channel channel,
+      {String lang = 'es'}) async {
     retryCalls++;
     if (retryError != null) throw retryError!;
     return PublishResult(channel: channel, status: PublishStatus.success);
@@ -306,7 +310,35 @@ void main() {
       expect(r.status, PublishStatus.success);
     });
 
-    test('poster and report GET the case paths', () async {
+    test('publish and retry send the normalized lang query', () async {
+      a.responses['POST /prod/cases/c1/publish'] = {'results': []};
+      a.responses['POST /prod/cases/c1/publish/tiktok/retry'] = {
+        'channel': 'tiktok',
+        'status': 'success'
+      };
+      await repo.publish('c1', [Channel.facebook], lang: 'en');
+      await repo.publish('c1', [Channel.facebook], lang: 'fr');
+      await repo.publish('c1', [Channel.facebook]);
+      await repo.retry('c1', Channel.tiktok, lang: 'en');
+      await repo.retry('c1', Channel.tiktok, lang: 'xx');
+      expect(a.seen.map((o) => o.uri.queryParameters['lang']),
+          ['en', 'es', 'es', 'en', 'es']);
+    });
+    test('createCase sends lang in the body', () async {
+      a.responses['POST /prod/cases'] = {'caseId': 'c9'};
+      final reg = ApiCaseRegistrationRepository(ApiClient(
+          tokens: _Tokens(),
+          baseUrl: 'https://api.example.com/prod',
+          adapter: a,
+          logEnabled: false));
+      final data = CaseData.fromJson(const {});
+      expect(await reg.createCase(data, 'ct', lang: 'en'), 'c9');
+      await reg.createCase(data, 'ct', lang: 'fr');
+      await reg.createCase(data, 'ct');
+      final langs = [for (final b in a.bodies) (b as Map)['lang']];
+      expect(langs, ['en', 'es', 'es']);
+      expect((a.bodies.first as Map)['caseToken'], 'ct');
+    });    test('poster and report GET the case paths', () async {
       a.responses['GET /prod/cases/c1/poster'] = {'posterUrl': 'https://x/p'};
       a.responses['GET /prod/cases/c1/report'] = {'reportUrl': 'https://x/r'};
       final p = await repo.poster('c1', lang: 'en');

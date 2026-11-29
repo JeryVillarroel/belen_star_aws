@@ -1,0 +1,120 @@
+{
+  "pbtResults": {
+    "1. Write bug condition exploration test": {
+      "status": "passed",
+      "failingExample": "Key('sign-out') missing on /cases, /profile, /admin/users, /admin/stats, /about (all widths, both themes); /home light: contrast 1.0 (fg 0xFF1E3F20 == AppBar bg); /home dark: contrast 3.16 < 4.5",
+      "lastRunTimestamp": 1795709759803
+    }
+  },
+  "executionHistory": {
+    "1. Write bug condition exploration test": [
+      {
+        "executionId": "712d508a-1919-4dc0-9119-bd346e3bdf93",
+        "chatSessionId": "sess_fd01e314-53ea-4216-a1bf-fe614a040998",
+        "timestamp": 1795709464294
+      },
+      {
+        "executionId": "712d508a-1919-4dc0-9119-bd346e3bdf93",
+        "chatSessionId": "sess_fd01e314-53ea-4216-a1bf-fe614a040998",
+        "timestamp": 1795709470621
+      },
+      {
+        "executionId": "712d508a-1919-4dc0-9119-bd346e3bdf93",
+        "chatSessionId": "sess_fd01e314-53ea-4216-a1bf-fe614a040998",
+        "timestamp": 1795709771516
+      }
+    ],
+    "2. Write preservation property tests (BEFORE implementing fix)": [
+      {
+        "executionId": "712d508a-1919-4dc0-9119-bd346e3bdf93",
+        "chatSessionId": "sess_fd01e314-53ea-4216-a1bf-fe614a040998",
+        "timestamp": 1795709465070
+      },
+      {
+        "executionId": "712d508a-1919-4dc0-9119-bd346e3bdf93",
+        "chatSessionId": "sess_fd01e314-53ea-4216-a1bf-fe614a040998",
+        "timestamp": 1795709776511
+      },
+      {
+        "executionId": "712d508a-1919-4dc0-9119-bd346e3bdf93",
+        "chatSessionId": "sess_fd01e314-53ea-4216-a1bf-fe614a040998",
+        "timestamp": 1795709892529
+      }
+    ],
+    "3.1 Implement the fix": [
+      {
+        "executionId": "712d508a-1919-4dc0-9119-bd346e3bdf93",
+        "chatSessionId": "sess_fd01e314-53ea-4216-a1bf-fe614a040998",
+        "timestamp": 1795709465556
+      },
+      {
+        "executionId": "712d508a-1919-4dc0-9119-bd346e3bdf93",
+        "chatSessionId": "sess_fd01e314-53ea-4216-a1bf-fe614a040998",
+        "timestamp": 1795709895127
+      },
+      {
+        "executionId": "712d508a-1919-4dc0-9119-bd346e3bdf93",
+        "chatSessionId": "sess_fd01e314-53ea-4216-a1bf-fe614a040998",
+        "timestamp": 1795710161518
+      }
+    ],
+    "3.2 Verify bug condition exploration test now passes": [
+      {
+        "executionId": "712d508a-1919-4dc0-9119-bd346e3bdf93",
+        "chatSessionId": "sess_fd01e314-53ea-4216-a1bf-fe614a040998",
+        "timestamp": 1795709465948
+      },
+      {
+        "executionId": "712d508a-1919-4dc0-9119-bd346e3bdf93",
+        "chatSessionId": "sess_fd01e314-53ea-4216-a1bf-fe614a040998",
+        "timestamp": 1795710164081
+      },
+      {
+        "executionId": "712d508a-1919-4dc0-9119-bd346e3bdf93",
+        "chatSessionId": "sess_fd01e314-53ea-4216-a1bf-fe614a040998",
+        "timestamp": 1795710210955
+      }
+    ],
+    "3.3 Verify preservation tests still pass": [
+      {
+        "executionId": "712d508a-1919-4dc0-9119-bd346e3bdf93",
+        "chatSessionId": "sess_fd01e314-53ea-4216-a1bf-fe614a040998",
+        "timestamp": 1795709466160
+      },
+      {
+        "executionId": "712d508a-1919-4dc0-9119-bd346e3bdf93",
+        "chatSessionId": "sess_fd01e314-53ea-4216-a1bf-fe614a040998",
+        "timestamp": 1795710211501
+      },
+      {
+        "executionId": "712d508a-1919-4dc0-9119-bd346e3bdf93",
+        "chatSessionId": "sess_fd01e314-53ea-4216-a1bf-fe614a040998",
+        "timestamp": 1795710261529
+      }
+    ],
+    "4. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "712d508a-1919-4dc0-9119-bd346e3bdf93",
+        "chatSessionId": "sess_fd01e314-53ea-4216-a1bf-fe614a040998",
+        "timestamp": 1795709466416
+      },
+      {
+        "executionId": "712d508a-1919-4dc0-9119-bd346e3bdf93",
+        "chatSessionId": "sess_fd01e314-53ea-4216-a1bf-fe614a040998",
+        "timestamp": 1795710262164
+      },
+      {
+        "executionId": "712d508a-1919-4dc0-9119-bd346e3bdf93",
+        "chatSessionId": "sess_fd01e314-53ea-4216-a1bf-fe614a040998",
+        "timestamp": 1795710530041
+      }
+    ],
+    "3. Fix for sign-out button missing on internal pages and invisible in Light theme": [
+      {
+        "executionId": "712d508a-1919-4dc0-9119-bd346e3bdf93",
+        "chatSessionId": "sess_fd01e314-53ea-4216-a1bf-fe614a040998",
+        "timestamp": 1795710261853
+      }
+    ]
+  }
+}

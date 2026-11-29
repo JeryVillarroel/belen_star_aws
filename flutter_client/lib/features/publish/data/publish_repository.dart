@@ -42,8 +42,10 @@ abstract class PublishRepository {
 
   /// Returns one result per requested channel.
   Future<Map<Channel, PublishResult>> publish(
-      String caseId, List<Channel> channels);
-  Future<PublishResult> retry(String caseId, Channel channel);
+      String caseId, List<Channel> channels,
+      {String lang = 'es'});
+  Future<PublishResult> retry(String caseId, Channel channel,
+      {String lang = 'es'});
 }
 
 String _normalizeLang(String lang) => lang == 'en' ? 'en' : 'es';
@@ -69,10 +71,12 @@ class ApiPublishRepository implements PublishRepository {
 
   @override
   Future<Map<Channel, PublishResult>> publish(
-      String caseId, List<Channel> channels) async {
+      String caseId, List<Channel> channels,
+      {String lang = 'es'}) async {
     final res = await _api.call<dynamic>(
       ApiRoutes.publish,
       pathParams: {'caseId': caseId},
+      query: {'lang': _normalizeLang(lang)},
       data: {'channels': [for (final c in channels) c.name]},
     );
     final body = asMap(res.data);
@@ -90,10 +94,12 @@ class ApiPublishRepository implements PublishRepository {
   }
 
   @override
-  Future<PublishResult> retry(String caseId, Channel channel) async {
+  Future<PublishResult> retry(String caseId, Channel channel,
+      {String lang = 'es'}) async {
     final res = await _api.call<dynamic>(
       ApiRoutes.retryPublish,
       pathParams: {'caseId': caseId, 'channel': channel.name},
+      query: {'lang': _normalizeLang(lang)},
     );
     final body = asMap(res.data);
     final inner = body['result'] is Map ? asMap(body['result']) : body;

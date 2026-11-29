@@ -12,43 +12,45 @@ const kapso = require('./shared/kapso');
 const { buildEvent, recordActivity } = require('./shared/activity');
 const { safeLog } = require('./shared/log');
 const P = require('./shared/publish');
+const { resolveLang, messages, langFromEvent } = require('./shared/i18n');
 
 const CHANNEL_TIMEOUT_MS = 30000;
 const list = (v) => (v || '').split(',').map((s) => s.trim()).filter(Boolean);
 
 class NotConfigured extends Error {}
 
-const caption = (c) =>
-  `SE BUSCA: ${c.person.fullName}, ${c.person.age} años. Visto por última vez el ${c.disappearance.lastSeenAt.slice(0, 10)}` +
-  `${c.disappearance.location && c.disappearance.location.address ? ' en ' + c.disappearance.location.address : ''}. ` +
-  `Más información: ${process.env.PORTAL_URL || ''}/case/${c.caseId} #PersonaDesaparecida #AyudaACompartir`;
-
-async function facebook(c, posterUrl, signal) {
+const caption = (c, lang) => {
+  const m = messages(lang);
+  const addr = c.disappearance.location && c.disappearance.location.address;
+  return `${m.captionWanted}: ${m.captionBody(c.person.fullName, c.person.age, c.disappearance.lastSeenAt.slice(0, 10), addr)}. ` +
+    `${m.captionMore}: ${process.env.PORTAL_URL || ''}/case/${c.caseId} ${m.captionHashtags}`;
+};
+async function facebook(c, posterUrl, signal, lang) {
   const { FB_PAGE_ID, FB_PAGE_TOKEN } = process.env;
   if (!FB_PAGE_ID || !FB_PAGE_TOKEN) throw new NotConfigured('Facebook no configurado');
   const r = await fetch(`https://graph.facebook.com/v21.0/${FB_PAGE_ID}/photos`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, signal,
-    body: JSON.stringify({ url: posterUrl, caption: caption(c), access_token: FB_PAGE_TOKEN }),
+    body: JSON.stringify({ url: posterUrl, caption: caption(c, lang), access_token: FB_PAGE_TOKEN }),
   });
   const j = await r.json();
   if (!r.ok) throw new Error(`Facebook ${r.status}: ${JSON.stringify(j.error || j).slice(0, 300)}`);
   return { postId: j.post_id || j.id };
 }
 
-async function whatsapp(c, posterUrl) {
+async function whatsapp(c, posterUrl, signal, lang) {
   // Destinos (grupos/canales/contactos de difusión) configurados en WHATSAPP_BROADCAST_TO.
   const targets = list(process.env.WHATSAPP_BROADCAST_TO);
   if (!targets.length) throw new NotConfigured('WhatsApp sin destinos configurados');
   const out = [];
   for (const t of targets) {
-    try { await kapso.sendImage(t, posterUrl, caption(c)); out.push({ ok: true }); }
+    try { await kapso.sendImage(t, posterUrl, caption(c, lang)); out.push({ ok: true }); }
     catch (e) { out.push({ ok: false, error: e.message }); }
   }
   if (out.every((o) => !o.ok)) throw new Error(`Kapso falló: ${out[0].error}`);
   return { sent: out.filter((o) => o.ok).length, total: out.length };
 }
 
-async function tiktok(c, posterUrl, signal) {
+async function tiktok(c, posterUrl, signal, lang) {
   // Content Posting API (foto). TikTok exige que la URL pertenezca a un dominio/prefijo verificado en su portal.
   if (!process.env.TIKTOK_ACCESS_TOKEN) throw new NotConfigured('TikTok no configurado');
   const r = await fetch('https://open.tiktokapis.com/v2/post/publish/content/init/', {
@@ -56,7 +58,7 @@ async function tiktok(c, posterUrl, signal) {
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.TIKTOK_ACCESS_TOKEN}` },
     body: JSON.stringify({
       media_type: 'PHOTO', post_mode: process.env.TIKTOK_POST_MODE || 'MEDIA_UPLOAD',
-      post_info: { title: `SE BUSCA: ${c.person.fullName}`.slice(0, 90), description: caption(c).slice(0, 4000), privacy_level: 'PUBLIC_TO_EVERYONE' },
+      post_info: { title: `${messages(lang).captionWanted}: ${c.person.fullName}`.slice(0, 90), description: caption(c, lang).slice(0, 4000), privacy_level: 'PUBLIC_TO_EVERYONE' },
       source_info: { source: 'PULL_FROM_URL', photo_cover_index: 0, photo_images: [posterUrl] },
     }),
   });
@@ -68,14 +70,14 @@ async function tiktok(c, posterUrl, signal) {
 const SENDERS = { facebook, whatsapp, tiktok };
 
 // Un canal con límite de 30 s. Devuelve siempre un resultado { channel, status, ... } (nunca lanza).
-async function attemptChannel(ch, c, posterUrl) {
+async function attemptChannel(ch, c, posterUrl, lang) {
   const ac = new AbortController();
   let timer;
   const timeout = new Promise((_, reject) => {
     timer = setTimeout(() => { ac.abort(); reject(Object.assign(new Error('Tiempo de espera agotado (30 s)'), { timedOut: true })); }, CHANNEL_TIMEOUT_MS);
   });
   try {
-    await Promise.race([SENDERS[ch](c, posterUrl, ac.signal), timeout]);
+    await Promise.race([SENDERS[ch](c, posterUrl, ac.signal, lang), timeout]);
     return { channel: ch, status: 'success' };
   } catch (e) {
     if (e instanceof NotConfigured) return { channel: ch, status: 'not_configured', reason: e.message };
@@ -128,9 +130,9 @@ async function loadCase(caseId) {
 }
 
 // Genera el cartel pasando la identidad del Case_Owner. Devuelve { posterUrl } o { error }.
-async function generatePoster(caseId, actor) {
+async function generatePoster(caseId, actor, lang) {
   try {
-    const out = await invokeSync(process.env.FN_POSTER, { caseId, internal: true, actor });
+    const out = await invokeSync(process.env.FN_POSTER, { caseId, internal: true, actor, lang });
     if (out && out.posterUrl && !out.statusCode) return { posterUrl: out.posterUrl };
     return { error: (out && (out.message || out.error)) || 'No se pudo generar el cartel' };
   } catch (e) {
@@ -139,14 +141,14 @@ async function generatePoster(caseId, actor) {
 }
 
 // Publica los canales indicados (ya validados). Devuelve la lista de resultados almacenados.
-async function runPublish(c, channels, actor, actorSub) {
+async function runPublish(c, channels, actor, actorSub, lang) {
   const now = () => new Date().toISOString();
-  const poster = await generatePoster(c.caseId, actor);
+  const poster = await generatePoster(c.caseId, actor, lang);
   let results;
   if (poster.error) {
     results = channels.map((ch) => P.posterFailureResult(ch, poster.error, now()));
   } else {
-    const outcomes = await Promise.all(channels.map((ch) => attemptChannel(ch, c, poster.posterUrl)));
+    const outcomes = await Promise.all(channels.map((ch) => attemptChannel(ch, c, poster.posterUrl, lang)));
     results = outcomes.map((o) => P.toPublishResult(o, now()));
   }
   await persist(c.caseId, results, actorSub);
@@ -155,6 +157,7 @@ async function runPublish(c, channels, actor, actorSub) {
 
 // POST /cases/{caseId}/publish/{channel}/retry: reintenta un solo canal fallido (solo Case_Owner).
 async function retryHandler(event, user) {
+  const lang = langFromEvent(event);
   const { caseId, channel } = event.pathParameters || {};
   const c = await loadCase(caseId);
   const d = P.decideRetry(user, c, channel);
@@ -163,12 +166,13 @@ async function retryHandler(event, user) {
     throw new HttpError(d.code, d.error, undefined, extra ? { extra } : undefined);
   }
   const key = P.normalizeChannel(channel);
-  const [result] = await runPublish(c, [key], { sub: user.sub, groups: user.groups || [], email: user.email }, user.sub);
+  const [result] = await runPublish(c, [key], { sub: user.sub, groups: user.groups || [], email: user.email }, user.sub, lang);
   return res(200, { caseId, result });
 }
 
 const apiHandler = wrap(async (event) => {
   const user = needUser(event);
+  const lang = langFromEvent(event);
   if (event.pathParameters && event.pathParameters.channel) return retryHandler(event, user);
   const caseId = event.pathParameters && event.pathParameters.caseId;
   const b = event.body ? parseBody(event) : {};
@@ -177,7 +181,7 @@ const apiHandler = wrap(async (event) => {
   const d = P.decidePublish(user, c, requested);
   if (!d.ok) throw new HttpError(d.code, d.error, d.details);
   const channels = [...new Set(requested.map(P.normalizeChannel))];
-  const results = await runPublish(c, channels, { sub: user.sub, groups: user.groups || [], email: user.email }, user.sub);
+  const results = await runPublish(c, channels, { sub: user.sub, groups: user.groups || [], email: user.email }, user.sub, lang);
   return res(200, { caseId, results: results.map(view) });
 });
 
@@ -192,7 +196,7 @@ async function internalHandler(event) {
   // El actor declarado debe coincidir con el propietario registrado del caso (404/403/409 vía decidePublish).
   const d = P.decidePublish({ sub: event.actingSub || event.ownerSub }, c, P.CHANNELS);
   if (!d.ok) { safeLog('auto_publish_skipped', { code: d.code }); return { skipped: d.code }; }
-  const results = await runPublish(c, [...P.CHANNELS], { sub: c.ownerSub, groups: ['Denunciante'] }, c.ownerSub);
+  const results = await runPublish(c, [...P.CHANNELS], { sub: c.ownerSub, groups: ['Denunciante'] }, c.ownerSub, resolveLang(event.lang));
   return { caseId: c.caseId, results: results.map(view) };
 }
 

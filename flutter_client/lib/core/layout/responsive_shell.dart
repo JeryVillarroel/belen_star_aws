@@ -43,7 +43,12 @@ class ResponsiveShell extends StatelessWidget {
     this.compactAppBarTitle,
     this.compactSelectedIndex,
     this.groupLabel,
+    this.signOut,
   });
+
+  /// Optional sign-out control for signed-in users. Compact: in the app bar.
+  /// Medium and expanded: a top row aligned to the end above the content.
+  final WidgetBuilder? signOut;
 
   final List<ShellDestination> destinations;
   final int selectedIndex;
@@ -76,7 +81,7 @@ class ResponsiveShell extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, constraints) {
       final bp = Breakpoint.of(constraints.maxWidth);
-      final content = Align(
+      final body = Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints:
@@ -84,6 +89,20 @@ class ResponsiveShell extends StatelessWidget {
           child: child,
         ),
       );
+      final content = (signOut == null || bp == Breakpoint.compact)
+          ? body
+          : Column(
+              children: [
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 8, top: 4),
+                    child: signOut!(context),
+                  ),
+                ),
+                Expanded(child: body),
+              ],
+            );
       final index =
           destinations.isEmpty ? 0 : selectedIndex.clamp(0, destinations.length - 1);
 
@@ -104,6 +123,7 @@ class ResponsiveShell extends StatelessWidget {
               title: compactAppBarTitle?.call(context) ?? const AppLogo(),
               actions: [
                 if (trailing != null) Flexible(child: trailing!(context)),
+                if (signOut != null) signOut!(context),
               ],
             ),
             body: content,

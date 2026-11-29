@@ -14,6 +14,7 @@ const { validateCase, validateStatusChange, STATUSES, isCountryCode } = require(
 const { orderPublic, PUBLIC_STATUSES } = require('./shared/geo');
 const { s3, BUCKET, presignUpload, presignGet, GET_PUBLIC_SECONDS, UPLOAD_CASES_SECONDS } = require('./shared/media');
 const { invokeAsync } = require('./shared/invoke');
+const { resolveLang } = require('./shared/i18n');
 const { SIGHTING_SCAN_BOUND, listScope, attachPhotoUrls, attachSightingSummaries } = require('./shared/caseList');
 
 const rek = new RekognitionClient({});
@@ -88,7 +89,8 @@ const routes = {
     const profile = { ...((auth && auth.profile) || (e.guard && e.guard.profile) || {}), userSub: user.sub };
 
     const body = e.body ? parseBody(e) : {};
-    const { caseToken, ...payload } = body; // caseToken nunca se almacena, devuelve ni registra
+    // caseToken y lang nunca se almacenan, devuelven ni registran; lang solo viaja a la publicación automática.
+    const { caseToken, lang, ...payload } = body;
     if (caseToken === undefined || caseToken === null || caseToken === '') {
       throw new HttpError(403, 'Se requiere un Case_Token', [], { code: 'CASE_TOKEN_REQUIRED' });
     }
@@ -145,7 +147,7 @@ const routes = {
     if (process.env.AUTO_PUBLISH === 'true') {
       await after('case_autopublish_failed', () => invokeAsync(process.env.FN_PUBLISHER, {
         caseId: item.caseId, internal: true, ownerSub: user.sub, actingSub: user.sub,
-        channels: ['facebook', 'whatsapp', 'tiktok'],
+        channels: ['facebook', 'whatsapp', 'tiktok'], lang: resolveLang(lang),
       }));
     }
     await after('case_activity_failed', () => recordActivity(buildEvent('CASE_CREATED', user.sub, { caseId: item.caseId }, Date.now(), randomUUID())));

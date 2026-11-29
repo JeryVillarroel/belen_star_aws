@@ -15,7 +15,8 @@ abstract class CaseRegistrationRepository {
   Future<CaseToken> confirmCode(String code);
 
   /// `POST /cases` with the case data and `caseToken`; returns the new case id.
-  Future<String> createCase(CaseData data, String caseToken);
+  Future<String> createCase(CaseData data, String caseToken,
+      {String lang = 'es'});
 }
 
 class ApiCaseRegistrationRepository implements CaseRegistrationRepository {
@@ -39,10 +40,13 @@ class ApiCaseRegistrationRepository implements CaseRegistrationRepository {
   }
 
   @override
-  Future<String> createCase(CaseData data, String caseToken) async {
+  Future<String> createCase(CaseData data, String caseToken,
+      {String lang = 'es'}) async {
     final res = await _api.call<dynamic>(
       ApiRoutes.createCase,
-      data: <String, dynamic>{...data.toJson(), 'caseToken': caseToken},
+      data: <String, dynamic>{...data.toJson(), 'caseToken': caseToken,
+        'lang': lang == 'en' ? 'en' : 'es',
+      },
     );
     final body = asMap(res.data);
     final id = strOrNull(body['caseId']) ?? strOrNull(asMap(body['case'])['caseId']);

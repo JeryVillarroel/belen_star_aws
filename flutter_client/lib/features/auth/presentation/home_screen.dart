@@ -12,7 +12,6 @@ import 'package:belen_star/features/home/presentation/home_status_chips.dart';
 import 'package:belen_star/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
 /// Localized description of what [group] can do on its home screen.
 String homeTextFor(AppLocalizations l10n, ProfileGroup group) =>
@@ -38,17 +37,6 @@ class HomeScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.authHomeTitle),
-        actions: [
-          TextButton.icon(
-            key: const Key('sign-out'),
-            icon: const Icon(Icons.logout),
-            label: Text(l10n.actionSignOut),
-            onPressed: () {
-              context.read<AuthBloc>().add(const SignedOut());
-              context.go('/');
-            },
-          ),
-        ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(24),

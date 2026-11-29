@@ -14,6 +14,7 @@ import 'package:belen_star/features/settings/presentation/theme_switch.dart';
 import 'package:belen_star/l10n/app_localizations.dart';
 import 'package:belen_star/core/branding/app_logo.dart';
 import 'package:belen_star/app_wiring/info_footer.dart';
+import 'package:belen_star/app_wiring/sign_out_button.dart';
 
 /// Navigation destination of the shell: where it goes and how it looks.
 class _Dest {
@@ -184,6 +185,16 @@ class AppShell extends StatelessWidget {
               [for (final d in dests) d.path], route, path),
           compactSelectedIndex: _compactSelectedIndex(dests, route, path),
           groupLabel: l10n.infoNavLabel,
+          signOut: auth is Authenticated
+              ? (context) => SignOutButton(
+                    foregroundColor:
+                        Breakpoint.of(MediaQuery.sizeOf(context).width) ==
+                                Breakpoint.compact
+                            ? Theme.of(context).appBarTheme.foregroundColor
+                            : Theme.of(context).colorScheme.onSurface,
+                    iconOnly: MediaQuery.sizeOf(context).width < 400,
+                  )
+              : null,
           onDestinationSelected: (i) => context.go(dests[i].path),
           leading: (context) => Breakpoint.of(MediaQuery.sizeOf(context).width) ==
                   Breakpoint.medium

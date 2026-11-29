@@ -107,8 +107,10 @@ class CaseFormBloc extends Bloc<CaseFormEvent, CaseFormState> {
   CaseFormBloc({
     required CaseRegistrationRepository repository,
     DateTime Function()? clock,
+    String Function()? languageCode,
   })  : _repo = repository,
         _clock = clock ?? DateTime.now,
+        _lang = languageCode ?? _defaultLang,
         super(const CaseFormState()) {
     on<CaseTokenReceived>(_onToken);
     on<CaseFormSubmitted>(_onSubmitted);
@@ -117,6 +119,11 @@ class CaseFormBloc extends Bloc<CaseFormEvent, CaseFormState> {
 
   final CaseRegistrationRepository _repo;
   final DateTime Function() _clock;
+
+  /// Reads the current app language when the case is submitted.
+  final String Function() _lang;
+
+  static String _defaultLang() => 'es';
 
   /// Case_Token lifecycle state. Memory only (Req 10.16).
   CaseTokenState _ts = const CaseTokenState();
@@ -149,7 +156,7 @@ class CaseFormBloc extends Bloc<CaseFormEvent, CaseFormState> {
     }
     emit(_snapshot(status: CaseFormStatus.submitting));
     try {
-      final id = await _repo.createCase(result.data!, _tokenValue!);
+      final id = await _repo.createCase(result.data!, _tokenValue!, lang: _lang());
       _expiryTimer?.cancel();
       _tokenValue = null;
       _ts = caseTokenReduce(_ts, const SubmitCreated());

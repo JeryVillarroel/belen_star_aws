@@ -210,7 +210,7 @@ class PublishBloc extends Bloc<PublishEvent, PublishState> {
     if (!isValidChannelSelection(names)) return;
     emit(state.copyWith(publishing: true, failure: () => null));
     try {
-      final res = await _repo.publish(caseId, e.channels);
+      final res = await _repo.publish(caseId, e.channels, lang: _lang());
       var merged = state.results;
       for (final r in res.values) {
         merged = replaceChannelResult(merged, r.channel, r);
@@ -234,7 +234,7 @@ class PublishBloc extends Bloc<PublishEvent, PublishState> {
     emit(state.copyWith(
         retrying: {...state.retrying, e.channel}, failure: () => null));
     try {
-      final r = await _repo.retry(caseId, e.channel);
+      final r = await _repo.retry(caseId, e.channel, lang: _lang());
       emit(state.copyWith(
         results: replaceChannelResult(state.results, e.channel, r),
         retrying: {...state.retrying}..remove(e.channel),

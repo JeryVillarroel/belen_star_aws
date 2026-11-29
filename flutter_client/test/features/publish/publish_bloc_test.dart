@@ -25,7 +25,8 @@ class _Repo implements PublishRepository {
 
   @override
   Future<Map<Channel, PublishResult>> publish(
-      String caseId, List<Channel> channels) async {
+      String caseId, List<Channel> channels,
+      {String lang = 'es'}) async {
     publishCalls++;
     if (publishError != null) throw publishError!;
     return {
@@ -35,7 +36,8 @@ class _Repo implements PublishRepository {
   }
 
   @override
-  Future<PublishResult> retry(String caseId, Channel channel) async {
+  Future<PublishResult> retry(String caseId, Channel channel,
+      {String lang = 'es'}) async {
     retryCalls++;
     if (retryError != null) throw retryError!;
     return PublishResult(channel: channel, status: PublishStatus.success);

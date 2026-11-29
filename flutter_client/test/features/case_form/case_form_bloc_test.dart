@@ -29,7 +29,8 @@ class _FakeRepo implements CaseRegistrationRepository {
   }
 
   @override
-  Future<String> createCase(CaseData data, String caseToken) async {
+  Future<String> createCase(CaseData data, String caseToken,
+      {String lang = 'es'}) async {
     createCalls++;
     lastToken = caseToken;
     if (createError != null) throw createError!;

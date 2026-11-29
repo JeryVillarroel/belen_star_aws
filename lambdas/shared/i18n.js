@@ -48,6 +48,12 @@ const DICT = {
     medicalCognitive: (v) => `Condiciones cognitivas: ${v}`,
     medicalNotes: (v) => `Notas: ${v}`,
     legalNumber: (v) => `N.º ${v}`,
+    // Publicación (pie de foto). Pie = `${captionWanted}: ${captionBody(...)}. ${captionMore}: ${url} ${captionHashtags}`
+    captionWanted: 'SE BUSCA',
+    captionBody: (name, age, lastSeen, address) =>
+      `${name}, ${age} años. Visto por última vez el ${lastSeen}${address ? ' en ' + address : ''}`,
+    captionMore: 'Más información',
+    captionHashtags: '#PersonaDesaparecida #AyudaACompartir',
     // Errores
     errNotFound: 'Caso no encontrado',
     errForbidden: 'No tiene acceso a este caso',
@@ -98,6 +104,11 @@ const DICT = {
     medicalCognitive: (v) => `Cognitive conditions: ${v}`,
     medicalNotes: (v) => `Notes: ${v}`,
     legalNumber: (v) => `No. ${v}`,
+    captionWanted: 'MISSING',
+    captionBody: (name, age, lastSeen, address) =>
+      `${name}, ${age} years old. Last seen on ${lastSeen}${address ? ' at ' + address : ''}`,
+    captionMore: 'More info',
+    captionHashtags: '#MissingPerson #HelpShare',
     errNotFound: 'Case not found',
     errForbidden: 'You do not have access to this case',
     errMethodNotAllowed: 'Method not allowed',
@@ -122,4 +133,15 @@ const DICT = {
 const messages = (lang) => DICT[resolveLang(lang)];
 const dateLocale = (lang) => (resolveLang(lang) === 'en' ? 'en-US' : 'es-GT');
 
-module.exports = { LANGS, DEFAULT_LANG, resolveLang, messages, dateLocale };
+// Idioma: ?lang, primer tag de Accept-Language, campo lang (invocación directa), es.
+function langFromEvent(event) {
+  const q = event && event.queryStringParameters && event.queryStringParameters.lang;
+  if (q) return resolveLang(q);
+  const h = (event && event.headers) || {};
+  const key = Object.keys(h).find((k) => k.toLowerCase() === 'accept-language');
+  const first = key && typeof h[key] === 'string' ? h[key].split(',')[0].split(';')[0].trim() : '';
+  if (first) return resolveLang(first);
+  return resolveLang(event && event.lang);
+}
+
+module.exports = { LANGS, DEFAULT_LANG, resolveLang, messages, dateLocale, langFromEvent };

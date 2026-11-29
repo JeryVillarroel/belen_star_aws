@@ -79,7 +79,11 @@ class CaseRegistrationScreen extends StatelessWidget {
             create: (_) =>
                 CaseVerificationBloc(repository: repository, clock: clock)),
         BlocProvider(
-            create: (_) => CaseFormBloc(repository: repository, clock: clock)),
+            create: (c) => CaseFormBloc(
+                repository: repository,
+                clock: clock,
+                languageCode: () =>
+                    Localizations.localeOf(c).languageCode)),
       ],
       child: _CaseRegistrationView(profile: profile),
     );
