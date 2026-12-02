@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:belen_star/core/theme/app_tokens.dart';
+import 'package:belen_star/core/theme/tokens_fallback.dart';
 import 'package:belen_star/features/case_map/bloc/map_logic.dart';
 
 /// Smallest touch and focus target of a marker.
@@ -34,16 +36,20 @@ class _MapMarkerButtonState extends State<MapMarkerButton> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final tokens = appTokensOf(context);
     final style = widget.style;
-    final double box =
-        style.size < kMarkerMinTarget ? kMarkerMinTarget : style.size;
+    final double box = style.size < kMarkerMinTarget
+        ? kMarkerMinTarget
+        : style.size;
 
     final Widget visual = style.isPin
-        ? Icon(Icons.location_on,
+        ? Icon(
+            Icons.location_on,
             size: style.size,
             color: scheme.primary,
-            shadows: const [Shadow(blurRadius: 3, color: Colors.black54)])
-        : _circle(scheme);
+            shadows: [Shadow(blurRadius: 3, color: tokens.markerShadow)],
+          )
+        : _circle(scheme, tokens);
 
     final Widget focusRing = DecoratedBox(
       decoration: BoxDecoration(
@@ -93,9 +99,9 @@ class _MapMarkerButtonState extends State<MapMarkerButton> {
     );
   }
 
-  Widget _circle(ColorScheme scheme) {
+  Widget _circle(ColorScheme scheme, AppTokens tokens) {
     final style = widget.style;
-    final fill = Color(style.colorValue ?? sightingMarkerColor);
+    final fill = tokens.sightingMarkerFill;
     return SizedBox(
       width: style.size,
       height: style.size,
@@ -108,7 +114,7 @@ class _MapMarkerButtonState extends State<MapMarkerButton> {
                 shape: BoxShape.circle,
                 color: fill,
                 border: Border.all(
-                  color: style.accentRing ? scheme.secondary : Colors.black87,
+                  color: style.accentRing ? scheme.secondary : tokens.markerInk,
                   width: style.accentRing ? 4 : 2,
                 ),
               ),
@@ -117,10 +123,9 @@ class _MapMarkerButtonState extends State<MapMarkerButton> {
                     ? null
                     : Text(
                         '${style.orderNumber}',
-                        style: const TextStyle(
-                          color: Colors.black87,
+                        style: tokens.body.copyWith(
+                          color: tokens.markerInk,
                           fontWeight: FontWeight.bold,
-                          fontSize: 14,
                         ),
                       ),
               ),
@@ -134,7 +139,7 @@ class _MapMarkerButtonState extends State<MapMarkerButton> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: scheme.secondary,
-                  border: Border.all(color: Colors.white, width: 1),
+                  border: Border.all(color: tokens.markerBadgeBorder, width: 1),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(2),

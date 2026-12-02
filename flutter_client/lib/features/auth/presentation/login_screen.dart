@@ -1,3 +1,5 @@
+import 'package:belen_star/core/theme/app_tokens.dart';
+import 'package:belen_star/core/widgets/app_form_field.dart';
 import 'package:belen_star/features/auth/bloc/auth_bloc.dart';
 import 'package:belen_star/features/auth/presentation/auth_widgets.dart';
 import 'package:belen_star/l10n/app_localizations.dart';
@@ -53,36 +55,36 @@ class _LoginScreenState extends State<LoginScreen> {
               AuthMessage(l10n.authRegisteredMessage, isError: false),
             if (u.step == AuthStep.passwordReset)
               AuthMessage(l10n.authPasswordResetMessage, isError: false),
-            if (u.message != null) AuthMessage(u.message!),
-            TextField(
+            AppFormField(
               key: const Key('login-email'),
               controller: _email,
+              label: l10n.authEmail,
               keyboardType: TextInputType.emailAddress,
               autofillHints: const [AutofillHints.email],
-              decoration: InputDecoration(
-                labelText: l10n.authEmail,
-                errorText: authFieldError(l10n, u.fieldErrors, 'email'),
-              ),
+              autovalidateMode: AutovalidateMode.always,
+              validator: authBlocError(
+                  authFieldError(l10n, u.fieldErrors, 'email')),
             ),
-            const SizedBox(height: 12),
-            TextField(
+            const SizedBox(height: AppTokens.space12),
+            AppFormField(
               key: const Key('login-password'),
               controller: _password,
+              label: l10n.authPassword,
               obscureText: true,
               autofillHints: const [AutofillHints.password],
-              onSubmitted: (_) => _submit(),
-              decoration: InputDecoration(
-                labelText: l10n.authPassword,
-                errorText: authFieldError(l10n, u.fieldErrors, 'password'),
-              ),
+              onFieldSubmitted: (_) => _submit(),
+              autovalidateMode: AutovalidateMode.always,
+              validator: authBlocError(
+                  authFieldError(l10n, u.fieldErrors, 'password')),
             ),
-            const SizedBox(height: 16),
-            FilledButton(
+            const SizedBox(height: AppTokens.space16),
+            if (u.message != null) AuthMessage(u.message!),
+            AuthSubmitButton(
               key: const Key('login-submit'),
-              onPressed: u.busy ? null : _submit,
-              child: Text(l10n.actionSignIn),
-            ),
-            TextButton(
+              busy: u.busy,
+              onPressed: _submit,
+              label: l10n.actionSignIn,
+            ),            TextButton(
               onPressed: () => context.go('/forgot-password'),
               child: Text(l10n.authForgotLink),
             ),
@@ -90,7 +92,7 @@ class _LoginScreenState extends State<LoginScreen> {
               onPressed: () => context.go('/register'),
               child: Text(l10n.authNoAccount),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppTokens.space8),
             const AuthLegalLinks(),
           ],
         );

@@ -25,7 +25,11 @@ void main() {
       expect(result.length, result.toSet().length);
 
       final hasAdmin = groups.contains(ProfileGroup.administrador);
-      final adminEntries = {NavEntry.adminUsers, NavEntry.adminStats};
+      final adminEntries = {
+        NavEntry.adminUsers,
+        NavEntry.adminStats,
+        NavEntry.adminSync,
+      };
       expect(result.any(adminEntries.contains), hasAdmin);
     },
   );

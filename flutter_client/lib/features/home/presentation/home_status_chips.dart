@@ -6,7 +6,11 @@ import 'package:belen_star/l10n/app_localizations.dart';
 
 /// Four status filter chips for staff mode.
 class HomeStatusChips extends StatelessWidget {
-  const HomeStatusChips({super.key, required this.selected, required this.onToggle});
+  const HomeStatusChips({
+    super.key,
+    required this.selected,
+    required this.onToggle,
+  });
 
   final Set<String> selected;
   final ValueChanged<String> onToggle;

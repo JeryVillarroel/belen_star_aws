@@ -33,7 +33,7 @@ class SharedPreferencesKeyValueStore implements KeyValueStore {
 /// In-memory fake for tests.
 class InMemoryKeyValueStore implements KeyValueStore {
   InMemoryKeyValueStore([Map<String, String>? initial])
-      : data = <String, String>{...?initial};
+    : data = <String, String>{...?initial};
 
   final Map<String, String> data;
 

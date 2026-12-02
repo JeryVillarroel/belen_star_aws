@@ -4,12 +4,16 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:belen_star/core/layout/motion.dart';
 import 'package:belen_star/core/models/admin_models.dart';
+import 'package:belen_star/core/theme/app_tokens.dart';
+import 'package:belen_star/core/widgets/app_skeleton.dart';
+import 'package:belen_star/core/widgets/bordered_card.dart';
+import 'package:belen_star/core/widgets/error_state_view.dart';
+import 'package:belen_star/core/widgets/section_header.dart';
 import 'package:belen_star/core/validation/date_range.dart';
 import 'package:belen_star/core/validation/validators.dart';
 import 'package:belen_star/features/admin/bloc/admin_stats_bloc.dart';
 import 'package:belen_star/features/admin/data/admin_repository.dart';
 import 'package:belen_star/features/admin/presentation/admin_users_screen.dart';
-import 'package:belen_star/features/cases/presentation/case_widgets.dart';
 import 'package:belen_star/l10n/app_localizations.dart';
 
 /// Global statistics, or the statistics of one user when [userSub] is set
@@ -21,11 +25,11 @@ class AdminStatsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-        create: (c) => AdminStatsBloc(c.read<AdminRepository>(),
-            userSub: userSub)
+    create: (c) =>
+        AdminStatsBloc(c.read<AdminRepository>(), userSub: userSub)
           ..add(const AdminStatsLoaded()),
-        child: AdminStatsView(perUser: userSub != null),
-      );
+    child: AdminStatsView(perUser: userSub != null),
+  );
 }
 
 /// View over an ambient [AdminStatsBloc].
@@ -89,17 +93,17 @@ class _AdminStatsViewState extends State<AdminStatsView> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1280),
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: AppTokens.padding16,
               children: [
-                Text(
-                    widget.perUser
-                        ? l10n.adminUserStatsTitle
-                        : l10n.adminStatsTitle,
-                    style: Theme.of(context).textTheme.headlineSmall),
-                const SizedBox(height: 12),
+                PageHeader(
+                  title: widget.perUser
+                      ? l10n.adminUserStatsTitle
+                      : l10n.adminStatsTitle,
+                  maxWidth: double.infinity,
+                ),
                 Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
+                  spacing: AppTokens.space12,
+                  runSpacing: AppTokens.space12,
                   crossAxisAlignment: WrapCrossAlignment.start,
                   children: [
                     SizedBox(
@@ -108,9 +112,10 @@ class _AdminStatsViewState extends State<AdminStatsView> {
                         key: const Key('admin-range-from'),
                         controller: _from,
                         decoration: InputDecoration(
-                            labelText: l10n.adminFrom,
-                            errorText: error,
-                            errorMaxLines: 2),
+                          labelText: l10n.adminFrom,
+                          errorText: error,
+                          errorMaxLines: 2,
+                        ),
                       ),
                     ),
                     SizedBox(
@@ -122,7 +127,9 @@ class _AdminStatsViewState extends State<AdminStatsView> {
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.only(top: 8),
+                      padding: const EdgeInsetsDirectional.only(
+                        top: AppTokens.space8,
+                      ),
                       child: FilledButton(
                         key: const Key('admin-range-apply'),
                         onPressed: _apply,
@@ -131,7 +138,7 @@ class _AdminStatsViewState extends State<AdminStatsView> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppTokens.space16),
                 _content(context, l10n, state),
               ],
             ),
@@ -142,12 +149,15 @@ class _AdminStatsViewState extends State<AdminStatsView> {
   }
 
   Widget _content(
-      BuildContext context, AppLocalizations l10n, AdminStatsState state) {
+    BuildContext context,
+    AppLocalizations l10n,
+    AdminStatsState state,
+  ) {
     final bloc = context.read<AdminStatsBloc>();
     if (state.status == AdminStatsStatus.failure) {
       return SizedBox(
         height: 160,
-        child: ErrorRetry(
+        child: ErrorStateView(
           message: state.failure == null
               ? l10n.adminStatsLoadError
               : adminFailureMessage(l10n, state.failure!),
@@ -158,7 +168,7 @@ class _AdminStatsViewState extends State<AdminStatsView> {
     final stats = state.stats;
     if (stats == null) {
       return state.status == AdminStatsStatus.loading
-          ? const LoadingSkeleton(lines: 3)
+          ? const AppSkeletonList(count: 3, itemHeight: 72)
           : const SizedBox.shrink();
     }
     return Opacity(
@@ -181,65 +191,76 @@ class _StatsBody extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Wrap(
-          spacing: 12,
-          runSpacing: 12,
+          spacing: AppTokens.space12,
+          runSpacing: AppTokens.space12,
           children: [
             _Counter(
-                id: 'casesCreated',
-                label: l10n.adminCasesCreated,
-                value: stats.casesCreated),
+              id: 'casesCreated',
+              label: l10n.adminCasesCreated,
+              value: stats.casesCreated,
+            ),
             _Counter(
-                id: 'statusChanges',
-                label: l10n.adminStatusChanges,
-                value: stats.statusChanges),
+              id: 'statusChanges',
+              label: l10n.adminStatusChanges,
+              value: stats.statusChanges,
+            ),
             _Counter(
-                id: 'publishAttempts',
-                label: l10n.adminPublishAttempts,
-                value: stats.publishAttempts.total),
+              id: 'publishAttempts',
+              label: l10n.adminPublishAttempts,
+              value: stats.publishAttempts.total,
+            ),
             _Counter(
-                id: 'sightingsReported',
-                label: l10n.adminSightingsReported,
-                value: stats.sightingsReported),
+              id: 'sightingsReported',
+              label: l10n.adminSightingsReported,
+              value: stats.sightingsReported,
+            ),
             _Counter(
-                id: 'posterGenerations',
-                label: l10n.adminPosterGenerations,
-                value: stats.posterGenerations),
+              id: 'posterGenerations',
+              label: l10n.adminPosterGenerations,
+              value: stats.posterGenerations,
+            ),
             _Counter(
-                id: 'reportGenerations',
-                label: l10n.adminReportGenerations,
-                value: stats.reportGenerations),
+              id: 'reportGenerations',
+              label: l10n.adminReportGenerations,
+              value: stats.reportGenerations,
+            ),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppTokens.space16),
         Wrap(
-          spacing: 16,
-          runSpacing: 16,
+          spacing: AppTokens.space16,
+          runSpacing: AppTokens.space16,
           children: [
             _ChartCard(
-                title:
-                    '${l10n.adminPublishAttempts}: ${l10n.adminByChannel}',
-                data: stats.publishAttempts.byChannel,
-                emptyText: l10n.adminNoData),
+              title: '${l10n.adminPublishAttempts}: ${l10n.adminByChannel}',
+              data: stats.publishAttempts.byChannel,
+              emptyText: l10n.adminNoData,
+            ),
             _ChartCard(
-                title: '${l10n.adminPublishAttempts}: ${l10n.adminByResult}',
-                data: stats.publishAttempts.byResult,
-                emptyText: l10n.adminNoData),
+              title: '${l10n.adminPublishAttempts}: ${l10n.adminByResult}',
+              data: stats.publishAttempts.byResult,
+              emptyText: l10n.adminNoData,
+            ),
             _ChartCard(
-                title: '${l10n.adminNotifications}: ${l10n.adminByChannel}',
-                data: notif['byChannel'] ?? const {},
-                emptyText: l10n.adminNoData),
+              title: '${l10n.adminNotifications}: ${l10n.adminByChannel}',
+              data: notif['byChannel'] ?? const {},
+              emptyText: l10n.adminNoData,
+            ),
             _ChartCard(
-                title: '${l10n.adminNotifications}: ${l10n.adminByResult}',
-                data: notif['byResult'] ?? const {},
-                emptyText: l10n.adminNoData),
+              title: '${l10n.adminNotifications}: ${l10n.adminByResult}',
+              data: notif['byResult'] ?? const {},
+              emptyText: l10n.adminNoData,
+            ),
             _ChartCard(
-                title: l10n.adminPosterGenerations,
-                data: stats.posterByResult,
-                emptyText: l10n.adminNoData),
+              title: l10n.adminPosterGenerations,
+              data: stats.posterByResult,
+              emptyText: l10n.adminNoData,
+            ),
             _ChartCard(
-                title: l10n.adminReportGenerations,
-                data: stats.reportByResult,
-                emptyText: l10n.adminNoData),
+              title: l10n.adminReportGenerations,
+              data: stats.reportByResult,
+              emptyText: l10n.adminNoData,
+            ),
           ],
         ),
       ],
@@ -257,28 +278,26 @@ class _Counter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.headlineMedium;
+    final tokens = Theme.of(context).extension<AppTokens>()!;
+    final style = tokens.title;
     return SizedBox(
       width: 200,
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, style: Theme.of(context).textTheme.labelLarge),
-              const SizedBox(height: 8),
-              reduceMotion(context)
-                  ? Text('$value', key: Key('stat-$id'), style: style)
-                  : TweenAnimationBuilder<int>(
-                      tween: IntTween(begin: 0, end: value),
-                      duration: const Duration(milliseconds: 600),
-                      curve: Curves.easeOutCubic,
-                      builder: (_, v, _) =>
-                          Text('$v', key: Key('stat-$id'), style: style),
-                    ),
-            ],
-          ),
+      child: BorderedCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: tokens.label),
+            const SizedBox(height: AppTokens.space8),
+            reduceMotion(context)
+                ? Text('$value', key: Key('stat-$id'), style: style)
+                : TweenAnimationBuilder<int>(
+                    tween: IntTween(begin: 0, end: value),
+                    duration: const Duration(milliseconds: 600),
+                    curve: Curves.easeOutCubic,
+                    builder: (_, v, _) =>
+                        Text('$v', key: Key('stat-$id'), style: style),
+                  ),
+          ],
         ),
       ),
     );
@@ -287,8 +306,11 @@ class _Counter extends StatelessWidget {
 
 /// Bar chart of a `key -> count` map with a text legend below it.
 class _ChartCard extends StatelessWidget {
-  const _ChartCard(
-      {required this.title, required this.data, required this.emptyText});
+  const _ChartCard({
+    required this.title,
+    required this.data,
+    required this.emptyText,
+  });
 
   final String title;
   final Map<String, int> data;
@@ -299,21 +321,24 @@ class _ChartCard extends StatelessWidget {
     final keys = data.keys.toList()..sort();
     final scheme = Theme.of(context).colorScheme;
     final maxY = data.values.fold<int>(0, (a, b) => a > b ? a : b);
+    final tokens = Theme.of(context).extension<AppTokens>()!;
+    final summary = [for (final k in keys) '$k: ${data[k]}'].join(', ');
     return SizedBox(
       width: 360,
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: Theme.of(context).textTheme.titleSmall),
-              const SizedBox(height: 12),
-              if (keys.isEmpty)
-                Text(emptyText)
-              else ...[
-                SizedBox(
-                  height: 160,
+      child: BorderedCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SectionHeader(title: title),
+            const SizedBox(height: AppTokens.space12),
+            if (keys.isEmpty)
+              Text(emptyText, style: tokens.body)
+            else ...[
+              SizedBox(
+                height: 160,
+                child: Semantics(
+                  label: '$title. $summary',
+                  excludeSemantics: true,
                   child: BarChart(
                     BarChartData(
                       maxY: (maxY == 0 ? 1 : maxY * 1.2).toDouble(),
@@ -334,9 +359,11 @@ class _ChartCard extends StatelessWidget {
                               }
                               return SideTitleWidget(
                                 meta: meta,
-                                child: Text(keys[i],
-                                    style: const TextStyle(fontSize: 10),
-                                    overflow: TextOverflow.ellipsis),
+                                child: Text(
+                                  keys[i],
+                                  style: tokens.caption,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               );
                             },
                           ),
@@ -344,13 +371,17 @@ class _ChartCard extends StatelessWidget {
                       ),
                       barGroups: [
                         for (var i = 0; i < keys.length; i++)
-                          BarChartGroupData(x: i, barRods: [
-                            BarChartRodData(
+                          BarChartGroupData(
+                            x: i,
+                            barRods: [
+                              BarChartRodData(
                                 toY: data[keys[i]]!.toDouble(),
                                 color: scheme.primary,
                                 width: 18,
-                                borderRadius: BorderRadius.circular(4)),
-                          ]),
+                                borderRadius: AppTokens.radius6,
+                              ),
+                            ],
+                          ),
                       ],
                     ),
                     duration: reduceMotion(context)
@@ -358,14 +389,17 @@ class _ChartCard extends StatelessWidget {
                         : const Duration(milliseconds: 600),
                   ),
                 ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 12,
-                  children: [for (final k in keys) Text('$k: ${data[k]}')],
-                ),
-              ],
+              ),
+              const SizedBox(height: AppTokens.space8),
+              Wrap(
+                spacing: AppTokens.space12,
+                children: [
+                  for (final k in keys)
+                    Text('$k: ${data[k]}', style: tokens.body),
+                ],
+              ),
             ],
-          ),
+          ],
         ),
       ),
     );

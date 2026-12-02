@@ -1,0 +1,285 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Create `install\\deploy-web.ps1` with params, `Fail`, `Step` and pure helpers": [
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796160549825
+      },
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796160610096
+      },
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796161672106
+      }
+    ],
+    "1.2 Write Pester unit tests for pure helpers": [
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796160555067
+      },
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796161678168
+      },
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796161861568
+      }
+    ],
+    "2.1 Add `Resolve-Param`, config and outputs loading": [
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796160559461
+      },
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796161678852
+      },
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796161864593
+      }
+    ],
+    "2.2 Write unit tests for parameter resolution": [
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796160564643
+      },
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796161870018
+      },
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796161992293
+      }
+    ],
+    "3.1 Add pre-flight checks and account lookup": [
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796160567474
+      },
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796161870801
+      },
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796161994362
+      }
+    ],
+    "3.2 Add the Flutter build step": [
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796160572094
+      },
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796161998864
+      },
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796162029243
+      }
+    ],
+    "4. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796160575616
+      },
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796162035745
+      },
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796162115619
+      }
+    ],
+    "5.1 Add the Web_Bucket step": [
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796160578781
+      },
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796162118436
+      },
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796162148273
+      }
+    ],
+    "5.2 Add the CloudFront distribution and OAC step": [
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796160582343
+      },
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796162149276
+      },
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796162214815
+      }
+    ],
+    "5.3 Add the bucket policy step": [
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796160584495
+      },
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796162216326
+      },
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796162268926
+      }
+    ],
+    "6.1 Add sync, entry-file upload and invalidation": [
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796160589132
+      },
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796162276643
+      },
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796162358963
+      }
+    ],
+    "7.1 Print the result and config reminder": [
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796160592171
+      },
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796162370971
+      },
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796162457610
+      }
+    ],
+    "7.2 Write integration test checklist as Pester tests with mocked `aws` and `flutter`": [
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796160594647
+      },
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796162458806
+      },
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796163329467
+      }
+    ],
+    "8. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796160597760
+      },
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796163332790
+      },
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796163631867
+      }
+    ],
+    "1. Create script skeleton, helpers and pure functions": [
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796161862890
+      }
+    ],
+    "2. Implement parameter resolution": [
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796161992990
+      }
+    ],
+    "3. Implement pre-flight validation and build": [
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796162030082
+      }
+    ],
+    "5. Implement AWS resources": [
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796162270927
+      }
+    ],
+    "6. Implement upload and invalidation": [
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796162362155
+      }
+    ],
+    "7. Implement final output and wiring": [
+      {
+        "executionId": "e33d3795-b11d-4c34-b1c3-f465c92fd872",
+        "chatSessionId": "sess_8c40ff3e-7935-461b-b76b-bb8a71b00633",
+        "timestamp": 1796163331000
+      }
+    ]
+  }
+}

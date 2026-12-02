@@ -54,6 +54,20 @@ class _Repo implements AdminRepository {
     statsCalls.add('${range.fromParam}:${range.toParam}');
     return const AdminStats(from: 'f', to: 't');
   }
+
+  @override
+  Future<SyncPage<SyncStatusRow>> syncStatus() async =>
+      const SyncPage<SyncStatusRow>([], null);
+
+  @override
+  Future<SyncPage<SyncedCaseRow>> syncCases(
+          {String? status, int limit = 25, String? nextToken}) async =>
+      const SyncPage<SyncedCaseRow>([], null);
+
+  @override
+  Future<SyncPage<SyncErrorRow>> syncErrors(
+          {String? state, int limit = 25, String? nextToken}) async =>
+      const SyncPage<SyncErrorRow>([], null);
 }
 
 Future<void> _settle() =>

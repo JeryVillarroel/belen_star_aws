@@ -24,17 +24,24 @@ class HomeCarousel extends StatelessWidget {
     return CaseCarousel<HomeCardItem>(
       carouselKey: const Key('home-carousel'),
       items: items,
+      // The report-sighting button must receive taps (reporter cards).
+      enableSplash: mode != HomeMode.reporter,
       semanticLabel: l10n.homeCarouselLabel,
       onSelect: (HomeCardItem i) => context.go(
-        (i.isPublicReadOnly ? AppRoute.publicCase(i.caseId) : AppRoute.caseDetail(i.caseId)).location,
+        (i.isPublicReadOnly
+                ? AppRoute.publicCase(i.caseId)
+                : AppRoute.caseDetail(i.caseId))
+            .location,
       ),
-      itemBuilder: (BuildContext context, HomeCardItem i, double photoWidth) => HomeCard(
-        key: ValueKey<String>(i.caseId),
-        item: i,
-        mode: mode,
-        photoWidth: photoWidth,
-        onReportSighting: () => context.go(AppRoute.sightingNew(i.caseId).location),
-      ),
+      itemBuilder: (BuildContext context, HomeCardItem i, double photoWidth) =>
+          HomeCard(
+            key: ValueKey<String>(i.caseId),
+            item: i,
+            mode: mode,
+            photoWidth: photoWidth,
+            onReportSighting: () =>
+                context.go(AppRoute.sightingNew(i.caseId).location),
+          ),
     );
   }
 }

@@ -157,3 +157,104 @@ Describe 'deploy.ps1 manejo de TILE_API_KEY' {
   else { $env:TILE_API_KEY = $script:savedKey }
 }
 
+
+Describe 'Bug condition: deploy.ps1 pasa los valores de mosaicos a flutter build web' {
+  # Feature followup-map-deploy-dart-defines, Property 1 (exploración; DEBE FALLAR en código sin corregir)
+  # Validates: Requirements 1.1, 1.2, 1.3, 1.4
+  $savedTile = @{}
+  foreach ($n in 'TILE_API_KEY', 'TILE_URL_LIGHT', 'TILE_URL_DARK', 'TILE_ATTRIBUTION') { $savedTile[$n] = [Environment]::GetEnvironmentVariable($n) }
+  . $script:DeploySource
+
+  $sentinel = 'SENTINEL-KEY-9f3a1c7e'
+  $light = "https://tile.thunderforest.com/atlas/{z}/{x}/{y}.png?apikey=$sentinel"
+  $dark = 'https://tile.thunderforest.com/transport-dark/{z}/{x}/{y}.png?a=b'
+  $attr = '© Thunderforest, © OpenStreetMap contributors'
+  $env:TILE_API_KEY = $sentinel
+  $env:TILE_URL_LIGHT = $light
+  $env:TILE_URL_DARK = $dark
+  $env:TILE_ATTRIBUTION = $attr
+  $d = Get-BuildDefines 'path'
+  $r = Invoke-DeployDryRun
+  foreach ($n in $savedTile.Keys) { [Environment]::SetEnvironmentVariable($n, $savedTile[$n]) }
+
+  It 'Get-BuildDefines incluye TILE_URL_LIGHT exacto' {
+    ($d -contains "--dart-define=TILE_URL_LIGHT=$light") | Should Be $true
+  }
+  It 'Get-BuildDefines incluye TILE_URL_DARK exacto' {
+    ($d -contains "--dart-define=TILE_URL_DARK=$dark") | Should Be $true
+  }
+  It 'Get-BuildDefines incluye TILE_ATTRIBUTION con © y espacios como un solo elemento' {
+    ($d -contains "--dart-define=TILE_ATTRIBUTION=$attr") | Should Be $true
+  }
+  It 'el dry run pasa los tres defines de mosaicos a flutter' {
+    $r.Calls[0].Contains("--dart-define=TILE_URL_LIGHT=$light") | Should Be $true
+    $r.Calls[0].Contains("--dart-define=TILE_URL_DARK=$dark") | Should Be $true
+  }
+  It 'la clave centinela no aparece en la salida capturada' {
+    $r.Output.Contains($sentinel) | Should Be $false
+  }
+}
+
+Describe 'Preservation: deploy.ps1 sin valores de mosaicos' {
+  # Feature followup-map-deploy-dart-defines, Property 2 (DEBE PASAR en código sin corregir)
+  # Validates: Requirements 3.1, 3.2, 3.3, 3.5, 3.6
+  $savedPres = @{}
+  foreach ($n in 'TILE_API_KEY', 'TILE_URL_LIGHT', 'TILE_URL_DARK', 'TILE_ATTRIBUTION') { $savedPres[$n] = [Environment]::GetEnvironmentVariable($n) }
+  . $script:DeploySource
+  foreach ($n in 'TILE_URL_LIGHT', 'TILE_URL_DARK', 'TILE_ATTRIBUTION') { [Environment]::SetEnvironmentVariable($n, $null) }
+
+  Context 'Get-BuildDefines sin mosaicos (propiedad con valores aleatorios)' {
+    It 'devuelve solo URL_STRATEGY para estrategias aleatorias sin clave' {
+      $env:TILE_API_KEY = $null
+      $ok = $true
+      foreach ($i in 1..30) {
+        $s = @('path', 'hash')[$i % 2]
+        $d = Get-BuildDefines $s
+        if ($d.Count -ne 1 -or $d[0] -ne "--dart-define=URL_STRATEGY=$s") { $ok = $false }
+      }
+      $ok | Should Be $true
+    }
+    It 'con clave aleatoria devuelve URL_STRATEGY y TILE_API_KEY exactos, sin ningún otro TILE_*' {
+      $ok = $true
+      foreach ($i in 1..30) {
+        $key = 'K-' + [guid]::NewGuid().ToString('N')
+        $env:TILE_API_KEY = $key
+        $d = Get-BuildDefines 'path'
+        if ($d.Count -ne 2) { $ok = $false }
+        if (-not ($d -contains "--dart-define=TILE_API_KEY=$key")) { $ok = $false }
+        if (@($d | Where-Object { $_ -like '*TILE_URL_*' -or $_ -like '*TILE_ATTRIBUTION*' }).Count -ne 0) { $ok = $false }
+      }
+      $ok | Should Be $true
+    }
+  }
+
+  Context 'dry run sin valores de mosaicos' {
+    $env:TILE_API_KEY = $null
+    $r = Invoke-DeployDryRun
+
+    It 'termina con código 0 y llega a build y sync' {
+      $r.ExitCode | Should Be 0
+      $r.Calls[0] | Should Match '^flutter build web --release'
+      $r.Calls[1] | Should Match '^aws s3 sync '
+    }
+    It 'no pasa ningún define TILE_* a flutter' {
+      $r.Calls[0] | Should Not Match 'TILE_'
+      $r.Calls[0] | Should Match '--dart-define=URL_STRATEGY='
+    }
+  }
+
+  Context 'dry run con clave centinela aleatoria' {
+    $sentinel = 'SENTINEL-' + [guid]::NewGuid().ToString('N')
+    $env:TILE_API_KEY = $sentinel
+    $r = Invoke-DeployDryRun
+
+    It 'la clave llega a flutter y no aparece en la salida' {
+      $r.ExitCode | Should Be 0
+      $r.Calls[0].Contains("--dart-define=TILE_API_KEY=$sentinel") | Should Be $true
+      $r.Calls[0] | Should Not Match 'TILE_URL_'
+      $r.Output.Contains($sentinel) | Should Be $false
+    }
+  }
+
+  foreach ($n in $savedPres.Keys) { [Environment]::SetEnvironmentVariable($n, $savedPres[$n]) }
+}

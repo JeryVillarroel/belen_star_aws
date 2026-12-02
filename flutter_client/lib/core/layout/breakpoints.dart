@@ -24,10 +24,10 @@ enum Breakpoint {
 
   /// Maximum number of content columns: 1, 2 or 3.
   int get columns => switch (this) {
-        Breakpoint.compact => 1,
-        Breakpoint.medium => 2,
-        Breakpoint.expanded => 3,
-      };
+    Breakpoint.compact => 1,
+    Breakpoint.medium => 2,
+    Breakpoint.expanded => 3,
+  };
 
   /// The Case_Map goes beside the list only at the expanded breakpoint
   /// (Req 9.27).

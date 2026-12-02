@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:belen_star/core/routing/route_codec.dart';
 import 'package:belen_star/l10n/app_localizations.dart';
+
 import '../faq_search.dart';
 import '../info_page_layout.dart';
 
@@ -54,10 +55,7 @@ class _FaqPageState extends State<FaqPage> {
               for (final i in ids)
                 ExpansionTile(
                   key: Key('faq-item-$i'),
-                  title: Text(
-                    qa[i]!.$1,
-                    style: text.titleMedium,
-                  ),
+                  title: Text(qa[i]!.$1, style: text.titleMedium),
                   expandedAlignment: Alignment.centerLeft,
                   childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                   children: [Text(qa[i]!.$2, style: text.bodyLarge)],

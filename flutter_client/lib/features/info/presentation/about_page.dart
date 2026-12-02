@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:belen_star/core/branding/app_logo.dart';
 import 'package:belen_star/core/routing/route_codec.dart';
 import 'package:belen_star/l10n/app_localizations.dart';
+
 import 'info_page_layout.dart';
 
 /// About page (Req 4): purpose, name origin, roles, limits, channels and links.

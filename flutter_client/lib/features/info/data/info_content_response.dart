@@ -32,7 +32,9 @@ class InfoContentResponse extends Equatable {
       throw const FormatException('Info content "contacts" is not a list');
     }
     return InfoContentResponse(
-      contacts: mapList(json['contacts']).map(EmergencyContact.fromJson).toList(),
+      contacts: mapList(json['contacts'])
+          .map(EmergencyContact.fromJson)
+          .toList(),
       config: SiteConfig.fromJson(asMap(json['config'])),
       sources: mapList(json['sources']).map(SourceEntry.fromJson).toList(),
       version: strOrNull(json['version']),
@@ -40,11 +42,11 @@ class InfoContentResponse extends Equatable {
   }
 
   Map<String, dynamic> toJson() => compact({
-        'contacts': contacts.map((c) => c.toJson()).toList(),
-        'config': config.toJson(),
-        'sources': sources.map((s) => s.toJson()).toList(),
-        'version': version,
-      });
+    'contacts': contacts.map((c) => c.toJson()).toList(),
+    'config': config.toJson(),
+    'sources': sources.map((s) => s.toJson()).toList(),
+    'version': version,
+  });
 
   final List<EmergencyContact> contacts;
   final SiteConfig config;

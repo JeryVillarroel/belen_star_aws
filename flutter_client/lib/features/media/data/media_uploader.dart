@@ -1,10 +1,10 @@
-import 'dart:typed_data';
-
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import 'package:belen_star/core/network/api_client.dart';
 import 'package:belen_star/core/network/api_routes.dart';
 import 'package:belen_star/core/network/failure.dart';
+import 'package:belen_star/core/network/log_redactor.dart';
 import 'package:belen_star/core/validation/image_validator.dart';
 
 /// What the uploaded file is for.
@@ -124,7 +124,12 @@ class MediaUploader {
       );
     } on DioException catch (e) {
       final Object? f = e.error;
-      throw f is Failure ? f : const UnknownFailure();
+      final int? status = e.response?.statusCode;
+      // Redacted: only the step and the HTTP status, never the presigned URL.
+      if (kDebugMode) {
+        debugPrint(redact('media upload: S3 PUT failed (status: $status)'));
+      }
+      throw f is Failure ? f : UnknownFailure(status: status);
     }
   }
 
@@ -148,8 +153,53 @@ class MediaUploader {
           : <String, dynamic>{'kind': 'secondary', 'keys': keys},
     );
   }
+  /// Saved photos of a case with signed URLs (`GET /cases/{caseId}/media`).
+  Future<CaseMediaList> listCaseMedia(String caseId) async {
+    final Response<dynamic> res = await api.call<dynamic>(
+      ApiRoutes.listCaseMedia,
+      pathParams: <String, String>{'caseId': caseId},
+    );
+    return CaseMediaList.fromJson(res.data);
+  }
+  /// Deletes one saved photo by its object key.
+  Future<void> deleteCaseMedia(String caseId, String key) async {
+    await api.call<dynamic>(
+      ApiRoutes.deleteCaseMedia,
+      pathParams: <String, String>{'caseId': caseId},
+      query: <String, dynamic>{'key': key},
+    );
+  }
 }
 
+/// One saved photo of a case: S3 key plus a signed, temporary URL.
+class CaseMediaItem {
+  const CaseMediaItem({required this.key, required this.url});
+  final String key;
+  final String url;
+  static CaseMediaItem? tryFromJson(Object? json) {
+    if (json is Map && json['key'] is String && json['url'] is String) {
+      return CaseMediaItem(key: json['key'] as String, url: json['url'] as String);
+    }
+    return null;
+  }
+}
+/// Result of `GET /cases/{caseId}/media`.
+class CaseMediaList {
+  const CaseMediaList({this.main, this.secondary = const <CaseMediaItem>[]});
+  final CaseMediaItem? main;
+  final List<CaseMediaItem> secondary;
+  factory CaseMediaList.fromJson(Object? json) {
+    final Map<dynamic, dynamic> m = json is Map ? json : const <String, dynamic>{};
+    final Object? raw = m['secondary'];
+    return CaseMediaList(
+      main: CaseMediaItem.tryFromJson(m['main']),
+      secondary: <CaseMediaItem>[
+        if (raw is List)
+          for (final Object? r in raw) ?CaseMediaItem.tryFromJson(r),
+      ],
+    );
+  }
+}
 /// Integer percentage of [sent] out of [total], clamped to 0..100.
 /// Unknown totals (<= 0) give 0. Monotonic in [sent] (Req 12.5).
 int progressPercent(int sent, int total) {

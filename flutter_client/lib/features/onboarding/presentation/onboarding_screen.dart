@@ -3,7 +3,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:belen_star/core/branding/app_logo.dart';
 import 'package:belen_star/core/network/failure.dart';
+import 'package:belen_star/core/theme/app_tokens.dart';
+import 'package:belen_star/core/widgets/app_form_field.dart';
+import 'package:belen_star/core/widgets/bordered_card.dart';
+import 'package:belen_star/core/widgets/section_header.dart';
 import 'package:belen_star/features/auth/presentation/auth_widgets.dart';
 import 'package:belen_star/features/onboarding/bloc/onboarding_bloc.dart';
 import 'package:belen_star/features/onboarding/presentation/onboarding_messages.dart';
@@ -57,7 +62,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       listener: _onState,
       builder: (context, s) {
         if (s.status == OnboardingStatus.verified) {
-          return AuthScaffold(
+          return _OnboardingCardLayout(
             title: l10n.onboardingTitle,
             children: [_SuccessBadge(label: l10n.onboardingSuccess)],
           );
@@ -66,7 +71,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         final help = onboardingFailureHelp(l10n, s);
         final resendIn = s.resendInSeconds;
         final expiresIn = s.expiresInSeconds;
-        return AuthScaffold(
+        return _OnboardingCardLayout(
           title: l10n.onboardingTitle,
           children: [
             if (s.profile != null)
@@ -78,7 +83,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             if (help != null) AuthMessage(help),
             if (s.failure is PhoneAlreadyVerifiedFailure)
               Align(
-                alignment: Alignment.centerLeft,
+                alignment: AlignmentDirectional.centerStart,
                 child: TextButton(
                   key: const Key('onboarding-change-phone'),
                   onPressed: () => context.go('/profile'),
@@ -96,18 +101,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 ),
               if (expiresIn == 0 && s.failure == null)
                 AuthMessage(l10n.onboardingCodeExpired),
-              TextField(
+              AppFormField(
                 key: const Key('onboarding-code'),
                 controller: _code,
+                label: l10n.onboardingCodeLabel,
                 keyboardType: TextInputType.number,
                 maxLength: 6,
                 autofillHints: const [AutofillHints.oneTimeCode],
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                onSubmitted: (_) => _submit(),
-                decoration: InputDecoration(
-                  labelText: l10n.onboardingCodeLabel,
-                  errorText: s.codeInvalid ? l10n.onboardingCodeFieldError : null,
-                ),
+                autovalidateMode: AutovalidateMode.always,
+                validator: (_) =>
+                    s.codeInvalid ? l10n.onboardingCodeFieldError : null,
+                onFieldSubmitted: (_) => _submit(),
               ),
               const SizedBox(height: 8),
               FilledButton(
@@ -148,6 +153,48 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ],
         );
       },
+    );
+  }
+}
+
+/// Centered, width-limited layout: logo above a [BorderedCard] holding the
+/// [PageHeader] and the screen content.
+class _OnboardingCardLayout extends StatelessWidget {
+  const _OnboardingCardLayout({required this.title, required this.children});
+
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: AppTokens.padding24,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Center(child: AppLogo(height: 56)),
+                  const SizedBox(height: AppTokens.space24),
+                  BorderedCard(
+                    padding: AppTokens.padding24,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        PageHeader(title: title),
+                        ...children,
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

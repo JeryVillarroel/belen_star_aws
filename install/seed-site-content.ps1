@@ -21,10 +21,13 @@ try {
   $itemsFile = Join-Path $Tmp 'items.json'
   & node "$PSScriptRoot\lib\seed-site-content.js" $SeedFile $itemsFile
   if ($LASTEXITCODE -ne 0) { Fail 'La semilla no es válida; no se escribió nada.' }
-  $items = @(Get-Content $itemsFile -Raw -Encoding UTF8 | ConvertFrom-Json)
+  # El ForEach-Object aplana el arreglo: PowerShell 5.1 lo devuelve como un solo objeto.
+  $items = @((Get-Content $itemsFile -Raw -Encoding UTF8 | ConvertFrom-Json) | ForEach-Object { $_ })
 
   # 2. Escritura
   $env:AWS_DEFAULT_REGION = $Region; if ($Profile) { $env:AWS_PROFILE = $Profile }
+  # Ruta del ejecutable: deploy.ps1 define una funcion Aws que sombrea al comando aws en los scripts hijos.
+  $AwsExe = (Get-Command aws -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
   $table = "$Prefix-site-content"
   Write-Host "Cargando $($items.Count) elementos en $table ($Region)..."
   $n = 0
@@ -32,7 +35,7 @@ try {
     $f = Join-Path $Tmp "item-$n.json"
     [IO.File]::WriteAllText($f, ($e.item | ConvertTo-Json -Depth 20 -Compress), (New-Object Text.UTF8Encoding($false)))
     $ErrorActionPreference = 'Continue'
-    $out = & aws dynamodb put-item --table-name $table --item "file://$($f -replace '\\', '/')" 2>&1
+    $out = & $AwsExe dynamodb put-item --table-name $table --item "file://$($f -replace '\\', '/')" 2>&1
     $code = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'
     if ($code -ne 0) { Fail "no se pudo escribir '$($e.label)': $(($out | Out-String).Trim())" }

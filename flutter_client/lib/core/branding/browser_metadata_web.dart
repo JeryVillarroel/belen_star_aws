@@ -34,9 +34,9 @@ class _WebBrowserMetadata implements BrowserMetadata {
 
   Future<void> _applyManifest(String appName, int generation) async {
     try {
-      final web.HTMLLinkElement? link =
-          web.document.querySelector('link[rel="manifest"]')
-              as web.HTMLLinkElement?;
+      final web.HTMLLinkElement? link = web.document.querySelector(
+        'link[rel="manifest"]',
+      ) as web.HTMLLinkElement?;
       if (link == null) return;
       final Map<String, dynamic> base = _manifest ??= await _fetchManifest(
         link.href,

@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 
 import 'package:belen_star/core/domain/home_mode.dart';
 import 'package:belen_star/core/routing/route_codec.dart';
+import 'package:belen_star/core/widgets/empty_state_view.dart';
+import 'package:belen_star/core/widgets/error_state_view.dart';
 import 'package:belen_star/features/home/bloc/home_logic.dart';
 import 'package:belen_star/l10n/app_localizations.dart';
 
@@ -23,12 +25,7 @@ class HomeEmptyView extends StatelessWidget {
             HomeMode.reporter => l10n.homeEmptyReporter,
             HomeMode.complainant || HomeMode.none => l10n.homeEmptyComplainant,
           };
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 24),
-      child: Center(
-        child: Text(message, key: const Key('home-empty'), textAlign: TextAlign.center),
-      ),
-    );
+    return EmptyStateView(key: const Key('home-empty'), title: message);
   }
 }
 
@@ -41,20 +38,12 @@ class HomeErrorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context)!;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Text(l10n.homeLoadFailed, key: const Key('home-error'), textAlign: TextAlign.center),
-          const SizedBox(height: 12),
-          FilledButton(
-            key: const Key('home-retry'),
-            onPressed: onRetry,
-            child: Text(l10n.homeRetry),
-          ),
-        ],
-      ),
+    return ErrorStateView(
+      key: const Key('home-error'),
+      message: l10n.homeLoadFailed,
+      retryKey: const Key('home-retry'),
+      retryLabel: l10n.homeRetry,
+      onRetry: onRetry,
     );
   }
 }

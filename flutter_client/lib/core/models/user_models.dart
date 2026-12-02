@@ -17,16 +17,16 @@ class UserProfile extends Equatable {
   });
 
   factory UserProfile.fromJson(Map<String, dynamic> json) => UserProfile(
-        userSub: str(json['userSub']),
-        fullName: str(json['fullName']),
-        email: str(json['email']),
-        phone: str(json['phone']),
-        country: str(json['country']),
-        profile: str(json['profile']),
-        status: str(json['status']),
-        whatsappVerified: boolOr(json['whatsappVerified']),
-        document: strOrNull(json['document']),
-      );
+    userSub: str(json['userSub']),
+    fullName: str(json['fullName']),
+    email: str(json['email']),
+    phone: str(json['phone']),
+    country: str(json['country']),
+    profile: str(json['profile']),
+    status: str(json['status']),
+    whatsappVerified: boolOr(json['whatsappVerified']),
+    document: strOrNull(json['document']),
+  );
 
   final String userSub;
   final String fullName;
@@ -39,16 +39,16 @@ class UserProfile extends Equatable {
   final String? document;
 
   Map<String, dynamic> toJson() => compact({
-        'userSub': userSub,
-        'fullName': fullName,
-        'email': email,
-        'phone': phone,
-        'country': country,
-        'profile': profile,
-        'status': status,
-        'whatsappVerified': whatsappVerified,
-        'document': document,
-      });
+    'userSub': userSub,
+    'fullName': fullName,
+    'email': email,
+    'phone': phone,
+    'country': country,
+    'profile': profile,
+    'status': status,
+    'whatsappVerified': whatsappVerified,
+    'document': document,
+  });
 
   UserProfile copyWith({
     String? fullName,
@@ -58,31 +58,30 @@ class UserProfile extends Equatable {
     String? document,
     bool? whatsappVerified,
     String? status,
-  }) =>
-      UserProfile(
-        userSub: userSub,
-        fullName: fullName ?? this.fullName,
-        email: email ?? this.email,
-        phone: phone ?? this.phone,
-        country: country ?? this.country,
-        profile: profile,
-        status: status ?? this.status,
-        whatsappVerified: whatsappVerified ?? this.whatsappVerified,
-        document: document ?? this.document,
-      );
+  }) => UserProfile(
+    userSub: userSub,
+    fullName: fullName ?? this.fullName,
+    email: email ?? this.email,
+    phone: phone ?? this.phone,
+    country: country ?? this.country,
+    profile: profile,
+    status: status ?? this.status,
+    whatsappVerified: whatsappVerified ?? this.whatsappVerified,
+    document: document ?? this.document,
+  );
 
   @override
   List<Object?> get props => [
-        userSub,
-        fullName,
-        email,
-        phone,
-        country,
-        profile,
-        status,
-        whatsappVerified,
-        document,
-      ];
+    userSub,
+    fullName,
+    email,
+    phone,
+    country,
+    profile,
+    status,
+    whatsappVerified,
+    document,
+  ];
 }
 
 /// User as listed to an Administrator. It has no `document` field
@@ -100,15 +99,15 @@ class AdminUser extends Equatable {
   });
 
   factory AdminUser.fromJson(Map<String, dynamic> json) => AdminUser(
-        userSub: str(json['userSub']),
-        fullName: str(json['fullName']),
-        email: str(json['email']),
-        phone: str(json['phone']),
-        country: str(json['country']),
-        profile: str(json['profile']),
-        status: str(json['status']),
-        whatsappVerified: boolOr(json['whatsappVerified']),
-      );
+    userSub: str(json['userSub']),
+    fullName: str(json['fullName']),
+    email: str(json['email']),
+    phone: str(json['phone']),
+    country: str(json['country']),
+    profile: str(json['profile']),
+    status: str(json['status']),
+    whatsappVerified: boolOr(json['whatsappVerified']),
+  );
 
   final String userSub;
   final String fullName;
@@ -120,38 +119,38 @@ class AdminUser extends Equatable {
   final bool whatsappVerified;
 
   Map<String, dynamic> toJson() => {
-        'userSub': userSub,
-        'fullName': fullName,
-        'email': email,
-        'phone': phone,
-        'country': country,
-        'profile': profile,
-        'status': status,
-        'whatsappVerified': whatsappVerified,
-      };
+    'userSub': userSub,
+    'fullName': fullName,
+    'email': email,
+    'phone': phone,
+    'country': country,
+    'profile': profile,
+    'status': status,
+    'whatsappVerified': whatsappVerified,
+  };
 
   AdminUser copyWith({String? status}) => AdminUser(
-        userSub: userSub,
-        fullName: fullName,
-        email: email,
-        phone: phone,
-        country: country,
-        profile: profile,
-        status: status ?? this.status,
-        whatsappVerified: whatsappVerified,
-      );
+    userSub: userSub,
+    fullName: fullName,
+    email: email,
+    phone: phone,
+    country: country,
+    profile: profile,
+    status: status ?? this.status,
+    whatsappVerified: whatsappVerified,
+  );
 
   @override
   List<Object?> get props => [
-        userSub,
-        fullName,
-        email,
-        phone,
-        country,
-        profile,
-        status,
-        whatsappVerified,
-      ];
+    userSub,
+    fullName,
+    email,
+    phone,
+    country,
+    profile,
+    status,
+    whatsappVerified,
+  ];
 }
 
 /// Case_Token returned by `POST /cases/verification/confirm`.
@@ -160,17 +159,17 @@ class CaseToken extends Equatable {
   const CaseToken({required this.value, required this.expiresAt});
 
   factory CaseToken.fromJson(Map<String, dynamic> json) => CaseToken(
-        value: str(json['caseToken']),
-        expiresAt: dateOr(json['expiresAt']),
-      );
+    value: str(json['caseToken']),
+    expiresAt: dateOr(json['expiresAt']),
+  );
 
   final String value;
   final DateTime expiresAt;
 
   Map<String, dynamic> toJson() => {
-        'caseToken': value,
-        'expiresAt': expiresAt.toUtc().toIso8601String(),
-      };
+    'caseToken': value,
+    'expiresAt': expiresAt.toUtc().toIso8601String(),
+  };
 
   bool isExpiredAt(DateTime now) => !now.isBefore(expiresAt);
 

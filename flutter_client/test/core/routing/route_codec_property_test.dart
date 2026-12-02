@@ -45,6 +45,7 @@ extension on Any {
             RouteKind.sightingNew => AppRoute.sightingNew(id),
             RouteKind.adminUsers => const AppRoute.adminUsers(),
             RouteKind.adminStats => const AppRoute.adminStats(),
+            RouteKind.adminSync => const AppRoute.adminSync(),
             RouteKind.adminUserStats => AppRoute.adminUserStats(id),
             RouteKind.infoHub => const AppRoute.infoHub(),
             RouteKind.infoAbout => const AppRoute.infoAbout(),

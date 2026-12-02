@@ -20,6 +20,7 @@ enum RouteKind {
   sightingNew,
   adminUsers,
   adminStats,
+  adminSync,
   adminUserStats,
   infoHub,
   infoAbout,
@@ -55,6 +56,7 @@ const Map<RouteKind, String> routeTemplates = {
   RouteKind.sightingNew: '/cases/:id/sightings/new',
   RouteKind.adminUsers: '/admin/users',
   RouteKind.adminStats: '/admin/stats',
+  RouteKind.adminSync: '/admin/sync',
   RouteKind.adminUserStats: '/admin/users/:sub/stats',
   RouteKind.infoHub: '/info',
   RouteKind.infoAbout: '/about',
@@ -92,27 +94,37 @@ class AppRoute extends Equatable {
     this.accessDenied = false,
   });
 
-  const AppRoute.portal({String? returnTo}) : this._(RouteKind.portal, returnTo: returnTo);
-  const AppRoute.publicCase(String id) : this._(RouteKind.publicCase, caseId: id);
-  const AppRoute.login({String? returnTo}) : this._(RouteKind.login, returnTo: returnTo);
-  const AppRoute.register({String? returnTo}) : this._(RouteKind.register, returnTo: returnTo);
+  const AppRoute.portal({String? returnTo})
+    : this._(RouteKind.portal, returnTo: returnTo);
+  const AppRoute.publicCase(String id)
+    : this._(RouteKind.publicCase, caseId: id);
+  const AppRoute.login({String? returnTo})
+    : this._(RouteKind.login, returnTo: returnTo);
+  const AppRoute.register({String? returnTo})
+    : this._(RouteKind.register, returnTo: returnTo);
   const AppRoute.forgotPassword({String? returnTo})
-      : this._(RouteKind.forgotPassword, returnTo: returnTo);
+    : this._(RouteKind.forgotPassword, returnTo: returnTo);
   const AppRoute.onboarding() : this._(RouteKind.onboarding);
   const AppRoute.profile() : this._(RouteKind.profile);
   const AppRoute.home({bool accessDenied = false})
-      : this._(RouteKind.home, accessDenied: accessDenied);
+    : this._(RouteKind.home, accessDenied: accessDenied);
   const AppRoute.cases() : this._(RouteKind.cases);
   const AppRoute.caseNew() : this._(RouteKind.caseNew);
-  const AppRoute.caseDetail(String id) : this._(RouteKind.caseDetail, caseId: id);
-  const AppRoute.caseHistory(String id) : this._(RouteKind.caseHistory, caseId: id);
-  const AppRoute.caseFollowUp(String id) : this._(RouteKind.caseFollowUp, caseId: id);
+  const AppRoute.caseDetail(String id)
+    : this._(RouteKind.caseDetail, caseId: id);
+  const AppRoute.caseHistory(String id)
+    : this._(RouteKind.caseHistory, caseId: id);
+  const AppRoute.caseFollowUp(String id)
+    : this._(RouteKind.caseFollowUp, caseId: id);
   const AppRoute.caseEdit(String id) : this._(RouteKind.caseEdit, caseId: id);
   const AppRoute.caseMedia(String id) : this._(RouteKind.caseMedia, caseId: id);
-  const AppRoute.sightingNew(String id) : this._(RouteKind.sightingNew, caseId: id);
+  const AppRoute.sightingNew(String id)
+    : this._(RouteKind.sightingNew, caseId: id);
   const AppRoute.adminUsers() : this._(RouteKind.adminUsers);
   const AppRoute.adminStats() : this._(RouteKind.adminStats);
-  const AppRoute.adminUserStats(String sub) : this._(RouteKind.adminUserStats, userSub: sub);
+  const AppRoute.adminSync() : this._(RouteKind.adminSync);
+  const AppRoute.adminUserStats(String sub)
+    : this._(RouteKind.adminUserStats, userSub: sub);
   const AppRoute.infoHub() : this._(RouteKind.infoHub);
   const AppRoute.infoAbout() : this._(RouteKind.infoAbout);
   const AppRoute.infoGuide() : this._(RouteKind.infoGuide);
@@ -134,12 +146,12 @@ class AppRoute extends Equatable {
 
   /// Copy with a different [returnTo] (null clears it).
   AppRoute withReturnTo(String? value) => AppRoute._(
-        kind,
-        caseId: caseId,
-        userSub: userSub,
-        returnTo: value,
-        accessDenied: accessDenied,
-      );
+    kind,
+    caseId: caseId,
+    userSub: userSub,
+    returnTo: value,
+    accessDenied: accessDenied,
+  );
 
   /// URL (path and query) of this route. Identifiers are percent-encoded.
   String get location => RouteCodec.format(this);
@@ -160,7 +172,9 @@ class RouteCodec {
   /// Formats [route] as `path[?query]`.
   static String format(AppRoute route) {
     final segments = _segmentsOf(route);
-    final path = segments.isEmpty ? '/' : '/${segments.map(Uri.encodeComponent).join('/')}';
+    final path = segments.isEmpty
+        ? '/'
+        : '/${segments.map(Uri.encodeComponent).join('/')}';
     final query = <String, String>{};
     final rt = sanitizeReturnTo(route.returnTo);
     if (rt != null) query[returnToParam] = rt;
@@ -234,11 +248,14 @@ class RouteCodec {
           return const AppRoute.infoGuide();
         }
         if (segs[0] == 'cases') {
-          return segs[1] == 'new' ? const AppRoute.caseNew() : AppRoute.caseDetail(segs[1]);
+          return segs[1] == 'new'
+              ? const AppRoute.caseNew()
+              : AppRoute.caseDetail(segs[1]);
         }
         if (segs[0] == 'admin') {
           if (segs[1] == 'users') return const AppRoute.adminUsers();
           if (segs[1] == 'stats') return const AppRoute.adminStats();
+          if (segs[1] == 'sync') return const AppRoute.adminSync();
         }
       case 3:
         if (segs[0] == 'cases') {
@@ -278,7 +295,9 @@ class RouteCodec {
   /// Rejects absolute URLs, protocol-relative `//host`, backslashes and control characters,
   /// so a crafted `returnTo` cannot send the user to another origin.
   static String? sanitizeReturnTo(String? value) {
-    if (value == null || value.isEmpty || value.length > _maxReturnToLength) return null;
+    if (value == null || value.isEmpty || value.length > _maxReturnToLength) {
+      return null;
+    }
     if (!value.startsWith('/') || value.startsWith('//')) return null;
     if (value.contains('\\')) return null;
     if (value.runes.any((r) => r < 0x20 || r == 0x7f)) return null;
@@ -334,6 +353,8 @@ class RouteCodec {
         return const ['admin', 'users'];
       case RouteKind.adminStats:
         return const ['admin', 'stats'];
+      case RouteKind.adminSync:
+        return const ['admin', 'sync'];
       case RouteKind.adminUserStats:
         return ['admin', 'users', r.userSub ?? '', 'stats'];
       case RouteKind.infoHub:

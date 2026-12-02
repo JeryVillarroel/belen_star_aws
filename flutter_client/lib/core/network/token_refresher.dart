@@ -1,4 +1,4 @@
-﻿/// Supplies and renews the Cognito ID token for the network layer without
+/// Supplies and renews the Cognito ID token for the network layer without
 /// depending on the concrete session store (Req 4.1, 4.3, 4.4).
 abstract class TokenRefresher {
   /// Current Cognito ID token, or null when there is no Session.

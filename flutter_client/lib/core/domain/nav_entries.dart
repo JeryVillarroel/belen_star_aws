@@ -7,7 +7,8 @@ enum NavEntry {
   newCase('/cases/new'),
   profile('/profile'),
   adminUsers('/admin/users'),
-  adminStats('/admin/stats');
+  adminStats('/admin/stats'),
+  adminSync('/admin/sync');
 
   const NavEntry(this.path);
   final String path;
@@ -20,6 +21,7 @@ const Map<ProfileGroup, Set<NavEntry>> _groupEntries = {
     NavEntry.profile,
     NavEntry.adminUsers,
     NavEntry.adminStats,
+    NavEntry.adminSync,
   },
   ProfileGroup.policia: {NavEntry.home, NavEntry.cases, NavEntry.profile},
   ProfileGroup.denunciante: {

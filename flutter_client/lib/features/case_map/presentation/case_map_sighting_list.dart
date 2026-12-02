@@ -11,13 +11,12 @@ import 'package:belen_star/l10n/app_localizations.dart';
 /// Text of the Match_Score of [s], or the not-available statement (Req 9.16).
 String sightingScoreText(AppLocalizations l10n, Sighting s) =>
     s.matchScore == null
-        ? l10n.mapScoreNotAvailable
-        : l10n.mapScore('${s.matchScore}');
+    ? l10n.mapScoreNotAvailable
+    : l10n.mapScore('${s.matchScore}');
 
 /// Semantic label of a Sighting_Marker with type, time, and coordinates
 /// (Req 9.29).
-String sightingSemanticLabel(AppLocalizations l10n, Sighting s,
-    {int? order}) {
+String sightingSemanticLabel(AppLocalizations l10n, Sighting s, {int? order}) {
   final type = s.likelyMatch
       ? '${l10n.mapSightingType} (${l10n.mapLikelyMatch})'
       : l10n.mapSightingType;
@@ -53,8 +52,9 @@ class CaseMapSightingListState extends State<CaseMapSightingList> {
     Scrollable.ensureVisible(
       ctx,
       alignment: 0.1,
-      duration:
-          reduceMotion(context) ? Duration.zero : const Duration(milliseconds: 250),
+      duration: reduceMotion(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 250),
     );
   }
 
@@ -74,28 +74,36 @@ class CaseMapSightingListState extends State<CaseMapSightingList> {
       },
       builder: (context, state) {
         final children = <Widget>[
-          Text(l10n.mapListTitle,
-              style: Theme.of(context).textTheme.titleMedium),
+          Text(
+            l10n.mapListTitle,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
           const SizedBox(height: 8),
         ];
         if (state.visible.isEmpty) {
-          children.add(Text(
-            state.sightings.isEmpty ? l10n.mapEmpty : l10n.mapListEmptyFiltered,
-            key: const Key('map-list-empty'),
-          ));
+          children.add(
+            Text(
+              state.sightings.isEmpty
+                  ? l10n.mapEmpty
+                  : l10n.mapListEmptyFiltered,
+              key: const Key('map-list-empty'),
+            ),
+          );
         } else {
           for (var i = 0; i < state.visible.length; i++) {
             final s = state.visible[i];
-            children.add(_Item(
-              key: _keyFor(s.sightingId),
-              sighting: s,
-              order: i + 1,
-              showOrder: state.showPath,
-              selected: s.sightingId == state.selectedId,
-              onTap: () => context
-                  .read<CaseMapBloc>()
-                  .add(ListItemSelected(s.sightingId)),
-            ));
+            children.add(
+              _Item(
+                key: _keyFor(s.sightingId),
+                sighting: s,
+                order: i + 1,
+                showOrder: state.showPath,
+                selected: s.sightingId == state.selectedId,
+                onTap: () => context.read<CaseMapBloc>().add(
+                  ListItemSelected(s.sightingId),
+                ),
+              ),
+            );
           }
         }
         return Column(
@@ -140,7 +148,9 @@ class _Item extends StatelessWidget {
           width: 2,
         ),
       ),
-      color: selected ? scheme.secondaryContainer.withValues(alpha: 0.35) : null,
+      color: selected
+          ? scheme.secondaryContainer.withValues(alpha: 0.35)
+          : null,
       child: Semantics(
         selected: selected,
         child: InkWell(
@@ -158,12 +168,16 @@ class _Item extends StatelessWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       if (showOrder)
-                        Text('#$order',
-                            style: Theme.of(context).textTheme.labelLarge),
+                        Text(
+                          '#$order',
+                          style: Theme.of(context).textTheme.labelLarge,
+                        ),
                       Tooltip(
                         message: t.utcIso,
-                        child: Text(t.local,
-                            style: Theme.of(context).textTheme.titleSmall),
+                        child: Text(
+                          t.local,
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
                       ),
                       if (s.likelyMatch)
                         Chip(
@@ -176,8 +190,10 @@ class _Item extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(desc),
                   const SizedBox(height: 4),
-                  Text(sightingScoreText(l10n, s),
-                      style: Theme.of(context).textTheme.bodySmall),
+                  Text(
+                    sightingScoreText(l10n, s),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                   Text(
                     '${s.lat.toStringAsFixed(5)}, ${s.lon.toStringAsFixed(5)}',
                     style: Theme.of(context).textTheme.bodySmall,

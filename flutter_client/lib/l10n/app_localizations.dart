@@ -830,6 +830,12 @@ abstract class AppLocalizations {
   /// **'Estado'**
   String get casesSectionStatus;
 
+  /// No description provided for @casesSectionPublish.
+  ///
+  /// In es, this message translates to:
+  /// **'Publicar'**
+  String get casesSectionPublish;
+
   /// No description provided for @casesSectionPublishResults.
   ///
   /// In es, this message translates to:
@@ -2132,6 +2138,114 @@ abstract class AppLocalizations {
   /// **'Estado del archivo: {status}'**
   String sightingsMediaStatusOther(String status);
 
+  /// No description provided for @sightingDetailTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Detalle del reporte'**
+  String get sightingDetailTitle;
+
+  /// No description provided for @sightingDetailClose.
+  ///
+  /// In es, this message translates to:
+  /// **'Cerrar detalle'**
+  String get sightingDetailClose;
+
+  /// No description provided for @sightingsNoDescription.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin descripción'**
+  String get sightingsNoDescription;
+
+  /// No description provided for @sightingDetailReporterSection.
+  ///
+  /// In es, this message translates to:
+  /// **'Reportado por'**
+  String get sightingDetailReporterSection;
+
+  /// No description provided for @sightingDetailNameNotProvided.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre no proporcionado'**
+  String get sightingDetailNameNotProvided;
+
+  /// No description provided for @sightingDetailReportDateLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Reporte enviado'**
+  String get sightingDetailReportDateLabel;
+
+  /// No description provided for @sightingDetailReportDateNA.
+  ///
+  /// In es, this message translates to:
+  /// **'Fecha de reporte no disponible'**
+  String get sightingDetailReportDateNA;
+
+  /// No description provided for @sightingDetailContactSection.
+  ///
+  /// In es, this message translates to:
+  /// **'Información de contacto'**
+  String get sightingDetailContactSection;
+
+  /// No description provided for @sightingDetailContactNA.
+  ///
+  /// In es, this message translates to:
+  /// **'Información de contacto no disponible'**
+  String get sightingDetailContactNA;
+
+  /// No description provided for @sightingDetailCopyPhone.
+  ///
+  /// In es, this message translates to:
+  /// **'Copiar número de teléfono'**
+  String get sightingDetailCopyPhone;
+
+  /// No description provided for @sightingDetailCopyEmail.
+  ///
+  /// In es, this message translates to:
+  /// **'Copiar correo electrónico'**
+  String get sightingDetailCopyEmail;
+
+  /// No description provided for @sightingDetailCopied.
+  ///
+  /// In es, this message translates to:
+  /// **'Copiado al portapapeles'**
+  String get sightingDetailCopied;
+
+  /// No description provided for @sightingDetailMediaSection.
+  ///
+  /// In es, this message translates to:
+  /// **'Fotos y videos'**
+  String get sightingDetailMediaSection;
+
+  /// No description provided for @sightingDetailNoMedia.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay fotos ni videos en este reporte'**
+  String get sightingDetailNoMedia;
+
+  /// No description provided for @sightingDetailPhotoLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Foto {index} de {total}'**
+  String sightingDetailPhotoLabel(int index, int total);
+
+  /// No description provided for @sightingDetailVideoLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Video {index} de {total}'**
+  String sightingDetailVideoLabel(int index, int total);
+
+  /// No description provided for @sightingDetailOpenVideo.
+  ///
+  /// In es, this message translates to:
+  /// **'Abrir video'**
+  String get sightingDetailOpenVideo;
+
+  /// No description provided for @sightingDetailClosePhoto.
+  ///
+  /// In es, this message translates to:
+  /// **'Cerrar foto'**
+  String get sightingDetailClosePhoto;
+
   /// No description provided for @inactivityTitle.
   ///
   /// In es, this message translates to:
@@ -2461,6 +2575,60 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Fotos adicionales'**
   String get mediaSecondaryPhotos;
+
+  /// No description provided for @mediaSavedTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Fotos registradas'**
+  String get mediaSavedTitle;
+
+  /// No description provided for @mediaNoMainPhoto.
+  ///
+  /// In es, this message translates to:
+  /// **'El caso no tiene foto principal.'**
+  String get mediaNoMainPhoto;
+
+  /// No description provided for @mediaNoSecondaryPhotos.
+  ///
+  /// In es, this message translates to:
+  /// **'El caso no tiene fotos adicionales.'**
+  String get mediaNoSecondaryPhotos;
+
+  /// No description provided for @mediaDelete.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar foto'**
+  String get mediaDelete;
+
+  /// No description provided for @mediaDeleteConfirmTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Eliminar esta foto?'**
+  String get mediaDeleteConfirmTitle;
+
+  /// No description provided for @mediaDeleteConfirmBody.
+  ///
+  /// In es, this message translates to:
+  /// **'La foto se eliminará del caso. Esta acción no se puede deshacer.'**
+  String get mediaDeleteConfirmBody;
+
+  /// No description provided for @mediaDeleteMainConfirmBody.
+  ///
+  /// In es, this message translates to:
+  /// **'La foto principal se eliminará del caso y de la búsqueda por reconocimiento facial. Esta acción no se puede deshacer.'**
+  String get mediaDeleteMainConfirmBody;
+
+  /// No description provided for @mediaDeleteFailed.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo eliminar la foto. Intente de nuevo.'**
+  String get mediaDeleteFailed;
+
+  /// No description provided for @mediaLoadFailed.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron cargar las fotos del caso.'**
+  String get mediaLoadFailed;
 
   /// No description provided for @infoNavLabel.
   ///
@@ -4579,6 +4747,270 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'No hay casos para mostrar.'**
   String get homeEmptyAll;
+
+  /// No description provided for @navSync.
+  ///
+  /// In es, this message translates to:
+  /// **'Sincronización Oracle'**
+  String get navSync;
+
+  /// No description provided for @syncTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Sincronización Oracle'**
+  String get syncTitle;
+
+  /// No description provided for @syncQueriedAt.
+  ///
+  /// In es, this message translates to:
+  /// **'Consultado: {time}'**
+  String syncQueriedAt(String time);
+
+  /// No description provided for @syncRefresh.
+  ///
+  /// In es, this message translates to:
+  /// **'Actualizar'**
+  String get syncRefresh;
+
+  /// No description provided for @syncLoadMore.
+  ///
+  /// In es, this message translates to:
+  /// **'Cargar más'**
+  String get syncLoadMore;
+
+  /// No description provided for @syncSectionStatus.
+  ///
+  /// In es, this message translates to:
+  /// **'Estado por entidad'**
+  String get syncSectionStatus;
+
+  /// No description provided for @syncSectionCases.
+  ///
+  /// In es, this message translates to:
+  /// **'Casos replicados'**
+  String get syncSectionCases;
+
+  /// No description provided for @syncSectionErrors.
+  ///
+  /// In es, this message translates to:
+  /// **'Errores de sincronización'**
+  String get syncSectionErrors;
+
+  /// No description provided for @syncColEntity.
+  ///
+  /// In es, this message translates to:
+  /// **'Entidad'**
+  String get syncColEntity;
+
+  /// No description provided for @syncColLastSync.
+  ///
+  /// In es, this message translates to:
+  /// **'Última sincronización'**
+  String get syncColLastSync;
+
+  /// No description provided for @syncColRowsApplied.
+  ///
+  /// In es, this message translates to:
+  /// **'Filas aplicadas'**
+  String get syncColRowsApplied;
+
+  /// No description provided for @syncColRowsErrored.
+  ///
+  /// In es, this message translates to:
+  /// **'Filas con error'**
+  String get syncColRowsErrored;
+
+  /// No description provided for @syncColPendingErrors.
+  ///
+  /// In es, this message translates to:
+  /// **'Errores pendientes'**
+  String get syncColPendingErrors;
+
+  /// No description provided for @syncColLastReconcile.
+  ///
+  /// In es, this message translates to:
+  /// **'Última conciliación'**
+  String get syncColLastReconcile;
+
+  /// No description provided for @syncColReconcileSummary.
+  ///
+  /// In es, this message translates to:
+  /// **'Resumen de conciliación'**
+  String get syncColReconcileSummary;
+
+  /// No description provided for @syncColCaseId.
+  ///
+  /// In es, this message translates to:
+  /// **'Caso'**
+  String get syncColCaseId;
+
+  /// No description provided for @syncColCaseName.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre'**
+  String get syncColCaseName;
+
+  /// No description provided for @syncColCaseStatus.
+  ///
+  /// In es, this message translates to:
+  /// **'Estado'**
+  String get syncColCaseStatus;
+
+  /// No description provided for @syncColCaseUpdatedAt.
+  ///
+  /// In es, this message translates to:
+  /// **'Actualizado'**
+  String get syncColCaseUpdatedAt;
+
+  /// No description provided for @syncColSourceTable.
+  ///
+  /// In es, this message translates to:
+  /// **'Tabla origen'**
+  String get syncColSourceTable;
+
+  /// No description provided for @syncColItemKey.
+  ///
+  /// In es, this message translates to:
+  /// **'Clave del elemento'**
+  String get syncColItemKey;
+
+  /// No description provided for @syncColErrorCode.
+  ///
+  /// In es, this message translates to:
+  /// **'Código de error'**
+  String get syncColErrorCode;
+
+  /// No description provided for @syncColErrorMessage.
+  ///
+  /// In es, this message translates to:
+  /// **'Mensaje de error'**
+  String get syncColErrorMessage;
+
+  /// No description provided for @syncColAttempts.
+  ///
+  /// In es, this message translates to:
+  /// **'Intentos'**
+  String get syncColAttempts;
+
+  /// No description provided for @syncColCreatedAt.
+  ///
+  /// In es, this message translates to:
+  /// **'Creado'**
+  String get syncColCreatedAt;
+
+  /// No description provided for @syncColState.
+  ///
+  /// In es, this message translates to:
+  /// **'Estado'**
+  String get syncColState;
+
+  /// No description provided for @syncHealthy.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin errores'**
+  String get syncHealthy;
+
+  /// No description provided for @syncPending.
+  ///
+  /// In es, this message translates to:
+  /// **'Errores pendientes'**
+  String get syncPending;
+
+  /// No description provided for @syncPendingCount.
+  ///
+  /// In es, this message translates to:
+  /// **'{count} pendientes'**
+  String syncPendingCount(int count);
+
+  /// No description provided for @syncNever.
+  ///
+  /// In es, this message translates to:
+  /// **'Nunca'**
+  String get syncNever;
+
+  /// No description provided for @syncEmptyStatus.
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no se ha ejecutado ninguna sincronización.'**
+  String get syncEmptyStatus;
+
+  /// No description provided for @syncEmptyCases.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay casos replicados para mostrar.'**
+  String get syncEmptyCases;
+
+  /// No description provided for @syncEmptyErrors.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay errores de sincronización para mostrar.'**
+  String get syncEmptyErrors;
+
+  /// No description provided for @syncFilterStatus.
+  ///
+  /// In es, this message translates to:
+  /// **'Estado'**
+  String get syncFilterStatus;
+
+  /// No description provided for @syncFilterState.
+  ///
+  /// In es, this message translates to:
+  /// **'Estado'**
+  String get syncFilterState;
+
+  /// No description provided for @syncFilterAll.
+  ///
+  /// In es, this message translates to:
+  /// **'Todos'**
+  String get syncFilterAll;
+
+  /// No description provided for @syncStatePendiente.
+  ///
+  /// In es, this message translates to:
+  /// **'Pendiente'**
+  String get syncStatePendiente;
+
+  /// No description provided for @syncStateReprocesado.
+  ///
+  /// In es, this message translates to:
+  /// **'Reprocesado'**
+  String get syncStateReprocesado;
+
+  /// No description provided for @syncStateDescartado.
+  ///
+  /// In es, this message translates to:
+  /// **'Descartado'**
+  String get syncStateDescartado;
+
+  /// No description provided for @syncErrSyncDisabled.
+  ///
+  /// In es, this message translates to:
+  /// **'La sincronización con Oracle está deshabilitada en este entorno.'**
+  String get syncErrSyncDisabled;
+
+  /// No description provided for @syncErrOracleUnavailable.
+  ///
+  /// In es, this message translates to:
+  /// **'La base de datos Oracle no está disponible en este momento. Inténtalo más tarde.'**
+  String get syncErrOracleUnavailable;
+
+  /// No description provided for @syncErrOracleQueryFailed.
+  ///
+  /// In es, this message translates to:
+  /// **'La consulta a Oracle falló. Inténtalo de nuevo o revisa la réplica.'**
+  String get syncErrOracleQueryFailed;
+
+  /// No description provided for @syncErrOracleTimeout.
+  ///
+  /// In es, this message translates to:
+  /// **'La consulta a Oracle tardó más de 20 segundos y fue cancelada.'**
+  String get syncErrOracleTimeout;
+
+  /// No description provided for @syncErrGeneric.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron cargar los datos de sincronización.'**
+  String get syncErrGeneric;
 }
 
 class _AppLocalizationsDelegate

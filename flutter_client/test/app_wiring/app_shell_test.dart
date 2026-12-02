@@ -142,6 +142,7 @@ List<String> _baseLabels(AppLocalizations l, ProfileGroup? group) {
         NavEntry.profile => l.navProfile,
         NavEntry.adminUsers => l.navUsers,
         NavEntry.adminStats => l.navStats,
+        NavEntry.adminSync => l.navSync,
       },
   ];
 }

@@ -13,17 +13,20 @@ import 'package:belen_star/features/case_map/bloc/case_map_bloc.dart';
 import 'package:belen_star/features/case_map/data/case_map_repository.dart';
 import 'package:belen_star/features/case_map/presentation/case_map_sighting_list.dart';
 import 'package:belen_star/features/case_map/presentation/case_map_view.dart';
+import 'package:belen_star/features/case_map/presentation/sighting_detail_panel.dart';
 import 'package:belen_star/l10n/app_localizations.dart';
 
 /// Matches `CaseMapSlotBuilder` of the case detail screen. Shows the Case_Map
 /// only to staff and the Case_Owner (Req 9.10).
 Widget buildCaseMapSlot(
-        BuildContext context, CaseRecord record, CaseCapabilities caps) =>
-    CaseMapSection(
-      key: ValueKey('case-map-${record.caseId}'),
-      record: record,
-      capabilities: caps,
-    );
+  BuildContext context,
+  CaseRecord record,
+  CaseCapabilities caps,
+) => CaseMapSection(
+  key: ValueKey('case-map-${record.caseId}'),
+  record: record,
+  capabilities: caps,
+);
 
 enum _Load { loading, ready, forbidden, failure }
 
@@ -79,15 +82,17 @@ class _CaseMapSectionState extends State<CaseMapSection> {
       final list = await repo.sightings(widget.record.caseId);
       if (!mounted) return;
       final d = widget.record.data;
-      _bloc.add(Loaded(
-        lastSeen: MapMarker(
-          kind: MarkerKind.lastSeen,
-          lat: d.lat,
-          lon: d.lon,
-          time: d.lastSeenAt,
+      _bloc.add(
+        Loaded(
+          lastSeen: MapMarker(
+            kind: MarkerKind.lastSeen,
+            lat: d.lat,
+            lon: d.lon,
+            time: d.lastSeenAt,
+          ),
+          sightings: List<Sighting>.unmodifiable(list),
         ),
-        sightings: List<Sighting>.unmodifiable(list),
-      ));
+      );
       setState(() => _load = _Load.ready);
     } on ForbiddenFailure {
       if (mounted) setState(() => _load = _Load.forbidden);
@@ -116,11 +121,13 @@ class _CaseMapSectionState extends State<CaseMapSection> {
           key: const Key('map-not-available'),
           child: Padding(
             padding: const EdgeInsets.all(16),
-            child: Row(children: [
-              const Icon(Icons.lock_outline),
-              const SizedBox(width: 12),
-              Expanded(child: Text(l10n.casesNotAvailable)),
-            ]),
+            child: Row(
+              children: [
+                const Icon(Icons.lock_outline),
+                const SizedBox(width: 12),
+                Expanded(child: Text(l10n.casesNotAvailable)),
+              ],
+            ),
           ),
         );
       case _Load.failure:
@@ -134,7 +141,9 @@ class _CaseMapSectionState extends State<CaseMapSection> {
                 Text(_failure?.message ?? l10n.commonError),
                 const SizedBox(height: 8),
                 OutlinedButton(
-                    onPressed: _fetch, child: Text(l10n.actionRetry)),
+                  onPressed: _fetch,
+                  child: Text(l10n.actionRetry),
+                ),
               ],
             ),
           ),
@@ -153,18 +162,19 @@ class _MapSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const Column(
-        key: Key('map-skeleton'),
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SkeletonBox(height: 32),
-          SizedBox(height: 8),
-          SkeletonBox(
-              height: kMapMinHeight,
-              borderRadius: BorderRadius.all(Radius.circular(12))),
-          SizedBox(height: 8),
-          SkeletonBox(height: 72),
-        ],
-      );
+    key: Key('map-skeleton'),
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      SkeletonBox(height: 32),
+      SizedBox(height: 8),
+      SkeletonBox(
+        height: kMapMinHeight,
+        borderRadius: BorderRadius.all(Radius.circular(12)),
+      ),
+      SizedBox(height: 8),
+      SkeletonBox(height: 72),
+    ],
+  );
 }
 
 class _Ready extends StatelessWidget {
@@ -186,12 +196,19 @@ class _Ready extends StatelessWidget {
       tileProvider: tileProvider,
     );
     final list = CaseMapSightingList(key: listKey);
+    final panel = _SelectedSightingPanel(scrollIntoView: !beside);
 
     if (beside) {
       return Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(flex: 3, child: map),
+          Expanded(
+            flex: 3,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [map, panel],
+            ),
+          ),
           const SizedBox(width: 16),
           Expanded(
             flex: 2,
@@ -205,7 +222,72 @@ class _Ready extends StatelessWidget {
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [map, const SizedBox(height: 16), list],
+      children: [map, panel, const SizedBox(height: 16), list],
+    );
+  }
+}
+
+/// Resolves the selected sighting from the bloc and shows its detail panel
+/// below the map. Reserves no space when nothing is selected (Req 1.3, 2.5).
+class _SelectedSightingPanel extends StatefulWidget {
+  const _SelectedSightingPanel({required this.scrollIntoView});
+
+  /// True in the Narrow_Layout, where the panel is scrolled into view when a
+  /// selection appears (Req 2.6).
+  final bool scrollIntoView;
+
+  @override
+  State<_SelectedSightingPanel> createState() => _SelectedSightingPanelState();
+}
+
+class _SelectedSightingPanelState extends State<_SelectedSightingPanel> {
+  final GlobalKey _panelKey = GlobalKey();
+
+  static Sighting? _resolve(CaseMapState s) {
+    final id = s.selectedId;
+    if (id == null) return null;
+    for (final x in s.visible) {
+      if (x.sightingId == id) return x;
+    }
+    return null;
+  }
+
+  void _revealPanel() {
+    final ctx = _panelKey.currentContext;
+    if (ctx == null) return;
+    Scrollable.ensureVisible(
+      ctx,
+      duration: reduceMotion(ctx) ? Duration.zero : kPageTransitionDuration,
+      curve: Curves.easeOut,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocConsumer<CaseMapBloc, CaseMapState>(
+      listenWhen: (p, c) =>
+          widget.scrollIntoView &&
+          p.selectedId != c.selectedId &&
+          _resolve(c) != null,
+      listener: (context, state) =>
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _revealPanel();
+          }),
+      buildWhen: (p, c) => _resolve(p) != _resolve(c),
+      builder: (context, state) {
+        final sighting = _resolve(state);
+        if (sighting == null) return const SizedBox.shrink();
+        return Padding(
+          key: _panelKey,
+          padding: const EdgeInsets.only(top: 16),
+          child: SightingDetailPanel(
+            key: ValueKey('sighting-detail-${sighting.sightingId}'),
+            sighting: sighting,
+            onClose: () =>
+                context.read<CaseMapBloc>().add(const SelectionCleared()),
+          ),
+        );
+      },
     );
   }
 }

@@ -26,10 +26,11 @@ class CaseFollowUpScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-        create: (c) => CaseDetailBloc(c.read<CasesRepository>(), viewer)
+    create: (c) =>
+        CaseDetailBloc(c.read<CasesRepository>(), viewer)
           ..add(CaseDetailOpened(caseId)),
-        child: _FollowUpView(onBackToCase: onBackToCase),
-      );
+    child: _FollowUpView(onBackToCase: onBackToCase),
+  );
 }
 
 class _FollowUpView extends StatelessWidget {
@@ -45,10 +46,11 @@ class _FollowUpView extends StatelessWidget {
         switch (state.status) {
           case CaseDetailStatus.loading:
             return const Padding(
-                padding: EdgeInsets.all(16), child: LoadingSkeleton());
+              padding: EdgeInsets.all(16),
+              child: LoadingSkeleton(),
+            );
           case CaseDetailStatus.notAvailable:
-            return _Message(
-                text: l10n.casesNotAvailable, onBack: onBackToCase);
+            return _Message(text: l10n.casesNotAvailable, onBack: onBackToCase);
           case CaseDetailStatus.failure:
             return ErrorRetry(
               message: state.failure?.message ?? l10n.commonError,
@@ -63,15 +65,20 @@ class _FollowUpView extends StatelessWidget {
             return Align(
               alignment: Alignment.topCenter,
               child: ConstrainedBox(
-                constraints:
-                    const BoxConstraints(maxWidth: Breakpoint.maxContentWidth),
+                constraints: const BoxConstraints(
+                  maxWidth: Breakpoint.maxContentWidth,
+                ),
                 child: ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
-                    Text(l10n.mapFollowUpTitle,
-                        style: Theme.of(context).textTheme.headlineSmall),
-                    Text(record.data.fullName,
-                        style: Theme.of(context).textTheme.titleMedium),
+                    Text(
+                      l10n.mapFollowUpTitle,
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    Text(
+                      record.data.fullName,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
                     const SizedBox(height: 8),
                     Align(
                       alignment: Alignment.centerLeft,
@@ -86,8 +93,10 @@ class _FollowUpView extends StatelessWidget {
                     if (caps.showMap)
                       buildCaseMapSlot(context, record, caps)
                     else
-                      Text(l10n.casesNotAvailable,
-                          key: const Key('follow-up-no-map')),
+                      Text(
+                        l10n.casesNotAvailable,
+                        key: const Key('follow-up-no-map'),
+                      ),
                   ],
                 ),
               ),
@@ -106,18 +115,18 @@ class _Message extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.lock_outline, size: 40),
-            const SizedBox(height: 8),
-            Text(text, key: const Key('follow-up-not-available')),
-            const SizedBox(height: 12),
-            TextButton(
-              onPressed: onBack,
-              child: Text(AppLocalizations.of(context)!.casesBackToList),
-            ),
-          ],
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.lock_outline, size: 40),
+        const SizedBox(height: 8),
+        Text(text, key: const Key('follow-up-not-available')),
+        const SizedBox(height: 12),
+        TextButton(
+          onPressed: onBack,
+          child: Text(AppLocalizations.of(context)!.casesBackToList),
         ),
-      );
+      ],
+    ),
+  );
 }

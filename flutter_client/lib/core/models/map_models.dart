@@ -17,16 +17,16 @@ class MapMarker extends Equatable {
   });
 
   factory MapMarker.fromJson(Map<String, dynamic> json) => MapMarker(
-        kind: json['kind'] == 'sighting'
-            ? MarkerKind.sighting
-            : MarkerKind.lastSeen,
-        lat: doubleOr(json['lat']),
-        lon: doubleOr(json['lon']),
-        time: dateOrNull(json['time']),
-        sightingId: strOrNull(json['sightingId']),
-        order: intOrNull(json['order']),
-        likelyMatch: boolOr(json['likelyMatch']),
-      );
+    kind: json['kind'] == 'sighting'
+        ? MarkerKind.sighting
+        : MarkerKind.lastSeen,
+    lat: doubleOr(json['lat']),
+    lon: doubleOr(json['lon']),
+    time: dateOrNull(json['time']),
+    sightingId: strOrNull(json['sightingId']),
+    order: intOrNull(json['order']),
+    likelyMatch: boolOr(json['likelyMatch']),
+  );
 
   final MarkerKind kind;
   final double lat;
@@ -37,18 +37,25 @@ class MapMarker extends Equatable {
   final bool likelyMatch;
 
   Map<String, dynamic> toJson() => compact({
-        'kind': kind == MarkerKind.sighting ? 'sighting' : 'lastSeen',
-        'lat': lat,
-        'lon': lon,
-        'time': isoOrNull(time),
-        'sightingId': sightingId,
-        'order': order,
-        'likelyMatch': likelyMatch,
-      });
+    'kind': kind == MarkerKind.sighting ? 'sighting' : 'lastSeen',
+    'lat': lat,
+    'lon': lon,
+    'time': isoOrNull(time),
+    'sightingId': sightingId,
+    'order': order,
+    'likelyMatch': likelyMatch,
+  });
 
   @override
-  List<Object?> get props =>
-      [kind, lat, lon, time, sightingId, order, likelyMatch];
+  List<Object?> get props => [
+    kind,
+    lat,
+    lon,
+    time,
+    sightingId,
+    order,
+    likelyMatch,
+  ];
 }
 
 enum FilterKind {
@@ -74,20 +81,20 @@ class SightingFilter extends Equatable {
   const SightingFilter({this.kind = FilterKind.all, this.from, this.to});
 
   factory SightingFilter.fromJson(Map<String, dynamic> json) => SightingFilter(
-        kind: FilterKind.parse(json['kind']),
-        from: dateOrNull(json['from']),
-        to: dateOrNull(json['to']),
-      );
+    kind: FilterKind.parse(json['kind']),
+    from: dateOrNull(json['from']),
+    to: dateOrNull(json['to']),
+  );
 
   final FilterKind kind;
   final DateTime? from;
   final DateTime? to;
 
   Map<String, dynamic> toJson() => compact({
-        'kind': kind.wire,
-        'from': isoOrNull(from),
-        'to': isoOrNull(to),
-      });
+    'kind': kind.wire,
+    'from': isoOrNull(from),
+    'to': isoOrNull(to),
+  });
 
   @override
   List<Object?> get props => [kind, from, to];

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:belen_star/core/theme/app_theme.dart';
 import 'package:belen_star/core/models/admin_models.dart';
 import 'package:belen_star/core/models/user_models.dart';
 import 'package:belen_star/core/network/failure.dart';
@@ -53,6 +54,20 @@ class FakeAdminRepo implements AdminRepository {
     statsCalls.add('${userSub ?? 'global'}:${range.fromParam}:${range.toParam}');
     return const AdminStats(from: 'f', to: 't', casesCreated: 7);
   }
+
+  @override
+  Future<SyncPage<SyncStatusRow>> syncStatus() async =>
+      const SyncPage<SyncStatusRow>([], null);
+
+  @override
+  Future<SyncPage<SyncedCaseRow>> syncCases(
+          {String? status, int limit = 25, String? nextToken}) async =>
+      const SyncPage<SyncedCaseRow>([], null);
+
+  @override
+  Future<SyncPage<SyncErrorRow>> syncErrors(
+          {String? state, int limit = 25, String? nextToken}) async =>
+      const SyncPage<SyncErrorRow>([], null);
 }
 
 Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 20));
@@ -150,7 +165,9 @@ void main() {
     await bloc.close();
   });
 
+  // Redesign: screens read AppTokens, so the host needs the app theme.
   Widget host(Widget child) => MaterialApp(
+        theme: AppTheme.light(),
         locale: const Locale('en'),
         localizationsDelegates: const [
           AppLocalizations.delegate,

@@ -8,7 +8,7 @@ import 'browser_metadata.dart';
 /// locale change (Req 21.5, 21.8).
 class AppNameSync extends StatefulWidget {
   AppNameSync({super.key, required this.child, BrowserMetadata? metadata})
-      : metadata = metadata ?? BrowserMetadata();
+    : metadata = metadata ?? BrowserMetadata();
 
   final Widget child;
   final BrowserMetadata metadata;

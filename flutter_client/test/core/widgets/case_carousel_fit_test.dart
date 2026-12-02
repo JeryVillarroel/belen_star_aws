@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:belen_star/core/models/case_models.dart';
+import 'package:belen_star/core/widgets/status_badge.dart';
 import 'package:belen_star/features/portal/presentation/portal_widgets.dart';
 import 'package:belen_star/l10n/app_localizations.dart';
 
@@ -67,7 +68,7 @@ void main() {
       // Facts content is fully inside the item and the fixed carousel height.
       final Finder name = find.descendant(of: first, matching: find.text('Maria Fernanda Lopez 0'));
       final Finder age = find.descendant(of: first, matching: find.textContaining('30'));
-      final Finder status = find.descendant(of: first, matching: find.byType(Chip));
+      final Finder status = find.descendant(of: first, matching: find.byType(StatusBadge));
       for (final Finder f in <Finder>[name, age, status]) {
         expect(f, findsOneWidget);
         final Rect r = t.getRect(f);

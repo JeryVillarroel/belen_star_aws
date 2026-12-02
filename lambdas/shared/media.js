@@ -4,7 +4,12 @@ const { S3Client, PutObjectCommand, GetObjectCommand } = require('@aws-sdk/clien
 const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
 const { HttpError } = require('./http');
 
-const s3 = new S3Client({});
+// Sin checksums por defecto: desde el SDK 3.729 se añaden al PutObject y la URL
+// prefirmada deja de ser válida para clientes que no los envían.
+const s3 = new S3Client({
+  requestChecksumCalculation: 'WHEN_REQUIRED',
+  responseChecksumValidation: 'WHEN_REQUIRED',
+});
 const BUCKET = process.env.MEDIA_BUCKET;
 const IMAGE_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png' };
 const VIDEO_TYPES = { 'video/mp4': 'mp4' };
@@ -25,7 +30,11 @@ async function presignUpload(prefix, contentType, allowVideo, expiresIn = UPLOAD
   const key = `${prefix}/${randomUUID()}.${ext}`;
   const params = { Bucket: BUCKET, Key: key, ContentType: contentType };
   if (contentLength !== undefined) params.ContentLength = contentLength;
-  const url = await getSignedUrl(s3, new PutObjectCommand(params), { expiresIn });
+  const url = await getSignedUrl(s3, new PutObjectCommand(params), {
+    expiresIn,
+    // El presigner no firma content-type por defecto; se firma para que S3 exija el mismo tipo.
+    signableHeaders: new Set(['content-type']),
+  });
   return { key, uploadUrl: url, contentType, expiresInSeconds: expiresIn };
 }
 

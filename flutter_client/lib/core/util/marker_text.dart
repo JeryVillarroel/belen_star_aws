@@ -6,8 +6,10 @@ const String scoreNotAvailableLabel = 'Puntaje no disponible';
 
 /// Truncates [description] to at most 140 characters (a prefix of the
 /// original). Does not split a surrogate pair.
-String truncateDescription(String? description,
-    {int max = markerSummaryMaxChars}) {
+String truncateDescription(
+  String? description, {
+  int max = markerSummaryMaxChars,
+}) {
   final String text = description ?? '';
   if (text.length <= max) return text;
   int end = max;

@@ -22,13 +22,10 @@ class SiteConfig extends Equatable {
   }
 
   Map<String, dynamic> toJson() => compact({
-        'contactEmail': contactEmail,
-        'responseTimeText': {
-          'es': responseTimeTextEs,
-          'en': responseTimeTextEn,
-        },
-        'version': version,
-      });
+    'contactEmail': contactEmail,
+    'responseTimeText': {'es': responseTimeTextEs, 'en': responseTimeTextEn},
+    'version': version,
+  });
 
   final String? contactEmail;
   final String responseTimeTextEs;
@@ -36,6 +33,10 @@ class SiteConfig extends Equatable {
   final String? version;
 
   @override
-  List<Object?> get props =>
-      [contactEmail, responseTimeTextEs, responseTimeTextEn, version];
+  List<Object?> get props => [
+    contactEmail,
+    responseTimeTextEs,
+    responseTimeTextEn,
+    version,
+  ];
 }

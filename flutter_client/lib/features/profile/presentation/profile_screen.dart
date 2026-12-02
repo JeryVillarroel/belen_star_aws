@@ -3,6 +3,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:belen_star/core/models/user_models.dart';
+import 'package:belen_star/core/theme/app_tokens.dart';
+import 'package:belen_star/core/widgets/app_form_field.dart';
+import 'package:belen_star/core/widgets/app_snack_bar.dart';
+import 'package:belen_star/core/widgets/bordered_card.dart';
+import 'package:belen_star/core/widgets/section_header.dart';
 import 'package:belen_star/features/auth/presentation/auth_widgets.dart';
 import 'package:belen_star/features/profile/bloc/profile_bloc.dart';
 import 'package:belen_star/features/settings/bloc/settings_cubit.dart';
@@ -93,14 +98,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (s.phoneTaken) _fill(s.profile); // Keep previous values (Req 7.6).
     if (s.saveCount > 0 && s.failure == null && s.fieldErrors.isEmpty) {
       _fill(s.profile);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n.profileSaved)));
+      showFeedbackSnackBar(ScaffoldMessenger.of(context), l10n.profileSaved);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final tokens = Theme.of(context).extension<AppTokens>()!;
     return BlocConsumer<ProfileBloc, ProfileState>(
       listenWhen: (a, b) =>
           a.saveCount != b.saveCount ||
@@ -116,7 +121,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 560),
               child: ListView(
-                padding: const EdgeInsets.all(24),
+                padding: AppTokens.padding24,
                 children: [
                   if (s.status == ProfileStatus.loading ||
                       s.status == ProfileStatus.initial)
@@ -125,18 +130,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   if (s.failure != null && !s.phoneTaken)
                     AuthMessage(s.failure!.message),
                   if (p != null) ..._form(context, l10n, s, p),
-                  const SizedBox(height: 24),
-                  Text(l10n.profileAppearance,
-                      style: Theme.of(context).textTheme.titleMedium),
-                  const SizedBox(height: 12),
-                  Text(l10n.theme),
-                  const SizedBox(height: 8),
-                  const _ThemeSelector(),
-                  const SizedBox(height: 16),
-                  Text(l10n.language),
-                  const SizedBox(height: 8),
-                  const Align(
-                      alignment: Alignment.centerLeft, child: LanguageSwitch()),
+                  const SizedBox(height: kSectionSpacing),
+                  BorderedCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SectionHeader(title: l10n.profileAppearance),
+                        const SizedBox(height: AppTokens.space12),
+                        Text(l10n.theme, style: tokens.label),
+                        const SizedBox(height: AppTokens.space8),
+                        const _ThemeSelector(),
+                        const SizedBox(height: AppTokens.space16),
+                        Text(l10n.language, style: tokens.label),
+                        const SizedBox(height: AppTokens.space8),
+                        const Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: LanguageSwitch(),
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -149,87 +162,106 @@ class _ProfileScreenState extends State<ProfileScreen> {
   List<Widget> _form(BuildContext context, AppLocalizations l10n,
       ProfileState s, UserProfile p) {
     final saving = s.status == ProfileStatus.saving;
+    final theme = Theme.of(context);
+    final tokens = theme.extension<AppTokens>()!;
+    const gap = SizedBox(height: AppTokens.space12);
     return [
-      Row(children: [
-        Icon(
-          p.whatsappVerified ? Icons.verified : Icons.warning_amber_rounded,
-          size: 20,
+      BorderedCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SectionHeader(title: l10n.profileTitle),
+            const SizedBox(height: AppTokens.space12),
+            Row(children: [
+              Icon(
+                p.whatsappVerified
+                    ? Icons.verified
+                    : Icons.warning_amber_rounded,
+                size: 20,
+                color: p.whatsappVerified
+                    ? theme.colorScheme.primary
+                    : theme.colorScheme.error,
+              ),
+              const SizedBox(width: AppTokens.space8),
+              Expanded(
+                child: Text(
+                  p.whatsappVerified
+                      ? l10n.profileWhatsappVerified
+                      : l10n.profileWhatsappNotVerified,
+                  key: const Key('profile-whatsapp-state'),
+                  style: tokens.body,
+                ),
+              ),
+            ]),
+            const SizedBox(height: AppTokens.space16),
+            InputDecorator(
+              key: const Key('profile-email'),
+              decoration: InputDecoration(
+                labelText: l10n.authEmail,
+                helperText: l10n.profileEmailReadOnly,
+              ),
+              child: Text(p.email, style: tokens.body),
+            ),
+            gap,
+            AppFormField(
+              key: const Key('profile-fullName'),
+              controller: _fullName,
+              label: l10n.authFullName,
+              autovalidateMode: AutovalidateMode.always,
+              validator: authBlocError(
+                  authFieldError(l10n, s.fieldErrors, 'fullName')),
+            ),
+            gap,
+            AppFormField(
+              key: const Key('profile-phone'),
+              controller: _phone,
+              label: l10n.authPhone,
+              keyboardType: TextInputType.phone,
+              autovalidateMode: AutovalidateMode.always,
+              validator:
+                  authBlocError(authFieldError(l10n, s.fieldErrors, 'phone')),
+            ),
+            gap,
+            AppFormField(
+              key: const Key('profile-country'),
+              controller: _country,
+              label: l10n.authCountry,
+              textCapitalization: TextCapitalization.characters,
+              autovalidateMode: AutovalidateMode.always,
+              validator: authBlocError(
+                  authFieldError(l10n, s.fieldErrors, 'country')),
+            ),
+            gap,
+            AppFormField(
+              key: const Key('profile-document'),
+              controller: _document,
+              label: l10n.authDocument,
+              autovalidateMode: AutovalidateMode.always,
+              validator: authBlocError(
+                  authFieldError(l10n, s.fieldErrors, 'document')),
+            ),
+            gap,
+            InputDecorator(
+              decoration: InputDecoration(labelText: l10n.authProfile),
+              child: Text(p.profile, style: tokens.body),
+            ),
+            const SizedBox(height: AppTokens.space16),
+            FilledButton(
+              key: const Key('profile-save'),
+              onPressed: saving ? null : () => _save(p),
+              child: Text(l10n.actionSave),
+            ),
+            if (saving)
+              const Padding(
+                padding: EdgeInsetsDirectional.only(top: AppTokens.space12),
+                child: LinearProgressIndicator(),
+              ),
+          ],
         ),
-        const SizedBox(width: 8),
-        Text(
-          p.whatsappVerified
-              ? l10n.profileWhatsappVerified
-              : l10n.profileWhatsappNotVerified,
-          key: const Key('profile-whatsapp-state'),
-        ),
-      ]),
-      const SizedBox(height: 16),
-      InputDecorator(
-        key: const Key('profile-email'),
-        decoration: InputDecoration(
-          labelText: l10n.authEmail,
-          helperText: l10n.profileEmailReadOnly,
-        ),
-        child: Text(p.email),
       ),
-      const SizedBox(height: 12),
-      TextField(
-        key: const Key('profile-fullName'),
-        controller: _fullName,
-        decoration: InputDecoration(
-          labelText: l10n.authFullName,
-          errorText: authFieldError(l10n, s.fieldErrors, 'fullName'),
-        ),
-      ),
-      const SizedBox(height: 12),
-      TextField(
-        key: const Key('profile-phone'),
-        controller: _phone,
-        keyboardType: TextInputType.phone,
-        decoration: InputDecoration(
-          labelText: l10n.authPhone,
-          errorText: authFieldError(l10n, s.fieldErrors, 'phone'),
-        ),
-      ),
-      const SizedBox(height: 12),
-      TextField(
-        key: const Key('profile-country'),
-        controller: _country,
-        textCapitalization: TextCapitalization.characters,
-        decoration: InputDecoration(
-          labelText: l10n.authCountry,
-          errorText: authFieldError(l10n, s.fieldErrors, 'country'),
-        ),
-      ),
-      const SizedBox(height: 12),
-      TextField(
-        key: const Key('profile-document'),
-        controller: _document,
-        decoration: InputDecoration(
-          labelText: l10n.authDocument,
-          errorText: authFieldError(l10n, s.fieldErrors, 'document'),
-        ),
-      ),
-      const SizedBox(height: 12),
-      InputDecorator(
-        decoration: InputDecoration(labelText: l10n.authProfile),
-        child: Text(p.profile),
-      ),
-      const SizedBox(height: 16),
-      FilledButton(
-        key: const Key('profile-save'),
-        onPressed: saving ? null : () => _save(p),
-        child: Text(l10n.actionSave),
-      ),
-      if (saving)
-        const Padding(
-          padding: EdgeInsets.only(top: 12),
-          child: LinearProgressIndicator(),
-        ),
     ];
   }
 }
-
 /// Theme mode selector (Req 2.4, 7.8).
 class _ThemeSelector extends StatelessWidget {
   const _ThemeSelector();

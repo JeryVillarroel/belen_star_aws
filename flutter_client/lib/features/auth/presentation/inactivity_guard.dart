@@ -1,4 +1,4 @@
-﻿import 'package:belen_star/features/auth/bloc/auth_bloc.dart';
+import 'package:belen_star/features/auth/bloc/auth_bloc.dart';
 import 'package:belen_star/features/auth/bloc/inactivity_controller.dart';
 import 'package:belen_star/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -77,7 +77,10 @@ class _InactivityGuardState extends State<InactivityGuard> {
               children: [
                 child!,
                 if (warning) ...[
-                  const ModalBarrier(dismissible: false, color: Colors.black54),
+                  ModalBarrier(
+                    dismissible: false,
+                    color: Theme.of(context).colorScheme.scrim.withValues(alpha: 0.54),
+                  ),
                   _ConfirmDialog(onConfirm: _controller.confirm),
                 ],
               ],

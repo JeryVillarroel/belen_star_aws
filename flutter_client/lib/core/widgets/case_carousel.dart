@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'package:belen_star/core/layout/breakpoints.dart';
 import 'package:belen_star/core/layout/motion.dart';
+import 'package:belen_star/core/theme/app_tokens.dart';
 import 'package:belen_star/core/util/auto_advance_controller.dart';
 
 /// Fixed height of the carousel (Req 9.3).
@@ -38,12 +39,18 @@ class CaseCarousel<T> extends StatefulWidget {
     required this.onSelect,
     required this.semanticLabel,
     this.carouselKey,
+    this.enableSplash = true,
   });
+
+  /// False lets interactive children (buttons) receive taps: the default
+  /// splash layer of `CarouselView` sits above the item and swallows them.
+  final bool enableSplash;
 
   final List<T> items;
 
   /// Builds one item; `photoWidth` is the fixed width of the photo box.
-  final Widget Function(BuildContext context, T item, double photoWidth) itemBuilder;
+  final Widget Function(BuildContext context, T item, double photoWidth)
+  itemBuilder;
   final ValueChanged<T> onSelect;
   final String semanticLabel;
 
@@ -99,7 +106,8 @@ class _CaseCarouselState<T> extends State<CaseCarousel<T>> {
   }
 
   bool _onScroll(ScrollNotification notification) {
-    if (notification is ScrollStartNotification && notification.dragDetails != null) {
+    if (notification is ScrollStartNotification &&
+        notification.dragDetails != null) {
       _dragging = true;
     } else if (notification is ScrollEndNotification) {
       if (_dragging && _itemExtent > 0) {
@@ -122,7 +130,10 @@ class _CaseCarouselState<T> extends State<CaseCarousel<T>> {
         height: kPortalCarouselHeight,
         child: LayoutBuilder(
           builder: (BuildContext context, BoxConstraints constraints) {
-            final extents = portalCarouselExtents(constraints.maxWidth, reduced: reduced);
+            final extents = portalCarouselExtents(
+              constraints.maxWidth,
+              reduced: reduced,
+            );
             _itemExtent = extents.itemExtent;
             return MouseRegion(
               onEnter: (_) => _hovering = true,
@@ -146,10 +157,16 @@ class _CaseCarouselState<T> extends State<CaseCarousel<T>> {
                       key: widget.carouselKey,
                       controller: _controller,
                       itemExtent: extents.itemExtent,
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: AppTokens.radius12,
+                      ),
+                      backgroundColor: Colors.transparent,
                       shrinkExtent: extents.shrinkExtent,
+                      enableSplash: widget.enableSplash,
                       onTap: (int i) => widget.onSelect(items[i]),
                       children: <Widget>[
-                        for (final T c in items) widget.itemBuilder(context, c, extents.itemExtent),
+                        for (final T c in items)
+                          widget.itemBuilder(context, c, extents.itemExtent),
                       ],
                     ),
                   ),

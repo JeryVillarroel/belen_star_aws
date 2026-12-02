@@ -1,4 +1,4 @@
-﻿import 'package:dio/dio.dart';
+import 'package:dio/dio.dart';
 import 'package:belen_star/core/config/app_config.dart';
 import 'package:belen_star/core/network/api_routes.dart';
 import 'package:belen_star/core/network/failure.dart';
@@ -10,11 +10,11 @@ import 'package:belen_star/core/network/token_refresher.dart';
 const Duration kHttpTimeout = Duration(seconds: 30);
 
 BaseOptions _baseOptions([String? baseUrl]) => BaseOptions(
-      baseUrl: baseUrl ?? '',
-      connectTimeout: kHttpTimeout,
-      sendTimeout: kHttpTimeout,
-      receiveTimeout: kHttpTimeout,
-    );
+  baseUrl: baseUrl ?? '',
+  connectTimeout: kHttpTimeout,
+  sendTimeout: kHttpTimeout,
+  receiveTimeout: kHttpTimeout,
+);
 
 /// Dedicated Dio for S3 presigned PUT: no auth, no refresh (Req 12.8).
 Dio createS3Dio({HttpClientAdapter? adapter, bool? logEnabled}) {

@@ -1,3 +1,5 @@
+import 'package:belen_star/core/theme/app_tokens.dart';
+import 'package:belen_star/core/widgets/app_form_field.dart';
 import 'package:belen_star/features/auth/bloc/auth_bloc.dart';
 import 'package:belen_star/features/auth/presentation/auth_widgets.dart';
 import 'package:belen_star/l10n/app_localizations.dart';
@@ -50,35 +52,35 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             title: l10n.authForgotTitle,
             children: [
               Text(l10n.authResetCodeSentHint),
-              const SizedBox(height: 12),
-              if (u.message != null) AuthMessage(u.message!),
-              TextField(
+              const SizedBox(height: AppTokens.space12),
+              AppFormField(
                 key: const Key('reset-code'),
                 controller: _code,
+                label: l10n.authCode,
                 keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                    labelText: l10n.authCode, errorText: err('code')),
+                autovalidateMode: AutovalidateMode.always,
+                validator: authBlocError(err('code')),
               ),
-              const SizedBox(height: 12),
-              TextField(
+              const SizedBox(height: AppTokens.space12),
+              AppFormField(
                 key: const Key('reset-password'),
                 controller: _password,
+                label: l10n.authNewPassword,
                 obscureText: true,
-                decoration: InputDecoration(
-                    labelText: l10n.authNewPassword,
-                    errorText: err('password')),
+                autovalidateMode: AutovalidateMode.always,
+                validator: authBlocError(err('password')),
               ),
-              const SizedBox(height: 16),
-              FilledButton(
+              const SizedBox(height: AppTokens.space16),
+              if (u.message != null) AuthMessage(u.message!),
+              AuthSubmitButton(
                 key: const Key('reset-submit'),
-                onPressed: u.busy
-                    ? null
-                    : () => context.read<AuthBloc>().add(
-                        ForgotPasswordConfirmed(
-                            email: u.email!,
-                            code: _code.text,
-                            newPassword: _password.text)),
-                child: Text(l10n.actionConfirm),
+                busy: u.busy,
+                onPressed: () => context.read<AuthBloc>().add(
+                    ForgotPasswordConfirmed(
+                        email: u.email!,
+                        code: _code.text,
+                        newPassword: _password.text)),
+                label: l10n.actionConfirm,
               ),
             ],
           );
@@ -87,24 +89,24 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           title: l10n.authForgotTitle,
           children: [
             Text(l10n.authResetHint),
-            const SizedBox(height: 12),
-            if (u.message != null) AuthMessage(u.message!),
-            TextField(
+            const SizedBox(height: AppTokens.space12),
+            AppFormField(
               key: const Key('forgot-email'),
               controller: _email,
+              label: l10n.authEmail,
               keyboardType: TextInputType.emailAddress,
-              decoration: InputDecoration(
-                  labelText: l10n.authEmail, errorText: err('email')),
+              autovalidateMode: AutovalidateMode.always,
+              validator: authBlocError(err('email')),
             ),
-            const SizedBox(height: 16),
-            FilledButton(
+            const SizedBox(height: AppTokens.space16),
+            if (u.message != null) AuthMessage(u.message!),
+            AuthSubmitButton(
               key: const Key('forgot-submit'),
-              onPressed: u.busy
-                  ? null
-                  : () => context
-                      .read<AuthBloc>()
-                      .add(ForgotPasswordRequested(_email.text)),
-              child: Text(l10n.authSendCode),
+              busy: u.busy,
+              onPressed: () => context
+                  .read<AuthBloc>()
+                  .add(ForgotPasswordRequested(_email.text)),
+              label: l10n.authSendCode,
             ),
             TextButton(
               onPressed: () => context.go('/login'),

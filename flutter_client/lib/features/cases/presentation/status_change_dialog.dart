@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'package:belen_star/core/domain/reducers.dart';
+import 'package:belen_star/core/theme/app_tokens.dart';
+import 'package:belen_star/core/theme/tokens_fallback.dart';
 import 'package:belen_star/core/util/query_builders.dart';
 import 'package:belen_star/core/validation/case_form_validator.dart';
 import 'package:belen_star/features/cases/presentation/case_widgets.dart';
@@ -55,12 +57,14 @@ class _StatusChangeDialogState extends State<StatusChangeDialog> {
           content: Text(l10n.casesStatusConfirmBody),
           actions: [
             TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: Text(l10n.actionCancel)),
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(l10n.actionCancel),
+            ),
             FilledButton(
-                key: const Key('status-confirm'),
-                onPressed: () => Navigator.pop(ctx, true),
-                child: Text(l10n.actionConfirm)),
+              key: const Key('status-confirm'),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(l10n.actionConfirm),
+            ),
           ],
         ),
       );
@@ -74,66 +78,80 @@ class _StatusChangeDialogState extends State<StatusChangeDialog> {
     final l10n = AppLocalizations.of(context)!;
     final noteError = validateStatusNote(_note.text);
     final enabled = canSubmitStatusChange(
-        currentStatus: widget.currentStatus,
-        selectedStatus: _selected,
-        note: _note.text);
-    return AlertDialog(
-      title: Text(l10n.casesStatusDialogTitle),
-      content: SizedBox(
-        width: 420,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              DropdownButtonFormField<String>(
-                key: const Key('status-select'),
-                initialValue: _selected,
-                isExpanded: true,
-                decoration: InputDecoration(labelText: l10n.casesStatusNew),
-                items: [
-                  for (final s in caseStatusValues)
-                    DropdownMenuItem(
-                        value: s, child: Text(caseStatusLabel(l10n, s))),
-                ],
-                onChanged: (v) => setState(() => _selected = v ?? _selected),
-              ),
-              if (_selected == widget.currentStatus)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text(l10n.casesStatusSame,
-                        style: Theme.of(context).textTheme.bodySmall),
+      currentStatus: widget.currentStatus,
+      selectedStatus: _selected,
+      note: _note.text,
+    );
+    return EnsureAppTokens(
+      child: AlertDialog(
+        title: Text(l10n.casesStatusDialogTitle),
+        content: SizedBox(
+          width: 420,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  key: const Key('status-select'),
+                  iconEnabledColor: Theme.of(context).colorScheme.onSurfaceVariant,
+                  initialValue: _selected,
+                  isExpanded: true,
+                  decoration: InputDecoration(labelText: l10n.casesStatusNew),
+                  items: [
+                    for (final s in caseStatusValues)
+                      DropdownMenuItem(
+                        value: s,
+                        child: Text(caseStatusLabel(l10n, s)),
+                      ),
+                  ],
+                  onChanged: (v) => setState(() => _selected = v ?? _selected),
+                ),
+                if (_selected == widget.currentStatus)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        top: AppTokens.space8,
+                      ),
+                      child: Builder(
+                        builder: (ctx) => Text(
+                          l10n.casesStatusSame,
+                          style: Theme.of(ctx).extension<AppTokens>()!.caption,
+                        ),
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: AppTokens.space12),
+                TextField(
+                  key: const Key('status-note'),
+                  controller: _note,
+                  minLines: 2,
+                  maxLines: 5,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    labelText: l10n.casesStatusNote,
+                    counterText: '${_note.text.length}/$maxStatusNoteLength',
+                    errorText: noteError == null
+                        ? null
+                        : validationMessage(l10n, noteError),
                   ),
                 ),
-              const SizedBox(height: 12),
-              TextField(
-                key: const Key('status-note'),
-                controller: _note,
-                minLines: 2,
-                maxLines: 5,
-                onChanged: (_) => setState(() {}),
-                decoration: InputDecoration(
-                  labelText: l10n.casesStatusNote,
-                  counterText: '${_note.text.length}/$maxStatusNoteLength',
-                  errorText:
-                      noteError == null ? null : validationMessage(l10n, noteError),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
-      ),
-      actions: [
-        TextButton(
+        actions: [
+          TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text(l10n.actionCancel)),
-        FilledButton(
-          key: const Key('status-submit'),
-          onPressed: enabled ? _submit : null,
-          child: Text(l10n.actionSave),
-        ),
-      ],
+            child: Text(l10n.actionCancel),
+          ),
+          FilledButton(
+            key: const Key('status-submit'),
+            onPressed: enabled ? _submit : null,
+            child: Text(l10n.actionSave),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -81,5 +81,6 @@ class AppConfig {
     defaultValue: 'path',
   );
 
-  static String get cognitoEndpoint => 'https://cognito-idp.$region.amazonaws.com/';
+  static String get cognitoEndpoint =>
+      'https://cognito-idp.$region.amazonaws.com/';
 }

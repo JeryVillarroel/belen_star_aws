@@ -18,22 +18,29 @@ const Duration kStaggerMaxDelay = Duration(milliseconds: 300);
 Duration staggerDelay(int index) {
   final ms = index <= 0 ? 0 : index * kStaggerStep.inMilliseconds;
   return Duration(
-      milliseconds: ms > kStaggerMaxDelay.inMilliseconds
-          ? kStaggerMaxDelay.inMilliseconds
-          : ms);
+    milliseconds: ms > kStaggerMaxDelay.inMilliseconds
+        ? kStaggerMaxDelay.inMilliseconds
+        : ms,
+  );
 }
 
 /// Fade and slide transition for route changes. Use with
 /// `CustomTransitionPage` or [AppPageTransitionsBuilder].
-Widget appPageTransition(BuildContext context, Animation<double> animation,
-    Animation<double> secondaryAnimation, Widget child) {
+Widget appPageTransition(
+  BuildContext context,
+  Animation<double> animation,
+  Animation<double> secondaryAnimation,
+  Widget child,
+) {
   if (reduceMotion(context)) return child;
   final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
   return FadeTransition(
     opacity: curved,
     child: SlideTransition(
-      position:
-          Tween(begin: const Offset(0, 0.03), end: Offset.zero).animate(curved),
+      position: Tween(
+        begin: const Offset(0, 0.03),
+        end: Offset.zero,
+      ).animate(curved),
       child: child,
     ),
   );
@@ -45,11 +52,12 @@ class AppPageTransitionsBuilder extends PageTransitionsBuilder {
 
   @override
   Widget buildTransitions<T>(
-      PageRoute<T> route,
-      BuildContext context,
-      Animation<double> animation,
-      Animation<double> secondaryAnimation,
-      Widget child) {
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
     return appPageTransition(context, animation, secondaryAnimation, child);
   }
 }
@@ -79,8 +87,11 @@ class _StaggeredItemState extends State<StaggeredItem>
     _controller = AnimationController(vsync: this, duration: total);
     _anim = CurvedAnimation(
       parent: _controller,
-      curve: Interval(delay.inMilliseconds / total.inMilliseconds, 1,
-          curve: Curves.easeOut),
+      curve: Interval(
+        delay.inMilliseconds / total.inMilliseconds,
+        1,
+        curve: Curves.easeOut,
+      ),
     );
   }
 
@@ -107,8 +118,10 @@ class _StaggeredItemState extends State<StaggeredItem>
     return FadeTransition(
       opacity: _anim,
       child: SlideTransition(
-        position: Tween(begin: const Offset(0, 0.08), end: Offset.zero)
-            .animate(_anim),
+        position: Tween(
+          begin: const Offset(0, 0.08),
+          end: Offset.zero,
+        ).animate(_anim),
         child: widget.child,
       ),
     );
@@ -117,9 +130,9 @@ class _StaggeredItemState extends State<StaggeredItem>
 
 /// Wraps each item of [children] in a [StaggeredItem].
 List<Widget> staggered(List<Widget> children) => [
-      for (var i = 0; i < children.length; i++)
-        StaggeredItem(index: i, child: children[i]),
-    ];
+  for (var i = 0; i < children.length; i++)
+    StaggeredItem(index: i, child: children[i]),
+];
 
 /// Animated placeholder block shown while data loads (Req 3.8).
 class SkeletonBox extends StatefulWidget {
@@ -141,7 +154,9 @@ class SkeletonBox extends StatefulWidget {
 class _SkeletonBoxState extends State<SkeletonBox>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 1200));
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  );
   bool _started = false;
 
   @override

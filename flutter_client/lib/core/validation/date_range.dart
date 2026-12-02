@@ -36,8 +36,8 @@ DateTime? parseDate(String? s) {
 /// Inclusive statistics date range.
 class DateRange {
   DateRange(DateTime from, DateTime to)
-      : from = dateOnly(from),
-        to = dateOnly(to);
+    : from = dateOnly(from),
+      to = dateOnly(to);
 
   final DateTime from;
   final DateTime to;

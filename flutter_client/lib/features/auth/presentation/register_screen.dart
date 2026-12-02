@@ -1,3 +1,5 @@
+import 'package:belen_star/core/theme/app_tokens.dart';
+import 'package:belen_star/core/widgets/app_form_field.dart';
 import 'package:belen_star/features/auth/bloc/auth_bloc.dart';
 import 'package:belen_star/features/auth/presentation/auth_widgets.dart';
 import 'package:belen_star/l10n/app_localizations.dart';
@@ -72,47 +74,51 @@ class _RegisterScreenState extends State<RegisterScreen> {
         return AuthScaffold(
           title: l10n.authRegisterTitle,
           children: [
-            if (u.message != null) AuthMessage(u.message!),
-            TextField(
+            AppFormField(
               key: const Key('reg-name'),
               controller: _name,
-              decoration: InputDecoration(
-                  labelText: l10n.authFullName, errorText: err('fullName')),
+              label: l10n.authFullName,
+              autovalidateMode: AutovalidateMode.always,
+              validator: authBlocError(err('fullName')),
             ),
-            const SizedBox(height: 12),
-            TextField(
+            const SizedBox(height: AppTokens.space12),
+            AppFormField(
               key: const Key('reg-email'),
               controller: _email,
+              label: l10n.authEmail,
               keyboardType: TextInputType.emailAddress,
-              decoration: InputDecoration(
-                  labelText: l10n.authEmail, errorText: err('email')),
+              autovalidateMode: AutovalidateMode.always,
+              validator: authBlocError(err('email')),
             ),
-            const SizedBox(height: 12),
-            TextField(
+            const SizedBox(height: AppTokens.space12),
+            AppFormField(
               key: const Key('reg-phone'),
               controller: _phone,
+              label: l10n.authPhone,
               keyboardType: TextInputType.phone,
-              decoration: InputDecoration(
-                  labelText: l10n.authPhone, errorText: err('phone')),
+              autovalidateMode: AutovalidateMode.always,
+              validator: authBlocError(err('phone')),
             ),
-            const SizedBox(height: 12),
-            TextField(
+            const SizedBox(height: AppTokens.space12),
+            AppFormField(
               key: const Key('reg-country'),
               controller: _country,
-              textCapitalization: TextCapitalization.characters,
-              decoration: InputDecoration(
-                  labelText: l10n.authCountry, errorText: err('country')),
+              label: l10n.authCountry,
+              autovalidateMode: AutovalidateMode.always,
+              validator: authBlocError(err('country')),
             ),
-            const SizedBox(height: 12),
-            TextField(
+            const SizedBox(height: AppTokens.space12),
+            AppFormField(
               key: const Key('reg-document'),
               controller: _document,
-              decoration: InputDecoration(
-                  labelText: l10n.authDocument, errorText: err('document')),
+              label: l10n.authDocument,
+              autovalidateMode: AutovalidateMode.always,
+              validator: authBlocError(err('document')),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppTokens.space12),
             DropdownButtonFormField<String>(
               key: const Key('reg-profile'),
+              iconEnabledColor: Theme.of(context).colorScheme.onSurfaceVariant,
               isExpanded: true,
               initialValue: _profile,
               decoration: InputDecoration(
@@ -127,26 +133,29 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ],
               onChanged: (v) => setState(() => _profile = v),
             ),
-            const SizedBox(height: 12),
-            TextField(
+            const SizedBox(height: AppTokens.space12),
+            AppFormField(
               key: const Key('reg-password'),
               controller: _password,
+              label: l10n.authPassword,
               obscureText: true,
-              onSubmitted: (_) => _submit(),
-              decoration: InputDecoration(
-                  labelText: l10n.authPassword, errorText: err('password')),
+              onFieldSubmitted: (_) => _submit(),
+              autovalidateMode: AutovalidateMode.always,
+              validator: authBlocError(err('password')),
             ),
-            const SizedBox(height: 16),
-            FilledButton(
+            const SizedBox(height: AppTokens.space16),
+            if (u.message != null) AuthMessage(u.message!),
+            AuthSubmitButton(
               key: const Key('reg-submit'),
-              onPressed: u.busy ? null : _submit,
-              child: Text(l10n.actionSignUp),
+              busy: u.busy,
+              onPressed: _submit,
+              label: l10n.actionSignUp,
             ),
             TextButton(
               onPressed: () => context.go('/login'),
               child: Text(l10n.authHaveAccount),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppTokens.space8),
             const AuthLegalLinks(),
           ],
         );

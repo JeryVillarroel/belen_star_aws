@@ -32,10 +32,10 @@ Map<String, dynamic> profileDiffPayload(
 
 /// Complainant_Contact copied from the profile (name, phone, email).
 Map<String, dynamic> contactPrefill(Map<String, dynamic> profile) => {
-      'fullName': profile['fullName'],
-      'phone': profile['phone'],
-      'email': profile['email'],
-    };
+  'fullName': profile['fullName'],
+  'phone': profile['phone'],
+  'email': profile['email'],
+};
 
 // ---------------------------------------------------------------------------
 // Case edit payload (Req 11.2)
@@ -54,9 +54,9 @@ const List<String> caseDataKeys = [
 /// Keeps only Case_Data keys; drops `caseId`, `ownerSub`, `status`, `media`,
 /// `publishResults`, and any other key.
 Map<String, dynamic> caseEditPayload(Map<String, dynamic> caseJson) => {
-      for (final key in caseDataKeys)
-        if (caseJson.containsKey(key)) key: caseJson[key],
-    };
+  for (final key in caseDataKeys)
+    if (caseJson.containsKey(key)) key: caseJson[key],
+};
 
 // ---------------------------------------------------------------------------
 // Status change submit rule (Req 11.7, 11.8)
@@ -110,10 +110,8 @@ class PagedList<T> {
   bool get hasMore => nextToken != null;
 
   /// Appends [page] in order and stores its [pageNextToken].
-  PagedList<T> append(List<T> page, String? pageNextToken) => PagedList<T>(
-        items: [...items, ...page],
-        nextToken: pageNextToken,
-      );
+  PagedList<T> append(List<T> page, String? pageNextToken) =>
+      PagedList<T>(items: [...items, ...page], nextToken: pageNextToken);
 }
 
 // ---------------------------------------------------------------------------
@@ -170,29 +168,30 @@ class CaseTokenState {
   /// True when the user must go back to the code request step.
   bool get needsCode => !created && token == null;
 
-  CaseTokenState copyWith({Map<String, dynamic>? formValues}) =>
-      CaseTokenState(
-        token: token,
-        expiresAt: expiresAt,
-        formValues: formValues ?? this.formValues,
-        created: created,
-      );
+  CaseTokenState copyWith({Map<String, dynamic>? formValues}) => CaseTokenState(
+    token: token,
+    expiresAt: expiresAt,
+    formValues: formValues ?? this.formValues,
+    created: created,
+  );
 }
 
 CaseTokenState caseTokenReduce(CaseTokenState s, CaseTokenEvent e) =>
     switch (e) {
       TokenConfirmed() => CaseTokenState(
-          token: e.token,
-          expiresAt: e.expiresAt,
-          formValues: s.formValues,
-        ),
+        token: e.token,
+        expiresAt: e.expiresAt,
+        formValues: s.formValues,
+      ),
       // Token discarded, form values cleared only after success.
       SubmitCreated() => const CaseTokenState(created: true),
       SubmitInvalid() => s,
-      SubmitTokenRejected() =>
-        CaseTokenState(formValues: s.formValues, created: s.created),
+      SubmitTokenRejected() => CaseTokenState(
+        formValues: s.formValues,
+        created: s.created,
+      ),
       TokenExpiryReached() => CaseTokenState(
-          formValues: s.formValues,
-          created: s.created,
-        ),
+        formValues: s.formValues,
+        created: s.created,
+      ),
     };

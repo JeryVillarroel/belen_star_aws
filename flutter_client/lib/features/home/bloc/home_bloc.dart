@@ -68,15 +68,14 @@ class HomeState extends Equatable {
     Set<String>? selected,
     List<HomeCardItem>? items,
     Failure? Function()? failure,
-  }) =>
-      HomeState(
-        mode: mode ?? this.mode,
-        status: status ?? this.status,
-        scope: scope ?? this.scope,
-        selected: selected ?? this.selected,
-        items: items ?? this.items,
-        failure: failure != null ? failure() : this.failure,
-      );
+  }) => HomeState(
+    mode: mode ?? this.mode,
+    status: status ?? this.status,
+    scope: scope ?? this.scope,
+    selected: selected ?? this.selected,
+    items: items ?? this.items,
+    failure: failure != null ? failure() : this.failure,
+  );
 
   @override
   List<Object?> get props => [mode, status, scope, selected, items, failure];
@@ -88,15 +87,12 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   HomeBloc({
     required CasesRepository casesRepository,
     required PortalRepository portalRepository,
-  })  : _cases = casesRepository,
-        _portal = portalRepository,
-        super(const HomeState()) {
+  }) : _cases = casesRepository,
+       _portal = portalRepository,
+       super(const HomeState()) {
     on<HomeStarted>((e, emit) {
       _viewer = e.viewer;
-      return _load(
-        emit,
-        HomeState(mode: homeModeFor(e.viewer.groups)),
-      );
+      return _load(emit, HomeState(mode: homeModeFor(e.viewer.groups)));
     });
     on<HomeStatusToggled>((e, emit) {
       if (_viewer == null ||
@@ -134,11 +130,13 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     final mode = base.mode;
     final scope = base.scope;
     final selected = base.selected;
-    emit(base.copyWith(
-      status: HomeStatus.loading,
-      items: const [],
-      failure: () => null,
-    ));
+    emit(
+      base.copyWith(
+        status: HomeStatus.loading,
+        items: const [],
+        failure: () => null,
+      ),
+    );
     try {
       final List<HomeCardItem> items;
       if (usesPublicRoute(mode, scope)) {
@@ -162,18 +160,22 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       emit(base.copyWith(status: HomeStatus.loaded, items: items));
     } on Failure catch (f) {
       if (token != _token || isClosed) return;
-      emit(base.copyWith(
-        status: HomeStatus.failure,
-        items: const [],
-        failure: () => f,
-      ));
+      emit(
+        base.copyWith(
+          status: HomeStatus.failure,
+          items: const [],
+          failure: () => f,
+        ),
+      );
     } catch (_) {
       if (token != _token || isClosed) return;
-      emit(base.copyWith(
-        status: HomeStatus.failure,
-        items: const [],
-        failure: () => const UnknownFailure(),
-      ));
+      emit(
+        base.copyWith(
+          status: HomeStatus.failure,
+          items: const [],
+          failure: () => const UnknownFailure(),
+        ),
+      );
     }
   }
 }

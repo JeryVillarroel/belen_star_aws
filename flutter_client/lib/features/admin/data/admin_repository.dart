@@ -29,6 +29,24 @@ abstract class AdminRepository {
 
   /// Global statistics, or the statistics of [userSub] when given.
   Future<AdminStats> stats(DateRange range, {String? userSub});
+
+  /// Oracle sync status per entity. Never paginated: [SyncPage.nextToken]
+  /// is null. [SyncPage.queriedAt] carries the server query time.
+  Future<SyncPage<SyncStatusRow>> syncStatus();
+
+  /// Cases replicated in Oracle. [status] is an exact-match filter.
+  Future<SyncPage<SyncedCaseRow>> syncCases({
+    String? status,
+    int limit = 25,
+    String? nextToken,
+  });
+
+  /// Oracle sync errors. [state] is an exact-match filter.
+  Future<SyncPage<SyncErrorRow>> syncErrors({
+    String? state,
+    int limit = 25,
+    String? nextToken,
+  });
 }
 
 class ApiAdminRepository implements AdminRepository {
@@ -86,5 +104,45 @@ class ApiAdminRepository implements AdminRepository {
         : await _api.call<dynamic>(ApiRoutes.adminUserStats,
             pathParams: {'userSub': userSub}, query: query);
     return AdminStats.fromJson(asMap(res.data));
+  }
+
+  @override
+  Future<SyncPage<SyncStatusRow>> syncStatus() async {
+    final res = await _api.call<dynamic>(ApiRoutes.adminSyncStatus);
+    return SyncPage.fromJson(res.data, SyncStatusRow.fromJson);
+  }
+
+  @override
+  Future<SyncPage<SyncedCaseRow>> syncCases({
+    String? status,
+    int limit = 25,
+    String? nextToken,
+  }) async {
+    final res = await _api.call<dynamic>(
+      ApiRoutes.adminSyncCases,
+      query: {
+        if (status != null && status.isNotEmpty) 'status': status,
+        'limit': '$limit',
+        if (nextToken != null && nextToken.isNotEmpty) 'nextToken': nextToken,
+      },
+    );
+    return SyncPage.fromJson(res.data, SyncedCaseRow.fromJson);
+  }
+
+  @override
+  Future<SyncPage<SyncErrorRow>> syncErrors({
+    String? state,
+    int limit = 25,
+    String? nextToken,
+  }) async {
+    final res = await _api.call<dynamic>(
+      ApiRoutes.adminSyncErrors,
+      query: {
+        if (state != null && state.isNotEmpty) 'state': state,
+        'limit': '$limit',
+        if (nextToken != null && nextToken.isNotEmpty) 'nextToken': nextToken,
+      },
+    );
+    return SyncPage.fromJson(res.data, SyncErrorRow.fromJson);
   }
 }

@@ -1,6 +1,8 @@
-﻿import 'package:belen_star/core/domain/home_mode.dart';
+import 'package:belen_star/core/domain/home_mode.dart';
 import 'package:belen_star/core/domain/profile_group.dart';
-import 'package:belen_star/features/auth/bloc/auth_bloc.dart';
+import 'package:belen_star/core/theme/app_tokens.dart';
+import 'package:belen_star/core/widgets/bordered_card.dart';
+import 'package:belen_star/core/widgets/section_header.dart';
 import 'package:belen_star/features/case_form/presentation/case_form_screen.dart';
 import 'package:belen_star/features/home/bloc/home_bloc.dart';
 import 'package:belen_star/features/home/bloc/home_logic.dart';
@@ -35,17 +37,17 @@ class HomeScreen extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final groups = ProfileGroup.values.where(viewer.groups.contains).toList();
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.authHomeTitle),
-      ),
       body: ListView(
-        padding: const EdgeInsets.all(24),
+        padding: AppTokens.padding24,
         children: [
-          if (groups.isEmpty) Text(l10n.authHomeNoGroup),
+          PageHeader(title: l10n.authHomeTitle),
+          if (groups.isEmpty)
+            BorderedCard(child: Text(l10n.authHomeNoGroup)),
           for (final g in groups)
             Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Text(homeTextFor(l10n, g)),
+              padding:
+                  const EdgeInsetsDirectional.only(bottom: AppTokens.space12),
+              child: BorderedCard(child: Text(homeTextFor(l10n, g))),
             ),
           const Align(
             alignment: AlignmentDirectional.centerStart,
@@ -82,25 +84,25 @@ class _HomeBody extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(height: 8),
+        const SizedBox(height: AppTokens.space8),
         HomeScopeSwitch(
           scope: state.scope,
           onChanged: (s) => bloc.add(HomeScopeChanged(s)),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppTokens.space12),
         if (mode == HomeMode.complainant) ...[
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: CreateCaseButton(viewer: viewer),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppTokens.space12),
         ],
         if (mode == HomeMode.staff && state.scope == HomeScope.defaultView) ...[
           HomeStatusChips(
             selected: state.selected,
             onToggle: (s) => bloc.add(HomeStatusToggled(s)),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppTokens.space12),
         ],
         content,
       ],

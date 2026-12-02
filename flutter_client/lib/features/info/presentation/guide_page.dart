@@ -6,6 +6,7 @@ import 'package:belen_star/core/domain/profile_group.dart';
 import 'package:belen_star/core/routing/route_codec.dart';
 import 'package:belen_star/features/auth/bloc/auth_bloc.dart';
 import 'package:belen_star/l10n/app_localizations.dart';
+
 import 'info_page_layout.dart';
 import 'info_source_ref.dart';
 
@@ -32,59 +33,59 @@ class _GuidePageState extends State<GuidePage> {
   final List<bool> _done = List<bool>.filled(_stepCount, false);
 
   List<(String, String)> _steps(AppLocalizations l) => [
-        (l.infoGuideStep1Title, l.infoGuideStep1Body),
-        (l.infoGuideStep2Title, l.infoGuideStep2Body),
-        (l.infoGuideStep3Title, l.infoGuideStep3Body),
-        (l.infoGuideStep4Title, l.infoGuideStep4Body),
-        (l.infoGuideStep5Title, l.infoGuideStep5Body),
-        (l.infoGuideStep6Title, l.infoGuideStep6Body),
-        (l.infoGuideStep7Title, l.infoGuideStep7Body),
-        (l.infoGuideStep8Title, l.infoGuideStep8Body),
-      ];
+    (l.infoGuideStep1Title, l.infoGuideStep1Body),
+    (l.infoGuideStep2Title, l.infoGuideStep2Body),
+    (l.infoGuideStep3Title, l.infoGuideStep3Body),
+    (l.infoGuideStep4Title, l.infoGuideStep4Body),
+    (l.infoGuideStep5Title, l.infoGuideStep5Body),
+    (l.infoGuideStep6Title, l.infoGuideStep6Body),
+    (l.infoGuideStep7Title, l.infoGuideStep7Body),
+    (l.infoGuideStep8Title, l.infoGuideStep8Body),
+  ];
 
   List<String> _prepare(AppLocalizations l) => [
-        l.infoGuidePrepareItem1,
-        l.infoGuidePrepareItem2,
-        l.infoGuidePrepareItem3,
-        l.infoGuidePrepareItem4,
-        l.infoGuidePrepareItem5,
-        l.infoGuidePrepareItem6,
-        l.infoGuidePrepareItem7,
-        l.infoGuidePrepareItem8,
-        l.infoGuidePrepareItem9,
-        l.infoGuidePrepareItem10,
-        l.infoGuidePrepareItem11,
-        l.infoGuidePrepareItem12,
-      ];
+    l.infoGuidePrepareItem1,
+    l.infoGuidePrepareItem2,
+    l.infoGuidePrepareItem3,
+    l.infoGuidePrepareItem4,
+    l.infoGuidePrepareItem5,
+    l.infoGuidePrepareItem6,
+    l.infoGuidePrepareItem7,
+    l.infoGuidePrepareItem8,
+    l.infoGuidePrepareItem9,
+    l.infoGuidePrepareItem10,
+    l.infoGuidePrepareItem11,
+    l.infoGuidePrepareItem12,
+  ];
 
   void _registerCase(BuildContext context) {
     final auth = context.read<AuthBloc>().state;
-    final target = auth is Authenticated &&
-            auth.groups.contains(ProfileGroup.denunciante)
+    final target =
+        auth is Authenticated && auth.groups.contains(ProfileGroup.denunciante)
         ? const AppRoute.caseNew()
         : AppRoute.login(returnTo: const AppRoute.caseNew().location);
     context.go(target.location);
   }
 
   Widget _bullets(List<String> items, {bool numbered = false}) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (var i = 0; i < items.length; i++)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    width: 28,
-                    child: Text(numbered ? '${i + 1}.' : '\u2022'),
-                  ),
-                  Expanded(child: Text(items[i])),
-                ],
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      for (var i = 0; i < items.length; i++)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 28,
+                child: Text(numbered ? '${i + 1}.' : '\u2022'),
               ),
-            ),
-        ],
-      );
+              Expanded(child: Text(items[i])),
+            ],
+          ),
+        ),
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -103,8 +104,10 @@ class _GuidePageState extends State<GuidePage> {
             Row(
               children: [
                 ExcludeSemantics(
-                  child: Icon(Icons.warning_amber_rounded,
-                      color: theme.colorScheme.onErrorContainer),
+                  child: Icon(
+                    Icons.warning_amber_rounded,
+                    color: theme.colorScheme.onErrorContainer,
+                  ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -171,8 +174,10 @@ class _GuidePageState extends State<GuidePage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(steps[i].$1,
-                                style: theme.textTheme.titleMedium),
+                            Text(
+                              steps[i].$1,
+                              style: theme.textTheme.titleMedium,
+                            ),
                             Text(steps[i].$2),
                           ],
                         ),

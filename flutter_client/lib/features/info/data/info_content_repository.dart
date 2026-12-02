@@ -49,7 +49,12 @@ class InfoContentResult {
 }
 
 /// What to do next, given the cache state (Req 22.2 to 22.4).
-enum FetchStrategy { serveFreshCache, fetchWithEtag, fetchFresh, serveStaleOffline }
+enum FetchStrategy {
+  serveFreshCache,
+  fetchWithEtag,
+  fetchFresh,
+  serveStaleOffline,
+}
 
 /// Pure decision from cache age and connectivity.
 FetchStrategy decideFetchStrategy({
@@ -58,11 +63,15 @@ FetchStrategy decideFetchStrategy({
   required bool hasNetwork,
 }) {
   if (!hasNetwork) {
-    return cachedAt == null ? FetchStrategy.fetchFresh : FetchStrategy.serveStaleOffline;
+    return cachedAt == null
+        ? FetchStrategy.fetchFresh
+        : FetchStrategy.serveStaleOffline;
   }
   if (cachedAt == null) return FetchStrategy.fetchFresh;
   final Duration age = now.difference(cachedAt);
-  return age <= kInfoCacheTtl ? FetchStrategy.serveFreshCache : FetchStrategy.fetchWithEtag;
+  return age <= kInfoCacheTtl
+      ? FetchStrategy.serveFreshCache
+      : FetchStrategy.fetchWithEtag;
 }
 
 abstract class InfoContentRepository {
@@ -102,7 +111,9 @@ class ApiInfoContentRepository implements InfoContentRepository {
     }
 
     try {
-      final String? etag = strategy == FetchStrategy.fetchWithEtag ? cache?.etag : null;
+      final String? etag = strategy == FetchStrategy.fetchWithEtag
+          ? cache?.etag
+          : null;
       final Response<dynamic> res = await _request(countryCode, lang, etag);
       if (res.statusCode == 304 && cache != null) {
         final _CacheEntry renewed = cache.renewed(now);
@@ -113,7 +124,9 @@ class ApiInfoContentRepository implements InfoContentRepository {
           cachedAt: now,
         );
       }
-      final Object? body = res.data is String ? jsonDecode(res.data as String) : res.data;
+      final Object? body = res.data is String
+          ? jsonDecode(res.data as String)
+          : res.data;
       final InfoContentResponse content = InfoContentResponse.parse(body);
       await _writeCache(
         key,
@@ -137,18 +150,28 @@ class ApiInfoContentRepository implements InfoContentRepository {
     }
   }
 
-  Future<Response<dynamic>> _request(String? countryCode, String? lang, String? etag) {
+  Future<Response<dynamic>> _request(
+    String? countryCode,
+    String? lang,
+    String? etag,
+  ) {
     final CancelToken cancel = CancelToken();
-    final Timer timer = Timer(kInfoRequestTimeout, () => cancel.cancel('timeout'));
+    final Timer timer = Timer(
+      kInfoRequestTimeout,
+      () => cancel.cancel('timeout'),
+    );
     return api
         .call<dynamic>(
           ApiRoutes.infoContent,
           query: <String, dynamic>{
-            if (countryCode != null && countryCode.isNotEmpty) 'country': countryCode,
+            if (countryCode != null && countryCode.isNotEmpty)
+              'country': countryCode,
             if (lang != null && lang.isNotEmpty) 'lang': lang,
           },
           // Only conditional headers: no Authorization, no cookie (Req 22.5).
-          headers: <String, dynamic>{if (etag != null && etag.isNotEmpty) 'If-None-Match': etag},
+          headers: <String, dynamic>{
+            if (etag != null && etag.isNotEmpty) 'If-None-Match': etag,
+          },
           acceptNotModified: true,
           timeout: kInfoRequestTimeout,
           cancelToken: cancel,
@@ -216,11 +239,16 @@ class ApiInfoContentRepository implements InfoContentRepository {
 }
 
 class _CacheEntry {
-  const _CacheEntry({required this.content, required this.etag, required this.cachedAt});
+  const _CacheEntry({
+    required this.content,
+    required this.etag,
+    required this.cachedAt,
+  });
 
   final InfoContentResponse content;
   final String? etag;
   final DateTime cachedAt;
 
-  _CacheEntry renewed(DateTime at) => _CacheEntry(content: content, etag: etag, cachedAt: at);
+  _CacheEntry renewed(DateTime at) =>
+      _CacheEntry(content: content, etag: etag, cachedAt: at);
 }

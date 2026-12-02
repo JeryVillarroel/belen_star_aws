@@ -39,6 +39,14 @@ $TiktokAccessToken = ''; $TiktokPostMode = 'MEDIA_UPLOAD'   # DIRECT_POST requie
 $AutoPublish    = 'false'         # 'true' publica automáticamente cada caso nuevo
 $MatchThreshold = '80'            # Umbral (%) para marcar una coincidencia facial como probable
 
+# Mapa de seguimiento en install\deploy-web.ps1 (OPCIONALES; vacío = mosaicos CARTO de respaldo).
+# Precedencia: parámetro de deploy-web.ps1, luego variable de entorno (TILE_API_KEY, TILE_URL_LIGHT, TILE_URL_DARK,
+# TILE_ATTRIBUTION), luego estos valores. Use comillas simples y solo marcadores: nunca versione una clave real.
+$TileApiKey      = ''             # Preferible usar la variable de entorno TILE_API_KEY
+$TileUrlLight    = ''             # ej. 'https://tile.thunderforest.com/atlas/{z}/{x}/{y}.png?apikey=<TU_CLAVE>'
+$TileUrlDark     = ''             # ej. 'https://tile.thunderforest.com/transport-dark/{z}/{x}/{y}.png?apikey=<TU_CLAVE>'
+$TileAttribution = ''             # ej. '© Thunderforest, © OpenStreetMap contributors'
+
 # Fuentes del cartel (se descargan una vez a lambdas\poster\fonts)
 $FontRegularUrl = 'https://github.com/notofonts/notofonts.github.io/raw/main/fonts/NotoSans/hinted/ttf/NotoSans-Regular.ttf'
 $FontBoldUrl    = 'https://github.com/notofonts/notofonts.github.io/raw/main/fonts/NotoSans/hinted/ttf/NotoSans-Bold.ttf'

@@ -376,6 +376,10 @@ Step '[6/10] IAM (un rol por Lambda)' {
     '__USER_POOL_ID__' = $PoolId; '__REKOGNITION_COLLECTION__' = $Collection
     '__WALLET_BUCKET__' = $WalletBucket; '__WALLET_KEY__' = $WalletKey; '__DLQ_ARN__' = $SyncDlqArn
   }) | ConvertFrom-Json
+  if ($SyncEnabled) {
+    # Monitor de sincronización: la Admin lee el Wallet y los secretos de Oracle (solo lectura, mismos recursos que la Replicator)
+    $policies.admin.Statement = @($policies.admin.Statement) + @($policies.replicator.Statement | Where-Object { $_.Sid -in 'WalletRead', 'OracleSecrets' })
+  }
   $created = $false
   foreach ($fn in $functions) {
     $role = "$($fnName[$fn])-role"
@@ -423,6 +427,16 @@ Step '[7/10] Empaquetando Lambdas' {
     $src = Get-Content $idx -Raw -Encoding UTF8
     WriteText $idx ($src.Replace("require('../shared/", "require('./shared/").Replace('require("../shared/', 'require("./shared/'))
     if ($fn -eq 'poster' -and -not (Get-ChildItem "$dir\fonts" -Filter *.ttf -ErrorAction SilentlyContinue)) { throw 'El paquete poster no incluye lambdas\poster\fonts' }
+    if ($fn -eq 'admin' -and $SyncEnabled) {
+      # Monitor de sincronización: solo con Oracle habilitado se empaquetan oracledb y sus dependencias (copia de build, no el fuente)
+      $pkgPath = "$dir\package.json"
+      $pkg = Get-Content $pkgPath -Raw -Encoding UTF8 | ConvertFrom-Json
+      $repPkg = Get-Content "$Root\lambdas\replicator\package.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+      foreach ($d in 'oracledb', 'fflate', '@aws-sdk/client-secrets-manager') {
+        $pkg.dependencies | Add-Member -NotePropertyName $d -NotePropertyValue $repPkg.dependencies.$d -Force
+      }
+      WriteText $pkgPath ($pkg | ConvertTo-Json -Depth 5)
+    }
     if (Test-Path "$dir\package.json") {
       Push-Location $dir
       try { npm install --omit=dev --os=linux --cpu=x64 --libc=glibc --no-audit --no-fund --loglevel=error; if ($LASTEXITCODE) { throw "npm install falló en $fn" } } finally { Pop-Location }
@@ -468,9 +482,18 @@ Step '[8/10] Lambdas' {
     }
     if (([string]$OraclePurgeDays).Trim()) { $syncEnv['ORACLE_PURGE_DAYS'] = ([string]$OraclePurgeDays).Trim() }
     foreach ($f in $SyncFunctions) { $extra[$f] = $syncEnv }
+    # Admin (monitor de sincronización): solo variables de conexión a Oracle; no lleva TABLE_* de sincronización
+    $extra['admin'] = $extra['admin'] + @{
+      ORACLE_SYNC_ENABLED = 'true'
+      WALLET_BUCKET = $WalletBucket; WALLET_KEY = $WalletKey
+      SECRET_WALLET_PASSWORD = $SecretWalletName; SECRET_APP_CREDENTIALS = $SecretAppName
+      ORACLE_SERVICE_NAME = [string]$OracleServiceName; ORACLE_KEEP_CONNECTION = $keepConn
+    }
   }
   $spec = @{ users = @(15, 256); admin = @(30, 256); auth_trigger = @(10, 256); cases = @(30, 512); sightings = @(60, 512); poster = @(30, 1024); publisher = @(60, 512); notifier = @(60, 256)
              report = @(60, 512); jasper_renderer = @(60, 1536); 'info-content' = @(10, 256) }   # API Gateway corta a los 29 s
+  # Admin con monitor Oracle: 29 s = límite de API Gateway (conexión en frío + consulta de 20 s); 512 MB para el Wallet y oracledb
+  if ($SyncEnabled) { $spec['admin'] = @(29, 512) }
   if ($SyncEnabled) { $spec['replicator'] = @(60, 512); $spec['backfiller'] = @(300, 512); $spec['reconciler'] = @(300, 512) }
 
   foreach ($fn in $functions) {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:belen_star/core/routing/route_codec.dart';
+import 'package:belen_star/core/widgets/bordered_card.dart';
 import 'package:belen_star/l10n/app_localizations.dart';
 
 /// Effective date, version and (while the draft flag is 'true') the legal
@@ -27,33 +28,30 @@ class LegalMeta extends StatelessWidget {
         ),
         if (isDraft) ...[
           const SizedBox(height: 12),
-          Card(
+          BorderedCard(
             key: const Key('legal-draft-notice'),
-            color: Theme.of(context).colorScheme.tertiaryContainer,
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(Icons.gavel_outlined),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.infoLegalDraftNotice,
-                          style: text.bodyLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+            borderColor: Theme.of(context).colorScheme.tertiary,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.gavel_outlined),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.infoLegalDraftNotice,
+                        style: text.bodyLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
                         ),
-                        const SizedBox(height: 4),
-                        Text(l10n.infoLegalDraftOrigin, style: text.bodyMedium),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(l10n.infoLegalDraftOrigin, style: text.bodyMedium),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ],
@@ -91,11 +89,7 @@ class LegalBullets extends StatelessWidget {
 
 /// Left-aligned link button to an internal route.
 class LegalLink extends StatelessWidget {
-  const LegalLink({
-    super.key,
-    required this.label,
-    required this.route,
-  });
+  const LegalLink({super.key, required this.label, required this.route});
   final String label;
   final AppRoute route;
 

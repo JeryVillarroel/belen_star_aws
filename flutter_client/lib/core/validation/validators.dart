@@ -87,8 +87,7 @@ String? validateEmail(String? value) {
 }
 
 /// Optional document, 0 to 50 characters.
-String? validateDocument(String? value) =>
-    validateOptionalText(value, max: 50);
+String? validateDocument(String? value) => validateOptionalText(value, max: 50);
 
 /// Registration profile choices.
 const List<String> registrationProfiles = ['Denunciante', 'Reportador'];
@@ -101,15 +100,23 @@ String? validateProfileChoice(String? value) {
 }
 
 /// Optional integer within [min]..[max]. Null is valid when not [required].
-String? validateIntRange(int? value,
-    {required int min, required int max, bool required = false}) {
+String? validateIntRange(
+  int? value, {
+  required int min,
+  required int max,
+  bool required = false,
+}) {
   if (value == null) return required ? ValidationCode.required : null;
   return value < min || value > max ? ValidationCode.outOfRange : null;
 }
 
 /// Optional/required coordinate within [min]..[max]; rejects NaN and infinity.
-String? validateCoordinate(double? value,
-    {required double min, required double max, bool required = true}) {
+String? validateCoordinate(
+  double? value, {
+  required double min,
+  required double max,
+  bool required = true,
+}) {
   if (value == null) return required ? ValidationCode.required : null;
   if (value.isNaN || value.isInfinite) return ValidationCode.invalidFormat;
   return value < min || value > max ? ValidationCode.outOfRange : null;
@@ -122,8 +129,11 @@ String? validateLongitude(double? value, {bool required = true}) =>
     validateCoordinate(value, min: -180, max: 180, required: required);
 
 /// List of 0..[maxItems] entries, each of 1..[maxItemLength] characters.
-String? validateStringList(List<String>? values,
-    {required int maxItems, required int maxItemLength}) {
+String? validateStringList(
+  List<String>? values, {
+  required int maxItems,
+  required int maxItemLength,
+}) {
   if (values == null) return null;
   if (values.length > maxItems) return ValidationCode.tooMany;
   for (final v in values) {
@@ -176,8 +186,12 @@ FieldErrors validateRegistration(RegistrationInput v) {
 
 /// Profile edit form (full name, phone, country, document). Fields passed as
 /// null are not being edited and are skipped.
-FieldErrors validateProfileEdit(
-    {String? fullName, String? phone, String? country, String? document}) {
+FieldErrors validateProfileEdit({
+  String? fullName,
+  String? phone,
+  String? country,
+  String? document,
+}) {
   final errors = <String, String>{};
   void put(String field, String? code) {
     if (code != null) errors[field] = code;

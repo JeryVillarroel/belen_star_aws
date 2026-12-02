@@ -258,6 +258,7 @@ void main() {
                   NavEntry.profile => l.navProfile,
                   NavEntry.adminUsers => l.navUsers,
                   NavEntry.adminStats => l.navStats,
+                  NavEntry.adminSync => l.navSync,
                 },
             ];
       expect([

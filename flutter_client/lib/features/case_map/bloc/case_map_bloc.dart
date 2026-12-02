@@ -44,6 +44,11 @@ class ListItemSelected extends CaseMapEvent {
   List<Object?> get props => [sightingId];
 }
 
+/// Clears the current selection (closes the detail panel).
+class SelectionCleared extends CaseMapEvent {
+  const SelectionCleared();
+}
+
 class ResetView extends CaseMapEvent {
   const ResetView();
 }
@@ -154,6 +159,8 @@ class CaseMapBloc extends Bloc<CaseMapEvent, CaseMapState> {
         (e, emit) => emit(state.copyWith(showPath: !state.showPath)));
     on<MarkerSelected>(_onMarker);
     on<ListItemSelected>(_onListItem);
+    on<SelectionCleared>((e, emit) => emit(state.copyWith(
+        selectedId: null, selectionSource: SelectionSource.none)));
     on<ResetView>(
         (e, emit) => emit(state.copyWith(resetCount: state.resetCount + 1)));
     on<TilesFailed>((e, emit) => emit(state.copyWith(tilesFailed: true)));

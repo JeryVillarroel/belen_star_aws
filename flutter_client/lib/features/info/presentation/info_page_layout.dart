@@ -3,7 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:belen_star/core/routing/route_codec.dart';
+import 'package:belen_star/core/theme/app_tokens.dart';
+import 'package:belen_star/core/widgets/app_snack_bar.dart';
+import 'package:belen_star/core/widgets/section_header.dart';
 import 'package:belen_star/l10n/app_localizations.dart';
+
 import 'info_source_ref.dart';
 import 'sources_section.dart';
 
@@ -31,6 +35,7 @@ class InfoPageLayout extends StatelessWidget {
     this.heroBanner,
     this.pageUrl,
     this.onShare,
+    this.maxWidth = kContinuousTextMaxWidth,
   });
 
   final String title;
@@ -45,12 +50,8 @@ class InfoPageLayout extends StatelessWidget {
   /// Test hook replacing the clipboard copy.
   final Future<void> Function(String url)? onShare;
 
-  /// Viewport width above which the text column is capped (Req 15.3).
-  static const double capThreshold = 840;
-
-  /// Average glyph width in em; 80 characters per line at most.
-  static const double _charsPerLine = 80;
-  static const double _avgGlyphEm = 0.5;
+  /// Content width cap; continuous text stays at 720 px (Req 12.4).
+  final double maxWidth;
 
   static void _goBack(BuildContext context) {
     if (context.canPop()) {
@@ -73,7 +74,7 @@ class InfoPageLayout extends StatelessWidget {
     } catch (_) {
       return;
     }
-    messenger?.showSnackBar(SnackBar(content: Text(l10n.infoShareCopied)));
+    showFeedbackSnackBar(messenger, l10n.infoShareCopied);
   }
 
   @override
@@ -81,9 +82,7 @@ class InfoPageLayout extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final text = theme.textTheme;
-    final bodySize = text.bodyLarge?.fontSize ?? 16;
-    final scaledEm = MediaQuery.textScalerOf(context).scale(bodySize);
-    final capWidth = _charsPerLine * _avgGlyphEm * scaledEm;
+    final tokens = theme.extension<AppTokens>()!;
 
     final focusShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(8),
@@ -94,7 +93,6 @@ class InfoPageLayout extends StatelessWidget {
       color: theme.colorScheme.primary,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final wide = constraints.maxWidth > capThreshold;
           final column = Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -125,11 +123,11 @@ class InfoPageLayout extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppTokens.space8),
               Semantics(
                 header: true,
                 headingLevel: 1,
-                child: Text(title, style: text.headlineMedium),
+                child: Text(title, style: tokens.title),
               ),
               if (summary != null) ...[
                 const SizedBox(height: 12),
@@ -144,18 +142,7 @@ class InfoPageLayout extends StatelessWidget {
                 Semantics(
                   header: true,
                   headingLevel: 2,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (s.icon != null) ...[
-                        ExcludeSemantics(
-                          child: Icon(s.icon, color: theme.colorScheme.primary),
-                        ),
-                        const SizedBox(width: 8),
-                      ],
-                      Expanded(child: Text(s.title, style: text.titleLarge)),
-                    ],
-                  ),
+                  child: _SectionTitle(section: s),
                 ),
                 const SizedBox(height: 8),
                 s.body,
@@ -173,19 +160,43 @@ class InfoPageLayout extends StatelessWidget {
           );
 
           return SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: AppTokens.space16,
+              vertical: AppTokens.space8,
+            ),
             child: Align(
               alignment: Alignment.topCenter,
               child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: wide ? capWidth : double.infinity,
-                ),
+                constraints: BoxConstraints(maxWidth: maxWidth),
                 child: FocusTraversalGroup(child: column),
               ),
             ),
           );
         },
       ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle({required this.section});
+
+  final InfoSection section;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final header = SectionHeader(title: section.title);
+    if (section.icon == null) return header;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ExcludeSemantics(
+          child: Icon(section.icon, color: theme.colorScheme.primary),
+        ),
+        const SizedBox(width: AppTokens.space8),
+        Expanded(child: header),
+      ],
     );
   }
 }

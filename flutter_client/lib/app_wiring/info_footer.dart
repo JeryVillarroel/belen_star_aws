@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:belen_star/core/layout/breakpoints.dart';
 import 'package:belen_star/core/routing/route_codec.dart';
+import 'package:belen_star/core/theme/app_tokens.dart';
 import 'package:belen_star/l10n/app_localizations.dart';
 
 /// The eleven Info_Page kinds, in the order the footer lists them.
@@ -36,35 +38,78 @@ String infoPageTitle(AppLocalizations l10n, RouteKind k) => switch (k) {
     };
 
 /// Links to every Info_Page, shown under the content of the shell (Req 2).
+///
+/// Centered, capped at [Breakpoint.maxContentWidth], with a 1 px top border.
+/// Content scrolls instead of overflowing (for example at 200% text scale).
 class InfoFooter extends StatelessWidget {
   const InfoFooter({super.key});
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final tokens = theme.extension<AppTokens>()!;
+    final compact =
+        Breakpoint.of(MediaQuery.sizeOf(context).width) == Breakpoint.compact;
+    final linkStyle = TextButton.styleFrom(
+      foregroundColor: tokens.body.color,
+      textStyle: tokens.label,
+      minimumSize: Size(0, compact ? 48 : 40),
+      padding: const EdgeInsets.symmetric(horizontal: AppTokens.space12),
+    ).copyWith(
+      overlayColor: WidgetStateProperty.resolveWith((states) {
+        if (states.contains(WidgetState.focused) ||
+            states.contains(WidgetState.hovered) ||
+            states.contains(WidgetState.pressed)) {
+          return tokens.hoverOverlay;
+        }
+        return null;
+      }),
+      side: WidgetStateProperty.resolveWith((states) =>
+          states.contains(WidgetState.focused)
+              ? BorderSide(color: tokens.focusRing, width: 2)
+              : null),
+    );
     return Semantics(
       container: true,
       label: l10n.infoFooterLabel,
-      child: Material(
-        color: Theme.of(context).colorScheme.surfaceContainerLow,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxHeight: 112),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Align(
-              alignment: Alignment.centerLeft,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surface,
+          border: Border(top: BorderSide(color: tokens.hairlineBorder)),
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppTokens.space16,
+            vertical: AppTokens.space8,
+          ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints:
+                  const BoxConstraints(maxWidth: Breakpoint.maxContentWidth),
               child: Wrap(
-                spacing: 4,
-                runSpacing: 0,
+                alignment: WrapAlignment.center,
+                runAlignment: WrapAlignment.center,
                 crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: AppTokens.space4,
+                runSpacing: AppTokens.space4,
                 children: [
-                  Text(
-                    l10n.infoFooterHeading,
-                    style: Theme.of(context).textTheme.labelLarge,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppTokens.space8,
+                    ),
+                    child: Text(
+                      l10n.infoFooterHeading.toUpperCase(),
+                      style: tokens.caption.copyWith(
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
                   ),
                   for (final k in infoRouteKinds)
                     TextButton(
                       key: Key('info-footer-${k.name}'),
+                      style: linkStyle,
                       onPressed: () => context.go(routeTemplates[k]!),
                       child: Text(infoPageTitle(l10n, k)),
                     ),

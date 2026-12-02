@@ -3,6 +3,17 @@
 # Uso: .\flutter_client\deploy.ps1 -BucketName <bucket> -DistributionId <id> -Region <region>
 #      o complete flutter_client\deploy.config.ps1 (copia de deploy.config.example.ps1).
 # Los parámetros tienen prioridad sobre el archivo de configuración.
+#
+# Mapa de seguimiento (mosaicos Thunderforest): los valores se leen SOLO de variables de entorno.
+# Ejemplo:
+#   URL_STRATEGY (define del build): se indica con -UrlStrategy path|hash (o en deploy.config.ps1), no por entorno.
+#   $env:TILE_API_KEY     = '<TU_CLAVE>' # marcador: nunca escriba una clave real en este archivo
+#   $env:TILE_URL_LIGHT   = 'https://tile.thunderforest.com/atlas/{z}/{x}/{y}.png?apikey=<TU_CLAVE>'
+#   $env:TILE_URL_DARK    = 'https://tile.thunderforest.com/transport-dark/{z}/{x}/{y}.png?apikey=<TU_CLAVE>'
+#   $env:TILE_ATTRIBUTION = '© Thunderforest, © OpenStreetMap contributors'
+#   .\flutter_client\deploy.ps1 -BucketName <bucket> -DistributionId <id> -Region <region>
+# Notas: use comillas SIMPLES en las URL (llevan {z}/{x}/{y} literales, '?' y '='). Un valor vacío se omite
+# y el mapa usa los mosaicos CARTO de respaldo; el script avisa con el nombre del ajuste faltante, nunca con su valor.
 param(
   [string]$BucketName,
   [string]$DistributionId,
@@ -56,7 +67,18 @@ function Get-BuildDefines([string]$UrlStrategy) {
   $defines = @("--dart-define=URL_STRATEGY=$UrlStrategy")
   $tileKey = [string]$env:TILE_API_KEY
   if ($tileKey.Trim()) { $defines += "--dart-define=TILE_API_KEY=$tileKey" }
+  # TILE_URL_LIGHT, TILE_URL_DARK y TILE_ATTRIBUTION también se leen solo del entorno y se omiten si están vacías.
+  foreach ($name in 'TILE_URL_LIGHT', 'TILE_URL_DARK', 'TILE_ATTRIBUTION') {
+    $value = [string][Environment]::GetEnvironmentVariable($name)
+    if ($value.Trim()) { $defines += "--dart-define=$name=$value" }
+  }
   return ,$defines
+}
+
+# Devuelve los nombres (nunca los valores) de los ajustes de mosaicos del mapa que faltan o están vacíos.
+function Get-MissingTileSettings {
+  @('TILE_API_KEY', 'TILE_URL_LIGHT', 'TILE_URL_DARK', 'TILE_ATTRIBUTION') |
+    Where-Object { -not ([string][Environment]::GetEnvironmentVariable($_)).Trim() }
 }
 
 function Fail($msg) { Write-Host "ERROR: $msg" -ForegroundColor Red; exit 1 }
@@ -85,6 +107,9 @@ if ($MyInvocation.InvocationName -ne '.') {
     $buildDir = Join-Path $ProjectDir 'build/web'
 
     $defines = Get-BuildDefines $UrlStrategy
+    foreach ($missing in @(Get-MissingTileSettings)) {
+      Write-Host "ADVERTENCIA: falta $missing; el mapa del build usará el valor por defecto o no tendrá mosaicos." -ForegroundColor Yellow
+    }
     Invoke-Step '1/5 flutter build web --release' {
       flutter build web --release --no-web-resources-cdn --base-href $BaseHref @defines
     }

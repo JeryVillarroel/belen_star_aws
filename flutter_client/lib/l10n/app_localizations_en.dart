@@ -411,6 +411,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get casesSectionStatus => 'Status';
 
   @override
+  String get casesSectionPublish => 'Publish';
+
+  @override
   String get casesSectionPublishResults => 'Publish results';
 
   @override
@@ -1123,6 +1126,64 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get sightingDetailTitle => 'Sighting detail';
+
+  @override
+  String get sightingDetailClose => 'Close detail';
+
+  @override
+  String get sightingsNoDescription => 'No description';
+
+  @override
+  String get sightingDetailReporterSection => 'Reported by';
+
+  @override
+  String get sightingDetailNameNotProvided => 'Name not provided';
+
+  @override
+  String get sightingDetailReportDateLabel => 'Report submitted';
+
+  @override
+  String get sightingDetailReportDateNA => 'Report date not available';
+
+  @override
+  String get sightingDetailContactSection => 'Contact information';
+
+  @override
+  String get sightingDetailContactNA => 'Contact information not available';
+
+  @override
+  String get sightingDetailCopyPhone => 'Copy phone number';
+
+  @override
+  String get sightingDetailCopyEmail => 'Copy email';
+
+  @override
+  String get sightingDetailCopied => 'Copied to clipboard';
+
+  @override
+  String get sightingDetailMediaSection => 'Photos and videos';
+
+  @override
+  String get sightingDetailNoMedia => 'No photos or videos in this report';
+
+  @override
+  String sightingDetailPhotoLabel(int index, int total) {
+    return 'Photo $index of $total';
+  }
+
+  @override
+  String sightingDetailVideoLabel(int index, int total) {
+    return 'Video $index of $total';
+  }
+
+  @override
+  String get sightingDetailOpenVideo => 'Open video';
+
+  @override
+  String get sightingDetailClosePhoto => 'Close photo';
+
+  @override
   String get inactivityTitle => 'Are you still there?';
 
   @override
@@ -1300,6 +1361,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mediaSecondaryPhotos => 'Additional photos';
+
+  @override
+  String get mediaSavedTitle => 'Saved photos';
+
+  @override
+  String get mediaNoMainPhoto => 'The case has no main photo.';
+
+  @override
+  String get mediaNoSecondaryPhotos => 'The case has no additional photos.';
+
+  @override
+  String get mediaDelete => 'Delete photo';
+
+  @override
+  String get mediaDeleteConfirmTitle => 'Delete this photo?';
+
+  @override
+  String get mediaDeleteConfirmBody =>
+      'The photo will be removed from the case. This cannot be undone.';
+
+  @override
+  String get mediaDeleteMainConfirmBody =>
+      'The main photo will be removed from the case and from face recognition search. This cannot be undone.';
+
+  @override
+  String get mediaDeleteFailed =>
+      'The photo could not be deleted. Please try again.';
+
+  @override
+  String get mediaLoadFailed => 'The case photos could not be loaded.';
 
   @override
   String get infoNavLabel => 'Information';
@@ -2524,4 +2615,144 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeEmptyAll => 'There are no cases to show.';
+
+  @override
+  String get navSync => 'Oracle sync';
+
+  @override
+  String get syncTitle => 'Oracle sync';
+
+  @override
+  String syncQueriedAt(String time) {
+    return 'Queried: $time';
+  }
+
+  @override
+  String get syncRefresh => 'Refresh';
+
+  @override
+  String get syncLoadMore => 'Load more';
+
+  @override
+  String get syncSectionStatus => 'Status by entity';
+
+  @override
+  String get syncSectionCases => 'Replicated cases';
+
+  @override
+  String get syncSectionErrors => 'Sync errors';
+
+  @override
+  String get syncColEntity => 'Entity';
+
+  @override
+  String get syncColLastSync => 'Last sync';
+
+  @override
+  String get syncColRowsApplied => 'Rows applied';
+
+  @override
+  String get syncColRowsErrored => 'Rows errored';
+
+  @override
+  String get syncColPendingErrors => 'Pending errors';
+
+  @override
+  String get syncColLastReconcile => 'Last reconcile';
+
+  @override
+  String get syncColReconcileSummary => 'Reconcile summary';
+
+  @override
+  String get syncColCaseId => 'Case';
+
+  @override
+  String get syncColCaseName => 'Name';
+
+  @override
+  String get syncColCaseStatus => 'Status';
+
+  @override
+  String get syncColCaseUpdatedAt => 'Updated';
+
+  @override
+  String get syncColSourceTable => 'Source table';
+
+  @override
+  String get syncColItemKey => 'Item key';
+
+  @override
+  String get syncColErrorCode => 'Error code';
+
+  @override
+  String get syncColErrorMessage => 'Error message';
+
+  @override
+  String get syncColAttempts => 'Attempts';
+
+  @override
+  String get syncColCreatedAt => 'Created';
+
+  @override
+  String get syncColState => 'State';
+
+  @override
+  String get syncHealthy => 'Healthy';
+
+  @override
+  String get syncPending => 'Pending errors';
+
+  @override
+  String syncPendingCount(int count) {
+    return '$count pending';
+  }
+
+  @override
+  String get syncNever => 'Never';
+
+  @override
+  String get syncEmptyStatus => 'No synchronization has run yet.';
+
+  @override
+  String get syncEmptyCases => 'There are no replicated cases to show.';
+
+  @override
+  String get syncEmptyErrors => 'There are no sync errors to show.';
+
+  @override
+  String get syncFilterStatus => 'Status';
+
+  @override
+  String get syncFilterState => 'State';
+
+  @override
+  String get syncFilterAll => 'All';
+
+  @override
+  String get syncStatePendiente => 'Pending';
+
+  @override
+  String get syncStateReprocesado => 'Reprocessed';
+
+  @override
+  String get syncStateDescartado => 'Discarded';
+
+  @override
+  String get syncErrSyncDisabled =>
+      'Oracle synchronization is disabled in this environment.';
+
+  @override
+  String get syncErrOracleUnavailable =>
+      'Oracle database is not reachable right now. Try again later.';
+
+  @override
+  String get syncErrOracleQueryFailed =>
+      'The Oracle query failed. Try again or check the replica.';
+
+  @override
+  String get syncErrOracleTimeout =>
+      'The Oracle query took longer than 20 seconds and was cancelled.';
+
+  @override
+  String get syncErrGeneric => 'The synchronization data could not be loaded.';
 }

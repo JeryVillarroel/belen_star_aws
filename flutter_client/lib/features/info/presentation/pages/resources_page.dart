@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:belen_star/app_wiring/url_opener.dart';
 import 'package:belen_star/l10n/app_localizations.dart';
+
 import '../../bloc/info_content_cubit.dart';
 import '../../data/emergency_contact.dart';
 import '../info_helpers.dart';

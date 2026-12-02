@@ -4,7 +4,10 @@ import 'package:flutter/foundation.dart';
 const String kRedacted = '[REDACTED]';
 
 final RegExp _jwt = RegExp(r'eyJ[A-Za-z0-9_\-]*(?:\.[A-Za-z0-9_\-]*){1,2}');
-final RegExp _bearer = RegExp(r'\b(?:Bearer|Basic)\s+\S+', caseSensitive: false);
+final RegExp _bearer = RegExp(
+  r'\b(?:Bearer|Basic)\s+\S+',
+  caseSensitive: false,
+);
 final RegExp _sensitiveKeyValue = RegExp(
   r'''(["']?(?:authorization|id_?token|access_?token|refresh_?token|token|case_?token|caseToken|code|verification_?code|password|secret)["']?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;&}\]]+)''',
   caseSensitive: false,
@@ -24,7 +27,10 @@ String redact(String input, {Iterable<String> secrets = const <String>[]}) {
   }
   out = out.replaceAll(_jwt, kRedacted);
   out = out.replaceAll(_bearer, kRedacted);
-  out = out.replaceAllMapped(_sensitiveKeyValue, (Match m) => '${m[1]}$kRedacted');
+  out = out.replaceAllMapped(
+    _sensitiveKeyValue,
+    (Match m) => '${m[1]}$kRedacted',
+  );
   out = out.replaceAll(_opaqueToken, kRedacted);
   out = out.replaceAll(_phone, kRedacted);
   out = out.replaceAll(_sixDigits, kRedacted);
@@ -35,8 +41,8 @@ String redact(String input, {Iterable<String> secrets = const <String>[]}) {
 /// Enabled only in debug builds by default (Req 4.10).
 class RedactingLogger extends Interceptor {
   RedactingLogger({bool? enabled, void Function(String line)? sink})
-      : enabled = enabled ?? kDebugMode,
-        _sink = sink ?? debugPrint;
+    : enabled = enabled ?? kDebugMode,
+      _sink = sink ?? debugPrint;
 
   final bool enabled;
   final void Function(String line) _sink;
@@ -52,14 +58,19 @@ class RedactingLogger extends Interceptor {
   }
 
   @override
-  void onResponse(Response<dynamic> response, ResponseInterceptorHandler handler) {
+  void onResponse(
+    Response<dynamic> response,
+    ResponseInterceptorHandler handler,
+  ) {
     _log('<-- ${response.statusCode} ${response.requestOptions.uri}');
     handler.next(response);
   }
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
-    _log('<-- ERROR ${err.response?.statusCode ?? err.type.name} ${err.requestOptions.uri}');
+    _log(
+      '<-- ERROR ${err.response?.statusCode ?? err.type.name} ${err.requestOptions.uri}',
+    );
     handler.next(err);
   }
 }

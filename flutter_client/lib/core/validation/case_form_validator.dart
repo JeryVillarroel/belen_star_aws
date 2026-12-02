@@ -85,26 +85,33 @@ FieldErrors validateCaseForm(CaseFormInput v, {required DateTime now}) {
   }
 
   put('fullName', validateRequiredText(v.fullName, max: 200));
-  put('nicknames',
-      validateStringList(v.nicknames, maxItems: 10, maxItemLength: 100));
+  put(
+    'nicknames',
+    validateStringList(v.nicknames, maxItems: 10, maxItemLength: 100),
+  );
   put('age', validateIntRange(v.age, min: 0, max: 120, required: true));
   put('birthDate', validateOptionalText(v.birthDate, max: 50));
   put('gender', validateRequiredText(v.gender, max: 100));
   put('nationality', _optionalRequiredLen(v.nationality, 100));
-  put('languages',
-      validateStringList(v.languages, maxItems: 10, maxItemLength: 50));
+  put(
+    'languages',
+    validateStringList(v.languages, maxItems: 10, maxItemLength: 50),
+  );
   put('heightCm', validateIntRange(v.heightCm, min: 20, max: 260));
   put('build', validateOptionalText(v.build, max: 500));
   put('hair', validateOptionalText(v.hair, max: 500));
   put('facialFeatures', validateOptionalText(v.facialFeatures, max: 500));
   put('skinTone', validateOptionalText(v.skinTone, max: 500));
-  put('distinguishingMarks',
-      validateOptionalText(v.distinguishingMarks, max: 500));
+  put(
+    'distinguishingMarks',
+    validateOptionalText(v.distinguishingMarks, max: 500),
+  );
 
   if (v.lastSeenAt == null) {
     errors['lastSeenAt'] = ValidationCode.required;
-  } else if (v.lastSeenAt!
-      .isAfter(now.add(const Duration(minutes: maxFutureMinutes)))) {
+  } else if (v.lastSeenAt!.isAfter(
+    now.add(const Duration(minutes: maxFutureMinutes)),
+  )) {
     errors['lastSeenAt'] = ValidationCode.inFuture;
   }
   put('lat', validateLatitude(v.lat));
@@ -112,18 +119,28 @@ FieldErrors validateCaseForm(CaseFormInput v, {required DateTime now}) {
   put('address', validateRequiredText(v.address, max: 500));
   put('clothing', validateRequiredText(v.clothing, max: 1000));
   put('circumstances', validateOptionalText(v.circumstances, max: 2000));
-  put('medicationDetails', validateOptionalText(v.medicationDetails, max: 1000));
-  put('physicalDisabilities',
-      validateOptionalText(v.physicalDisabilities, max: 1000));
-  put('cognitiveConditions',
-      validateOptionalText(v.cognitiveConditions, max: 1000));
+  put(
+    'medicationDetails',
+    validateOptionalText(v.medicationDetails, max: 1000),
+  );
+  put(
+    'physicalDisabilities',
+    validateOptionalText(v.physicalDisabilities, max: 1000),
+  );
+  put(
+    'cognitiveConditions',
+    validateOptionalText(v.cognitiveConditions, max: 1000),
+  );
   put('notes', validateOptionalText(v.notes, max: 2000));
 
   final ps = v.policeReportStatus;
   if (ps != null && ps.isNotEmpty && !policeReportStatuses.contains(ps)) {
     errors['policeReportStatus'] = ValidationCode.invalidFormat;
   }
-  put('officialCaseNumber', validateOptionalText(v.officialCaseNumber, max: 50));
+  put(
+    'officialCaseNumber',
+    validateOptionalText(v.officialCaseNumber, max: 50),
+  );
 
   put('contactFullName', validateRequiredText(v.contactFullName, max: 200));
   put('contactPhone', validateE164(v.contactPhone));

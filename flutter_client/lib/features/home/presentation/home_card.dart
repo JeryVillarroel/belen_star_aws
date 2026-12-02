@@ -1,15 +1,16 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import 'package:belen_star/core/domain/home_mode.dart';
+import 'package:belen_star/core/theme/app_tokens.dart';
 import 'package:belen_star/features/home/bloc/home_logic.dart';
 import 'package:belen_star/features/portal/presentation/portal_widgets.dart';
 import 'package:belen_star/l10n/app_localizations.dart';
 
 /// One item of the Home carousel.
 ///
-/// Read-only public items show only photo, name and status. Staff cards add
+/// Every card shows photo, name, age, last-seen time, address and status badge
+/// (Req 20.8, 20.12; supersedes the photo/name/status-only card of Req 1.8).
+/// Staff cards add
 /// the likely-match chip and reporter cards add the report-sighting button.
 /// The content sits in a non-scrollable scroll view so a bounded height or a
 /// large text scale never raises a layout overflow.
@@ -34,11 +35,12 @@ class HomeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context)!;
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    final TextTheme text = Theme.of(context).textTheme;
     final bool readOnly = item.isPublicReadOnly;
     final int likely = item.likelyMatchCount ?? 0;
-    final bool showLikely = !readOnly && mode == HomeMode.staff && showLikelyMatch(item.likelyMatchCount);
+    final bool showLikely =
+        !readOnly &&
+        mode == HomeMode.staff &&
+        showLikelyMatch(item.likelyMatchCount);
     final bool showReport = !readOnly && mode == HomeMode.reporter;
     final String statusLabel = portalStatusLabel(l10n, item.status);
     final String label = showLikely
@@ -58,30 +60,25 @@ class HomeCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  SizedBox(
-                    width: photoWidth,
-                    child: CasePhoto(
-                      photoUrl: item.photoUrl,
-                      height: math.min(photoWidth * kPortalPhotoAspect, kPortalPhotoMaxHeight),
-                      fit: BoxFit.contain,
-                      backgroundColor: scheme.surfaceContainerHighest,
-                    ),
-                  ),
+                  CasePhotoBox(photoUrl: item.photoUrl, width: photoWidth),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+                    padding: const EdgeInsetsDirectional.fromSTEB(
+                      AppTokens.space12,
+                      AppTokens.space12,
+                      AppTokens.space12,
+                      AppTokens.space4,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        Text(item.fullName, style: text.titleMedium),
-                        const SizedBox(height: 4),
-                        Wrap(
-                          spacing: 8,
-                          children: <Widget>[
-                            Chip(
-                              key: Key('home-status-${item.caseId}'),
-                              label: Text(statusLabel),
-                              visualDensity: VisualDensity.compact,
-                            ),
+                        CaseFactsView(
+                          fullName: item.fullName,
+                          age: item.age,
+                          lastSeenAt: item.lastSeenAt,
+                          lastSeenAddress: item.lastSeenAddress,
+                          status: item.status,
+                          statusKey: Key('home-status-${item.caseId}'),
+                          extraBadges: <Widget>[
                             if (showLikely)
                               Chip(
                                 key: Key('home-likely-match-${item.caseId}'),
@@ -99,7 +96,12 @@ class HomeCard extends StatelessWidget {
             ),
             if (showReport)
               Padding(
-                padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                padding: const EdgeInsetsDirectional.fromSTEB(
+                  AppTokens.space12,
+                  AppTokens.space4,
+                  AppTokens.space12,
+                  AppTokens.space12,
+                ),
                 child: FilledButton.tonal(
                   key: Key('home-report-sighting-${item.caseId}'),
                   onPressed: onReportSighting,

@@ -3,6 +3,8 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'package:belen_star/core/config/app_config.dart';
+import 'package:belen_star/core/config/tile_url.dart';
+import 'package:belen_star/core/theme/tokens_fallback.dart';
 import 'package:belen_star/features/sightings/data/sighting_location.dart';
 import 'package:belen_star/l10n/app_localizations.dart';
 
@@ -90,7 +92,7 @@ class _SightingLocationPickerState extends State<SightingLocationPicker> {
   Widget build(BuildContext context) {
     final AppLocalizations l = AppLocalizations.of(context)!;
     final ThemeData theme = Theme.of(context);
-    final bool dark = theme.brightness == Brightness.dark;
+    final tokens = appTokensOf(context);
     final LatLng? point = _point;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -140,9 +142,7 @@ class _SightingLocationPickerState extends State<SightingLocationPicker> {
                       ),
                       children: <Widget>[
                         TileLayer(
-                          urlTemplate: dark
-                              ? AppConfig.tileUrlDark
-                              : AppConfig.tileUrlLight,
+                          urlTemplate: tileUrlFor(theme.brightness),
                           subdomains: const <String>['a', 'b', 'c', 'd'],
                           userAgentPackageName: 'belen_star',
                           errorTileCallback: (_, _, _) {
@@ -166,9 +166,14 @@ class _SightingLocationPickerState extends State<SightingLocationPicker> {
                                   size: 40, color: theme.colorScheme.primary),
                             ),
                           ]),
-                        const RichAttributionWidget(
+                        RichAttributionWidget(
+                          showFlutterMapAttribution: false,
+                          popupBackgroundColor: tokens.mapOverlaySurface,
                           attributions: <SourceAttribution>[
-                            TextSourceAttribution(AppConfig.tileAttribution),
+                            TextSourceAttribution(
+                              AppConfig.tileAttribution,
+                              textStyle: TextStyle(color: tokens.onMapOverlay),
+                            ),
                           ],
                         ),
                       ],

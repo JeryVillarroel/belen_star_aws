@@ -99,10 +99,10 @@ List<CaseRecord> projectForMode(
 
 /// Keeps open public cases in server order as read-only card items.
 List<HomeCardItem> projectPublicCases(List<PublicCase> cases) => [
-      for (final c in cases)
-        if (c.status != null && homeOpenStatuses.contains(c.status))
-          HomeCardItem.fromPublic(c),
-    ];
+  for (final c in cases)
+    if (c.status != null && homeOpenStatuses.contains(c.status))
+      HomeCardItem.fromPublic(c),
+];
 
 /// The likely-match indicator is shown only for a positive count.
 bool showLikelyMatch(int? likelyMatchCount) => (likelyMatchCount ?? 0) > 0;
@@ -116,24 +116,33 @@ class HomeCardItem extends Equatable {
     this.photoUrl,
     this.likelyMatchCount,
     this.isPublicReadOnly = false,
+    this.age,
+    this.lastSeenAt,
+    this.lastSeenAddress,
   });
 
   factory HomeCardItem.fromRecord(CaseRecord r) => HomeCardItem(
-        caseId: r.caseId,
-        fullName: r.data.fullName,
-        status: r.status,
-        photoUrl: r.media.mainPhotoUrl,
-        likelyMatchCount: r.likelyMatchCount,
-      );
+    caseId: r.caseId,
+    fullName: r.data.fullName,
+    status: r.status,
+    photoUrl: r.media.mainPhotoUrl,
+    likelyMatchCount: r.likelyMatchCount,
+    age: r.data.age,
+    lastSeenAt: r.data.lastSeenAt,
+    lastSeenAddress: r.data.address.trim().isEmpty ? null : r.data.address,
+  );
 
-  /// Copies only the identifier, name, status and photo URL.
+  /// Copies the identifier, name, status, photo URL and the public facts.
   factory HomeCardItem.fromPublic(PublicCase p) => HomeCardItem(
-        caseId: p.caseId,
-        fullName: p.fullName,
-        status: p.status,
-        photoUrl: p.photoUrl,
-        isPublicReadOnly: true,
-      );
+    caseId: p.caseId,
+    fullName: p.fullName,
+    status: p.status,
+    photoUrl: p.photoUrl,
+    isPublicReadOnly: true,
+    age: p.age,
+    lastSeenAt: p.lastSeenAt,
+    lastSeenAddress: p.lastSeenAddress,
+  );
 
   final String caseId;
   final String fullName;
@@ -146,7 +155,21 @@ class HomeCardItem extends Equatable {
   /// True: the tap opens the public detail and no owner action is shown.
   final bool isPublicReadOnly;
 
+  /// Age, last-seen time and address shown under the photo (Req 20.8).
+  final int? age;
+  final DateTime? lastSeenAt;
+  final String? lastSeenAddress;
+
   @override
-  List<Object?> get props =>
-      [caseId, fullName, status, photoUrl, likelyMatchCount, isPublicReadOnly];
+  List<Object?> get props => [
+    caseId,
+    fullName,
+    status,
+    photoUrl,
+    likelyMatchCount,
+    isPublicReadOnly,
+    age,
+    lastSeenAt,
+    lastSeenAddress,
+  ];
 }

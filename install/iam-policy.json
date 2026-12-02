@@ -232,6 +232,16 @@
                                                      ]
                                     },
                                     {
+                                        "Sid":  "MediaDelete",
+                                        "Effect":  "Allow",
+                                        "Action":  [
+                                                       "s3:DeleteObject"
+                                                   ],
+                                        "Resource":  [
+                                                         "arn:aws:s3:::__BUCKET__/cases/*"
+                                                     ]
+                                    },
+                                    {
                                         "Sid":  "MediaHead",
                                         "Effect":  "Allow",
                                         "Action":  [

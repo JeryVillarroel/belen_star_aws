@@ -33,6 +33,6 @@ DateTime? parseInstant(String? value) {
 
 /// Builds the local text and the UTC ISO hover text for [instant].
 TimeDisplay timeDisplay(DateTime instant, {Duration? offset}) => TimeDisplay(
-      local: formatLocalTime(instant, offset: offset),
-      utcIso: utcIsoString(instant),
-    );
+  local: formatLocalTime(instant, offset: offset),
+  utcIso: utcIsoString(instant),
+);

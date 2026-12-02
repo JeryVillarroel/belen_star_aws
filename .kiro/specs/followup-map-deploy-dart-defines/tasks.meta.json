@@ -1,0 +1,148 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Write bug condition exploration test": [
+      {
+        "executionId": "868cf72c-2531-4210-aecc-22f07386cc49",
+        "chatSessionId": "sess_32baa361-9433-4663-b0f8-f2900eb8da32",
+        "timestamp": 1796222443375
+      },
+      {
+        "executionId": "868cf72c-2531-4210-aecc-22f07386cc49",
+        "chatSessionId": "sess_32baa361-9433-4663-b0f8-f2900eb8da32",
+        "timestamp": 1796222455922
+      },
+      {
+        "executionId": "868cf72c-2531-4210-aecc-22f07386cc49",
+        "chatSessionId": "sess_32baa361-9433-4663-b0f8-f2900eb8da32",
+        "timestamp": 1796222575659
+      }
+    ],
+    "2. Write preservation property tests (BEFORE implementing fix)": [
+      {
+        "executionId": "868cf72c-2531-4210-aecc-22f07386cc49",
+        "chatSessionId": "sess_32baa361-9433-4663-b0f8-f2900eb8da32",
+        "timestamp": 1796222444292
+      },
+      {
+        "executionId": "868cf72c-2531-4210-aecc-22f07386cc49",
+        "chatSessionId": "sess_32baa361-9433-4663-b0f8-f2900eb8da32",
+        "timestamp": 1796222579012
+      },
+      {
+        "executionId": "868cf72c-2531-4210-aecc-22f07386cc49",
+        "chatSessionId": "sess_32baa361-9433-4663-b0f8-f2900eb8da32",
+        "timestamp": 1796222796723
+      }
+    ],
+    "3.1 Implement the fix in install\\deploy-web.ps1": [
+      {
+        "executionId": "868cf72c-2531-4210-aecc-22f07386cc49",
+        "chatSessionId": "sess_32baa361-9433-4663-b0f8-f2900eb8da32",
+        "timestamp": 1796222445072
+      },
+      {
+        "executionId": "868cf72c-2531-4210-aecc-22f07386cc49",
+        "chatSessionId": "sess_32baa361-9433-4663-b0f8-f2900eb8da32",
+        "timestamp": 1796222804361
+      },
+      {
+        "executionId": "868cf72c-2531-4210-aecc-22f07386cc49",
+        "chatSessionId": "sess_32baa361-9433-4663-b0f8-f2900eb8da32",
+        "timestamp": 1796222884234
+      }
+    ],
+    "3.2 Implement the fix in flutter_client\\deploy.ps1": [
+      {
+        "executionId": "868cf72c-2531-4210-aecc-22f07386cc49",
+        "chatSessionId": "sess_32baa361-9433-4663-b0f8-f2900eb8da32",
+        "timestamp": 1796222446449
+      },
+      {
+        "executionId": "868cf72c-2531-4210-aecc-22f07386cc49",
+        "chatSessionId": "sess_32baa361-9433-4663-b0f8-f2900eb8da32",
+        "timestamp": 1796222887738
+      },
+      {
+        "executionId": "868cf72c-2531-4210-aecc-22f07386cc49",
+        "chatSessionId": "sess_32baa361-9433-4663-b0f8-f2900eb8da32",
+        "timestamp": 1796223009260
+      }
+    ],
+    "3.3 Document parameter usage in script headers": [
+      {
+        "executionId": "868cf72c-2531-4210-aecc-22f07386cc49",
+        "chatSessionId": "sess_32baa361-9433-4663-b0f8-f2900eb8da32",
+        "timestamp": 1796222447164
+      },
+      {
+        "executionId": "868cf72c-2531-4210-aecc-22f07386cc49",
+        "chatSessionId": "sess_32baa361-9433-4663-b0f8-f2900eb8da32",
+        "timestamp": 1796223012437
+      },
+      {
+        "executionId": "868cf72c-2531-4210-aecc-22f07386cc49",
+        "chatSessionId": "sess_32baa361-9433-4663-b0f8-f2900eb8da32",
+        "timestamp": 1796223101575
+      }
+    ],
+    "3.4 Verify bug condition exploration test now passes": [
+      {
+        "executionId": "868cf72c-2531-4210-aecc-22f07386cc49",
+        "chatSessionId": "sess_32baa361-9433-4663-b0f8-f2900eb8da32",
+        "timestamp": 1796222448224
+      },
+      {
+        "executionId": "868cf72c-2531-4210-aecc-22f07386cc49",
+        "chatSessionId": "sess_32baa361-9433-4663-b0f8-f2900eb8da32",
+        "timestamp": 1796223105142
+      },
+      {
+        "executionId": "868cf72c-2531-4210-aecc-22f07386cc49",
+        "chatSessionId": "sess_32baa361-9433-4663-b0f8-f2900eb8da32",
+        "timestamp": 1796223331838
+      }
+    ],
+    "3.5 Verify preservation tests still pass": [
+      {
+        "executionId": "868cf72c-2531-4210-aecc-22f07386cc49",
+        "chatSessionId": "sess_32baa361-9433-4663-b0f8-f2900eb8da32",
+        "timestamp": 1796222449365
+      },
+      {
+        "executionId": "868cf72c-2531-4210-aecc-22f07386cc49",
+        "chatSessionId": "sess_32baa361-9433-4663-b0f8-f2900eb8da32",
+        "timestamp": 1796223337722
+      },
+      {
+        "executionId": "868cf72c-2531-4210-aecc-22f07386cc49",
+        "chatSessionId": "sess_32baa361-9433-4663-b0f8-f2900eb8da32",
+        "timestamp": 1796223653240
+      }
+    ],
+    "4. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "868cf72c-2531-4210-aecc-22f07386cc49",
+        "chatSessionId": "sess_32baa361-9433-4663-b0f8-f2900eb8da32",
+        "timestamp": 1796222450295
+      },
+      {
+        "executionId": "868cf72c-2531-4210-aecc-22f07386cc49",
+        "chatSessionId": "sess_32baa361-9433-4663-b0f8-f2900eb8da32",
+        "timestamp": 1796223656477
+      },
+      {
+        "executionId": "868cf72c-2531-4210-aecc-22f07386cc49",
+        "chatSessionId": "sess_32baa361-9433-4663-b0f8-f2900eb8da32",
+        "timestamp": 1796224985704
+      }
+    ],
+    "3. Fix for tile dart-defines missing from deploy builds": [
+      {
+        "executionId": "868cf72c-2531-4210-aecc-22f07386cc49",
+        "chatSessionId": "sess_32baa361-9433-4663-b0f8-f2900eb8da32",
+        "timestamp": 1796223653564
+      }
+    ]
+  }
+}

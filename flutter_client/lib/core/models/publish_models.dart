@@ -46,8 +46,10 @@ class PublishResult extends Equatable {
   });
 
   /// Returns `null` when no valid channel is in [json] or in [channel].
-  static PublishResult? tryFromJson(Map<String, dynamic> json,
-      {Channel? channel}) {
+  static PublishResult? tryFromJson(
+    Map<String, dynamic> json, {
+    Channel? channel,
+  }) {
     final ch = Channel.tryParse(json['channel']) ?? channel;
     if (ch == null) return null;
     return PublishResult(
@@ -70,17 +72,23 @@ class PublishResult extends Equatable {
   bool get failed => status == PublishStatus.failed;
 
   Map<String, dynamic> toJson() => compact({
-        'channel': channel.name,
-        'status': status.wire,
-        'reason': reason,
-        'step': step,
-        'message': message,
-        'attemptedAt': isoOrNull(timestamp),
-      });
+    'channel': channel.name,
+    'status': status.wire,
+    'reason': reason,
+    'step': step,
+    'message': message,
+    'attemptedAt': isoOrNull(timestamp),
+  });
 
   @override
-  List<Object?> get props =>
-      [channel, status, reason, step, message, timestamp];
+  List<Object?> get props => [
+    channel,
+    status,
+    reason,
+    step,
+    message,
+    timestamp,
+  ];
 }
 
 /// Parses `publishResults` (map keyed by channel). Unknown keys are ignored.
@@ -96,8 +104,8 @@ Map<Channel, PublishResult> parsePublishResults(Object? v) {
 }
 
 Map<String, dynamic> publishResultsToJson(Map<Channel, PublishResult> m) => {
-      for (final e in m.entries) e.key.name: e.value.toJson(),
-    };
+  for (final e in m.entries) e.key.name: e.value.toJson(),
+};
 
 /// Result of `GET /cases/{caseId}/report` (Requirement 14.2).
 class ReportResult extends Equatable {
@@ -111,13 +119,13 @@ class ReportResult extends Equatable {
   });
 
   factory ReportResult.fromJson(Map<String, dynamic> json) => ReportResult(
-        reportKey: str(json['reportKey']),
-        reportUrl: str(json['reportUrl']),
-        expiresInSeconds: intOr(json['expiresInSeconds']),
-        sightingsCount: intOr(json['sightingsCount']),
-        pages: intOr(json['pages']),
-        warnings: intOr(json['warnings']),
-      );
+    reportKey: str(json['reportKey']),
+    reportUrl: str(json['reportUrl']),
+    expiresInSeconds: intOr(json['expiresInSeconds']),
+    sightingsCount: intOr(json['sightingsCount']),
+    pages: intOr(json['pages']),
+    warnings: intOr(json['warnings']),
+  );
 
   final String reportKey;
   final String reportUrl;
@@ -127,15 +135,21 @@ class ReportResult extends Equatable {
   final int warnings;
 
   Map<String, dynamic> toJson() => {
-        'reportKey': reportKey,
-        'reportUrl': reportUrl,
-        'expiresInSeconds': expiresInSeconds,
-        'sightingsCount': sightingsCount,
-        'pages': pages,
-        'warnings': warnings,
-      };
+    'reportKey': reportKey,
+    'reportUrl': reportUrl,
+    'expiresInSeconds': expiresInSeconds,
+    'sightingsCount': sightingsCount,
+    'pages': pages,
+    'warnings': warnings,
+  };
 
   @override
-  List<Object?> get props =>
-      [reportKey, reportUrl, expiresInSeconds, sightingsCount, pages, warnings];
+  List<Object?> get props => [
+    reportKey,
+    reportUrl,
+    expiresInSeconds,
+    sightingsCount,
+    pages,
+    warnings,
+  ];
 }

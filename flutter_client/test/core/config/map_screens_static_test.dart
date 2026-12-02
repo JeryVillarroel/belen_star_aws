@@ -49,6 +49,18 @@ void main() {
         for (final m in layers) {
           final args = _balanced(src, m.start);
           final expr = _namedArg(args, 'urlTemplate');
+          // Req 1.8: the shared helper tileUrlFor(Brightness) replaces the
+          // inline AppConfig ternary; it must itself be derived from AppConfig.
+          if (RegExp(r'^tileUrlFor\(').hasMatch(expr)) {
+            expect(expr, isNot(contains('http')));
+            expect(
+              File('lib/core/config/tile_url.dart')
+                  .readAsStringSync()
+                  .contains('AppConfig.tileUrl'),
+              isTrue,
+            );
+            continue;
+          }
           if (expr.contains('AppConfig.')) {
             expect(expr, isNot(contains('http')));
             continue;

@@ -9,7 +9,10 @@ List<HistoryEntry> sortHistoryAscending(Iterable<HistoryEntry> entries) =>
 /// Sightings sorted newest first by [Sighting.effectiveTime] (Requirement 13.7).
 /// Returns a new list; the sort is stable for equal times.
 List<Sighting> sortSightingsNewestFirst(Iterable<Sighting> sightings) =>
-    _stableSort(sightings, (a, b) => b.effectiveTime.compareTo(a.effectiveTime));
+    _stableSort(
+      sightings,
+      (a, b) => b.effectiveTime.compareTo(a.effectiveTime),
+    );
 
 List<T> _stableSort<T>(Iterable<T> items, int Function(T, T) compare) {
   final indexed = items.toList().asMap().entries.toList()

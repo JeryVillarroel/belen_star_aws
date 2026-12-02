@@ -45,22 +45,22 @@ class EmergencyContact extends Equatable {
   }
 
   Map<String, dynamic> toJson() => compact({
-        'contactId': contactId,
-        'countryCode': countryCode,
-        'category': category,
-        'name': {'es': nameEs, 'en': nameEn},
-        'notes': (notesEs == null && notesEn == null)
-            ? null
-            : compact({'es': notesEs, 'en': notesEn}),
-        'phone': phone,
-        'url': url,
-        'languages': languages,
-        'tags': tags,
-        'isExample': isExample,
-        'sourceName': sourceName,
-        'sourceUrl': sourceUrl,
-        'verifiedAt': verifiedAt,
-      });
+    'contactId': contactId,
+    'countryCode': countryCode,
+    'category': category,
+    'name': {'es': nameEs, 'en': nameEn},
+    'notes': (notesEs == null && notesEn == null)
+        ? null
+        : compact({'es': notesEs, 'en': notesEn}),
+    'phone': phone,
+    'url': url,
+    'languages': languages,
+    'tags': tags,
+    'isExample': isExample,
+    'sourceName': sourceName,
+    'sourceUrl': sourceUrl,
+    'verifiedAt': verifiedAt,
+  });
 
   final String contactId;
   final String countryCode;
@@ -82,20 +82,20 @@ class EmergencyContact extends Equatable {
 
   @override
   List<Object?> get props => [
-        contactId,
-        countryCode,
-        category,
-        nameEs,
-        nameEn,
-        notesEs,
-        notesEn,
-        phone,
-        url,
-        languages,
-        tags,
-        isExample,
-        sourceName,
-        sourceUrl,
-        verifiedAt,
-      ];
+    contactId,
+    countryCode,
+    category,
+    nameEs,
+    nameEn,
+    notesEs,
+    notesEn,
+    phone,
+    url,
+    languages,
+    tags,
+    isExample,
+    sourceName,
+    sourceUrl,
+    verifiedAt,
+  ];
 }

@@ -1,7 +1,7 @@
 'use strict';
 const { randomUUID } = require('crypto');
 const { PutCommand, GetCommand, UpdateCommand, QueryCommand } = require('@aws-sdk/lib-dynamodb');
-const { HeadObjectCommand } = require('@aws-sdk/client-s3');
+const { HeadObjectCommand, DeleteObjectCommand } = require('@aws-sdk/client-s3');
 const { RekognitionClient, IndexFacesCommand, DeleteFacesCommand } = require('@aws-sdk/client-rekognition');
 const { doc, T, transactWrite } = require('./shared/db');
 const { res, parseBody, wrap, HttpError } = require('./shared/http');
@@ -343,6 +343,63 @@ const routes = {
       await addHistory(item.caseId, { type: 'MEDIA_ADDED', note: `${kind}: ${keys.join(', ')}`, by: user.sub });
     } catch (err) { safeLog('media_history_failed', { name: err && err.name }); }
     return res(200, { caseId: item.caseId, kind, ...recorded });
+  },
+
+  // ---- Multimedia registrada del caso con URLs firmadas (Staff o propietario)
+  'GET /cases/{caseId}/media': async (e) => {
+    const user = needUser(e);
+    const item = await loadCase(e.pathParameters.caseId);
+    assertAccess(user, item);
+    const media = item.media || {};
+    const signed = async (key) => ({ key, url: await presignGet(key) });
+    return res(200, {
+      caseId: item.caseId,
+      main: media.mainPhotoKey ? await signed(media.mainPhotoKey) : null,
+      secondary: await Promise.all((media.secondaryKeys || []).map(signed)),
+    });
+  },
+
+  // ---- Eliminar una foto registrada: DELETE /cases/{caseId}/media?key=... (Staff o propietario)
+  // La foto principal también se quita de la colección de Rekognition.
+  'DELETE /cases/{caseId}/media': async (e) => {
+    const user = needUser(e);
+    const item = await loadCase(e.pathParameters.caseId);
+    assertAccess(user, item);
+    const key = e.queryStringParameters && e.queryStringParameters.key;
+    if (typeof key !== 'string' || !key) throw new HttpError(400, 'Validación fallida', ['key es obligatoria']);
+    const media = item.media || {};
+    const secondary = media.secondaryKeys || [];
+    const isMain = media.mainPhotoKey === key;
+    if (!isMain && !secondary.includes(key)) throw new HttpError(404, 'El archivo no pertenece al caso');
+
+    const ts = now();
+    try {
+      if (isMain) {
+        await doc.send(new UpdateCommand({
+          TableName: T.cases, Key: { caseId: item.caseId },
+          UpdateExpression: 'SET media.mainPhotoKey = :n, updatedAt = :u REMOVE media.faceId',
+          ConditionExpression: 'media.mainPhotoKey = :k',
+          ExpressionAttributeValues: { ':n': null, ':u': ts, ':k': key },
+        }));
+      } else {
+        // La lista completa como condición evita perder cambios concurrentes.
+        await doc.send(new UpdateCommand({
+          TableName: T.cases, Key: { caseId: item.caseId },
+          UpdateExpression: 'SET media.secondaryKeys = :l, updatedAt = :u',
+          ConditionExpression: 'media.secondaryKeys = :prev',
+          ExpressionAttributeValues: { ':l': secondary.filter((k) => k !== key), ':u': ts, ':prev': secondary },
+        }));
+      }
+    } catch (err) {
+      if (err && err.name === 'ConditionalCheckFailedException') throw new HttpError(409, 'La multimedia del caso cambió; recargue e intente de nuevo');
+      throw err;
+    }
+    if (isMain && media.faceId) await deleteFaces([media.faceId]);
+    try { await s3.send(new DeleteObjectCommand({ Bucket: BUCKET, Key: key })); } catch (err) { safeLog('media_delete_object_failed', { name: err && err.name }); }
+    try {
+      await addHistory(item.caseId, { type: 'MEDIA_REMOVED', note: `${isMain ? 'main' : 'secondary'}: ${key}`, by: user.sub });
+    } catch (err) { safeLog('media_history_failed', { name: err && err.name }); }
+    return res(200, { caseId: item.caseId, kind: isMain ? 'main' : 'secondary', key });
   },
 
   // ---- Portal público (sin autenticación): ACTIVO y EN_INVESTIGACION por cercanía

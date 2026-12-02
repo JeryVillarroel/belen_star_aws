@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:belen_star/core/routing/route_codec.dart';
 import 'package:belen_star/l10n/app_localizations.dart';
+
 import '../info_page_layout.dart';
 import '../info_source_ref.dart';
 
@@ -86,8 +87,7 @@ class SafeSharingPage extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: TextButton.icon(
                   key: const Key('safe-sharing-link-portal'),
-                  onPressed: () =>
-                      context.go(const AppRoute.portal().location),
+                  onPressed: () => context.go(const AppRoute.portal().location),
                   icon: const Icon(Icons.arrow_forward),
                   label: Text(l10n.infoSafeSharingVerifyTitle),
                   style: TextButton.styleFrom(minimumSize: const Size(48, 48)),

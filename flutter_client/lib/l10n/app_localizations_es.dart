@@ -414,6 +414,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get casesSectionStatus => 'Estado';
 
   @override
+  String get casesSectionPublish => 'Publicar';
+
+  @override
   String get casesSectionPublishResults => 'Resultados de publicación';
 
   @override
@@ -1131,6 +1134,64 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get sightingDetailTitle => 'Detalle del reporte';
+
+  @override
+  String get sightingDetailClose => 'Cerrar detalle';
+
+  @override
+  String get sightingsNoDescription => 'Sin descripción';
+
+  @override
+  String get sightingDetailReporterSection => 'Reportado por';
+
+  @override
+  String get sightingDetailNameNotProvided => 'Nombre no proporcionado';
+
+  @override
+  String get sightingDetailReportDateLabel => 'Reporte enviado';
+
+  @override
+  String get sightingDetailReportDateNA => 'Fecha de reporte no disponible';
+
+  @override
+  String get sightingDetailContactSection => 'Información de contacto';
+
+  @override
+  String get sightingDetailContactNA => 'Información de contacto no disponible';
+
+  @override
+  String get sightingDetailCopyPhone => 'Copiar número de teléfono';
+
+  @override
+  String get sightingDetailCopyEmail => 'Copiar correo electrónico';
+
+  @override
+  String get sightingDetailCopied => 'Copiado al portapapeles';
+
+  @override
+  String get sightingDetailMediaSection => 'Fotos y videos';
+
+  @override
+  String get sightingDetailNoMedia => 'No hay fotos ni videos en este reporte';
+
+  @override
+  String sightingDetailPhotoLabel(int index, int total) {
+    return 'Foto $index de $total';
+  }
+
+  @override
+  String sightingDetailVideoLabel(int index, int total) {
+    return 'Video $index de $total';
+  }
+
+  @override
+  String get sightingDetailOpenVideo => 'Abrir video';
+
+  @override
+  String get sightingDetailClosePhoto => 'Cerrar foto';
+
+  @override
   String get inactivityTitle => '¿Sigues ahí?';
 
   @override
@@ -1310,6 +1371,36 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get mediaSecondaryPhotos => 'Fotos adicionales';
+
+  @override
+  String get mediaSavedTitle => 'Fotos registradas';
+
+  @override
+  String get mediaNoMainPhoto => 'El caso no tiene foto principal.';
+
+  @override
+  String get mediaNoSecondaryPhotos => 'El caso no tiene fotos adicionales.';
+
+  @override
+  String get mediaDelete => 'Eliminar foto';
+
+  @override
+  String get mediaDeleteConfirmTitle => '¿Eliminar esta foto?';
+
+  @override
+  String get mediaDeleteConfirmBody =>
+      'La foto se eliminará del caso. Esta acción no se puede deshacer.';
+
+  @override
+  String get mediaDeleteMainConfirmBody =>
+      'La foto principal se eliminará del caso y de la búsqueda por reconocimiento facial. Esta acción no se puede deshacer.';
+
+  @override
+  String get mediaDeleteFailed =>
+      'No se pudo eliminar la foto. Intente de nuevo.';
+
+  @override
+  String get mediaLoadFailed => 'No se pudieron cargar las fotos del caso.';
 
   @override
   String get infoNavLabel => 'Información';
@@ -2542,4 +2633,147 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get homeEmptyAll => 'No hay casos para mostrar.';
+
+  @override
+  String get navSync => 'Sincronización Oracle';
+
+  @override
+  String get syncTitle => 'Sincronización Oracle';
+
+  @override
+  String syncQueriedAt(String time) {
+    return 'Consultado: $time';
+  }
+
+  @override
+  String get syncRefresh => 'Actualizar';
+
+  @override
+  String get syncLoadMore => 'Cargar más';
+
+  @override
+  String get syncSectionStatus => 'Estado por entidad';
+
+  @override
+  String get syncSectionCases => 'Casos replicados';
+
+  @override
+  String get syncSectionErrors => 'Errores de sincronización';
+
+  @override
+  String get syncColEntity => 'Entidad';
+
+  @override
+  String get syncColLastSync => 'Última sincronización';
+
+  @override
+  String get syncColRowsApplied => 'Filas aplicadas';
+
+  @override
+  String get syncColRowsErrored => 'Filas con error';
+
+  @override
+  String get syncColPendingErrors => 'Errores pendientes';
+
+  @override
+  String get syncColLastReconcile => 'Última conciliación';
+
+  @override
+  String get syncColReconcileSummary => 'Resumen de conciliación';
+
+  @override
+  String get syncColCaseId => 'Caso';
+
+  @override
+  String get syncColCaseName => 'Nombre';
+
+  @override
+  String get syncColCaseStatus => 'Estado';
+
+  @override
+  String get syncColCaseUpdatedAt => 'Actualizado';
+
+  @override
+  String get syncColSourceTable => 'Tabla origen';
+
+  @override
+  String get syncColItemKey => 'Clave del elemento';
+
+  @override
+  String get syncColErrorCode => 'Código de error';
+
+  @override
+  String get syncColErrorMessage => 'Mensaje de error';
+
+  @override
+  String get syncColAttempts => 'Intentos';
+
+  @override
+  String get syncColCreatedAt => 'Creado';
+
+  @override
+  String get syncColState => 'Estado';
+
+  @override
+  String get syncHealthy => 'Sin errores';
+
+  @override
+  String get syncPending => 'Errores pendientes';
+
+  @override
+  String syncPendingCount(int count) {
+    return '$count pendientes';
+  }
+
+  @override
+  String get syncNever => 'Nunca';
+
+  @override
+  String get syncEmptyStatus =>
+      'Aún no se ha ejecutado ninguna sincronización.';
+
+  @override
+  String get syncEmptyCases => 'No hay casos replicados para mostrar.';
+
+  @override
+  String get syncEmptyErrors =>
+      'No hay errores de sincronización para mostrar.';
+
+  @override
+  String get syncFilterStatus => 'Estado';
+
+  @override
+  String get syncFilterState => 'Estado';
+
+  @override
+  String get syncFilterAll => 'Todos';
+
+  @override
+  String get syncStatePendiente => 'Pendiente';
+
+  @override
+  String get syncStateReprocesado => 'Reprocesado';
+
+  @override
+  String get syncStateDescartado => 'Descartado';
+
+  @override
+  String get syncErrSyncDisabled =>
+      'La sincronización con Oracle está deshabilitada en este entorno.';
+
+  @override
+  String get syncErrOracleUnavailable =>
+      'La base de datos Oracle no está disponible en este momento. Inténtalo más tarde.';
+
+  @override
+  String get syncErrOracleQueryFailed =>
+      'La consulta a Oracle falló. Inténtalo de nuevo o revisa la réplica.';
+
+  @override
+  String get syncErrOracleTimeout =>
+      'La consulta a Oracle tardó más de 20 segundos y fue cancelada.';
+
+  @override
+  String get syncErrGeneric =>
+      'No se pudieron cargar los datos de sincronización.';
 }

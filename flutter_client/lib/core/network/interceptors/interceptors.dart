@@ -1,4 +1,4 @@
-﻿import 'package:dio/dio.dart';
+import 'package:dio/dio.dart';
 import 'package:belen_star/core/network/failure.dart';
 import 'package:belen_star/core/network/failure_mapper.dart';
 import 'package:belen_star/core/network/token_refresher.dart';
@@ -64,9 +64,13 @@ class RefreshInterceptor extends Interceptor {
   Future<String>? _inFlight;
 
   @override
-  Future<void> onError(DioException err, ErrorInterceptorHandler handler) async {
+  Future<void> onError(
+    DioException err,
+    ErrorInterceptorHandler handler,
+  ) async {
     final RequestOptions req = err.requestOptions;
-    final bool eligible = err.response?.statusCode == 401 &&
+    final bool eligible =
+        err.response?.statusCode == 401 &&
         req.extra[kExtraAuth] == true &&
         req.extra[kExtraRetried] != true &&
         req.uri.host == apiHost &&
@@ -78,17 +82,23 @@ class RefreshInterceptor extends Interceptor {
     try {
       await (_inFlight ??= _refresh());
     } catch (_) {
-      handler.reject(DioException(
-        requestOptions: req,
-        response: err.response,
-        type: DioExceptionType.badResponse,
-        error: const SessionExpiredFailure(message: 'Your session expired. Please sign in again.'),
-      ));
+      handler.reject(
+        DioException(
+          requestOptions: req,
+          response: err.response,
+          type: DioExceptionType.badResponse,
+          error: const SessionExpiredFailure(
+            message: 'Your session expired. Please sign in again.',
+          ),
+        ),
+      );
       return;
     }
     try {
       final Response<dynamic> res = await dio.fetch<dynamic>(
-        req.copyWith(extra: <String, dynamic>{...req.extra, kExtraRetried: true}),
+        req.copyWith(
+          extra: <String, dynamic>{...req.extra, kExtraRetried: true},
+        ),
       );
       handler.resolve(res);
     } on DioException catch (e) {
@@ -117,7 +127,8 @@ class ErrorInterceptor extends Interceptor {
       handler.next(err);
       return;
     }
-    final bool timeout = err.type == DioExceptionType.connectionTimeout ||
+    final bool timeout =
+        err.type == DioExceptionType.connectionTimeout ||
         err.type == DioExceptionType.sendTimeout ||
         err.type == DioExceptionType.receiveTimeout;
     final bool connection = err.response == null && !timeout;
@@ -127,12 +138,14 @@ class ErrorInterceptor extends Interceptor {
       isTimeout: timeout,
       isConnection: connection,
     );
-    handler.next(DioException(
-      requestOptions: err.requestOptions,
-      response: err.response,
-      type: err.type,
-      error: failure,
-      message: failure.message,
-    ));
+    handler.next(
+      DioException(
+        requestOptions: err.requestOptions,
+        response: err.response,
+        type: err.type,
+        error: failure,
+        message: failure.message,
+      ),
+    );
   }
 }

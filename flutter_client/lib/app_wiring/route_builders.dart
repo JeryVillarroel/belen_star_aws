@@ -7,6 +7,8 @@ import 'package:belen_star/app_wiring/app_shell.dart';
 import 'package:belen_star/app_wiring/case_media_page.dart';
 import 'package:belen_star/app_wiring/url_opener.dart';
 import 'package:belen_star/core/domain/capabilities.dart';
+import 'package:belen_star/core/theme/tokens_fallback.dart';
+import 'package:belen_star/core/widgets/empty_state_view.dart';
 import 'package:belen_star/core/domain/profile_group.dart';
 import 'package:belen_star/core/models/case_models.dart';
 import 'package:belen_star/core/models/user_models.dart';
@@ -14,6 +16,7 @@ import 'package:belen_star/core/routing/app_router.dart';
 import 'package:belen_star/core/routing/route_codec.dart';
 import 'package:belen_star/features/admin/presentation/admin_stats_screen.dart';
 import 'package:belen_star/features/admin/presentation/admin_users_screen.dart';
+import 'package:belen_star/features/admin/presentation/sync_monitor_screen.dart';
 import 'package:belen_star/features/auth/bloc/auth_bloc.dart';
 import 'package:belen_star/features/auth/presentation/forgot_password_screen.dart';
 import 'package:belen_star/features/auth/presentation/home_screen.dart';
@@ -157,7 +160,10 @@ Map<RouteKind, AppRouteBuilder> buildRouteBuilders(AppDependencies deps) {
               caseId: route.caseId ?? '',
               viewer: viewer,
               onBackToList: () => context.go(const AppRoute.cases().location),
-              mapSlotBuilder: _detailSlot,
+              onOpenFollowUp: (id) =>
+                  context.go(AppRoute.caseFollowUp(id).location),
+              onOpenMedia: (id) => context.go(AppRoute.caseMedia(id).location),
+              publishSlotBuilder: _publishSlot,
             ),
           ),
         ),
@@ -170,7 +176,10 @@ Map<RouteKind, AppRouteBuilder> buildRouteBuilders(AppDependencies deps) {
               viewer: viewer,
               showHistoryOnOpen: true,
               onBackToList: () => context.go(const AppRoute.cases().location),
-              mapSlotBuilder: _detailSlot,
+              onOpenFollowUp: (id) =>
+                  context.go(AppRoute.caseFollowUp(id).location),
+              onOpenMedia: (id) => context.go(AppRoute.caseMedia(id).location),
+              publishSlotBuilder: _publishSlot,
             ),
           ),
         ),
@@ -227,6 +236,8 @@ Map<RouteKind, AppRouteBuilder> buildRouteBuilders(AppDependencies deps) {
         ),
     RouteKind.adminStats: (context, route) =>
         shell(route, const AdminStatsScreen()),
+    RouteKind.adminSync: (context, route) =>
+        shell(route, const SyncMonitorScreen()),
     RouteKind.adminUserStats: (context, route) =>
         shell(route, AdminStatsScreen(userSub: route.userSub)),
     RouteKind.infoHub: (context, route) => shell(route, const InfoHubPage()),
@@ -256,55 +267,24 @@ Map<RouteKind, AppRouteBuilder> buildRouteBuilders(AppDependencies deps) {
   };
 }
 
-/// Content of the case detail slot: links to the follow-up (Case_Map) and the
-/// media screens, plus the publish actions (Req 9, 12, 14).
-Widget _detailSlot(
+/// Publish controls for the case detail Publish section (Req 14, 20.16).
+/// The follow-up and media buttons are built by the detail screen.
+Widget _publishSlot(
     BuildContext context, CaseRecord record, CaseCapabilities caps) {
-  final l10n = AppLocalizations.of(context)!;
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          OutlinedButton.icon(
-            key: const Key('open-follow-up'),
-            onPressed: () =>
-                context.go(AppRoute.caseFollowUp(record.caseId).location),
-            icon: const Icon(Icons.map_outlined),
-            label: Text(l10n.mapFollowUpTitle),
-          ),
-          if (caps.canUpload)
-            OutlinedButton.icon(
-              key: const Key('open-media'),
-              onPressed: () =>
-                  context.go(AppRoute.caseMedia(record.caseId).location),
-              icon: const Icon(Icons.photo_library_outlined),
-              label: Text(l10n.mediaScreenTitle),
-            ),
-        ],
-      ),
-      if (caps.canPosterReport || caps.canPublish) ...[
-        const SizedBox(height: 16),
-        BlocProvider(
-          key: ValueKey('publish-${record.caseId}'),
-          create: (c) => PublishBloc(
-            repository: c.read<PublishRepository>(),
-            caseId: record.caseId,
-            capabilities: caps,
-            initialResults: record.publishResults ?? const {},
-            languageCode: () =>
-                c.read<SettingsCubit>().state.locale.languageCode,
-          ),
-          child: PublishSection(
-            capabilities: caps,
-            onOpenUrl: openExternalUrl,
-            onDownloadUrl: openExternalUrl,
-          ),
-        ),
-      ],
-    ],
+  return BlocProvider(
+    key: ValueKey('publish-${record.caseId}'),
+    create: (c) => PublishBloc(
+      repository: c.read<PublishRepository>(),
+      caseId: record.caseId,
+      capabilities: caps,
+      initialResults: record.publishResults ?? const {},
+      languageCode: () => c.read<SettingsCubit>().state.locale.languageCode,
+    ),
+    child: PublishSection(
+      capabilities: caps,
+      onOpenUrl: openExternalUrl,
+      onDownloadUrl: openExternalUrl,
+    ),
   );
 }
 
@@ -469,16 +449,15 @@ class _NotFound extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(l10n.notFoundMessage, key: const Key('not-found')),
-          TextButton(
-            onPressed: () => context.go(const AppRoute.portal().location),
-            child: Text(l10n.portalBackToPortal),
-          ),
-        ],
+    return EnsureAppTokens(
+      child: EmptyStateView(
+        key: const Key('not-found'),
+        icon: Icons.explore_off_outlined,
+        title: l10n.notFoundMessage,
+        action: FilledButton(
+          onPressed: () => context.go(const AppRoute.portal().location),
+          child: Text(l10n.portalBackToPortal),
+        ),
       ),
     );
   }

@@ -64,25 +64,32 @@ class InfoContentCubit extends Cubit<InfoContentState> {
     final String? country = _country;
     final String? lang = _lang;
     final InfoContentState previous = state;
-    emit(InfoContentState(
-      status: InfoContentStatus.loading,
-      content: previous.content,
-      country: country,
+    emit(
+      InfoContentState(
+        status: InfoContentStatus.loading,
+        content: previous.content,
+        country: country,
+        lang: lang,
+      ),
+    );
+    final InfoContentResult result = await _repo.fetch(
+      countryCode: country,
       lang: lang,
-    ));
-    final InfoContentResult result =
-        await _repo.fetch(countryCode: country, lang: lang);
+    );
     if (isClosed || gen != _generation) return; // a newer request supersedes
-    emit(InfoContentState(
-      status: switch (result.source) {
-        InfoContentSource.fresh => InfoContentStatus.loaded,
-        InfoContentSource.staleCache => InfoContentStatus.errorWithCache,
-        InfoContentSource.builtInFallback => InfoContentStatus.errorWithFallback,
-      },
-      content: result.content,
-      cachedAt: result.cachedAt,
-      country: country,
-      lang: lang,
-    ));
+    emit(
+      InfoContentState(
+        status: switch (result.source) {
+          InfoContentSource.fresh => InfoContentStatus.loaded,
+          InfoContentSource.staleCache => InfoContentStatus.errorWithCache,
+          InfoContentSource.builtInFallback =>
+            InfoContentStatus.errorWithFallback,
+        },
+        content: result.content,
+        cachedAt: result.cachedAt,
+        country: country,
+        lang: lang,
+      ),
+    );
   }
 }

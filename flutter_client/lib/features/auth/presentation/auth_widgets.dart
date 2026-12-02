@@ -1,6 +1,10 @@
 import 'package:belen_star/core/branding/app_logo.dart';
 import 'package:belen_star/core/routing/route_codec.dart';
+import 'package:belen_star/core/theme/app_tokens.dart';
 import 'package:belen_star/core/validation/validators.dart';
+import 'package:belen_star/core/widgets/app_form_field.dart';
+import 'package:belen_star/core/widgets/bordered_card.dart';
+import 'package:belen_star/core/widgets/section_header.dart';
 import 'package:belen_star/features/auth/bloc/auth_bloc.dart';
 import 'package:belen_star/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -19,8 +23,14 @@ String? authFieldError(AppLocalizations l10n, Map<String, String> errors,
   };
 }
 
+/// Validator that shows an error already computed by the bloc.
+///
+/// Used with [AutovalidateMode.always] so [AppFormField] renders the
+/// bloc's field error below the input without validating locally.
+FormFieldValidator<String> authBlocError(String? error) => (_) => error;
+
 /// Centered, width-limited card with the logo and App_Name on top
-/// (Req 21.9, 21.10).
+/// (Req 21.9, 21.10). The form sits inside a [BorderedCard] (max 440 px).
 class AuthScaffold extends StatelessWidget {
   const AuthScaffold({super.key, required this.title, required this.children});
 
@@ -33,18 +43,22 @@ class AuthScaffold extends StatelessWidget {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: AppTokens.padding24,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 440),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Center(child: AppLogo(height: 56)),
-                  const SizedBox(height: 24),
-                  Text(title,
-                      style: Theme.of(context).textTheme.headlineSmall),
-                  const SizedBox(height: 16),
-                  ...children,
+                  const SizedBox(height: AppTokens.space24),
+                  PageHeader(title: title, maxWidth: double.infinity),
+                  BorderedCard(
+                    padding: AppTokens.padding24,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: children,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -63,19 +77,58 @@ class AuthMessage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final tokens = theme.extension<AppTokens>()!;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsetsDirectional.only(bottom: AppTokens.space12),
       child: Semantics(
         liveRegion: true,
         child: Text(text,
             key: const Key('auth-message'),
-            style: TextStyle(color: isError ? scheme.error : scheme.primary)),
+            style: tokens.body
+                .copyWith(color: isError ? scheme.error : scheme.primary)),
       ),
     );
   }
 }
 
+/// Primary action of an auth form. Disabled while [busy], with a progress
+/// indicator inside the button.
+class AuthSubmitButton extends StatelessWidget {
+  const AuthSubmitButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.busy = false,
+  });
+
+  final String label;
+  final VoidCallback onPressed;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    return FilledButton(
+      onPressed: busy ? null : onPressed,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (busy) ...[
+            const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+            const SizedBox(width: AppTokens.space8),
+          ],
+          Flexible(child: Text(label)),
+        ],
+      ),
+    );
+  }
+}
 /// Email confirmation code entry used after sign-up (Req 5.4).
 class ConfirmCodeForm extends StatefulWidget {
   const ConfirmCodeForm({super.key, required this.email, required this.state});
@@ -106,23 +159,21 @@ class _ConfirmCodeFormState extends State<ConfirmCodeForm> {
         Text(l10n.authConfirmHint),
         const SizedBox(height: 12),
         if (s.message != null) AuthMessage(s.message!),
-        TextField(
+        AppFormField(
           key: const Key('confirm-code'),
           controller: _code,
+          label: l10n.authCode,
           keyboardType: TextInputType.number,
-          decoration: InputDecoration(
-            labelText: l10n.authCode,
-            errorText: authFieldError(l10n, s.fieldErrors, 'code'),
-          ),
+          autovalidateMode: AutovalidateMode.always,
+          validator: authBlocError(authFieldError(l10n, s.fieldErrors, 'code')),
         ),
-        const SizedBox(height: 16),
-        FilledButton(
+        const SizedBox(height: AppTokens.space16),
+        AuthSubmitButton(
           key: const Key('confirm-submit'),
-          onPressed: s.busy
-              ? null
-              : () => context.read<AuthBloc>().add(
-                  ConfirmCodeSubmitted(email: widget.email, code: _code.text)),
-          child: Text(l10n.actionConfirm),
+          busy: s.busy,
+          onPressed: () => context.read<AuthBloc>().add(
+              ConfirmCodeSubmitted(email: widget.email, code: _code.text)),
+          label: l10n.actionConfirm,
         ),
         TextButton(
           onPressed: s.busy

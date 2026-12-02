@@ -8,10 +8,8 @@ import 'package:belen_star/core/models/json_helpers.dart';
 class SightingMedia extends Equatable {
   const SightingMedia({required this.url, this.status = ''});
 
-  factory SightingMedia.fromJson(Map<String, dynamic> json) => SightingMedia(
-        url: str(json['url']),
-        status: str(json['status']),
-      );
+  factory SightingMedia.fromJson(Map<String, dynamic> json) =>
+      SightingMedia(url: str(json['url']), status: str(json['status']));
 
   final String url;
   final String status;
@@ -26,10 +24,10 @@ class ReporterInfo extends Equatable {
   const ReporterInfo({this.email = '', this.phone = '', this.name});
 
   factory ReporterInfo.fromJson(Map<String, dynamic> json) => ReporterInfo(
-        email: str(json['email']),
-        phone: str(json['phone']),
-        name: strOrNull(json['name']),
-      );
+    email: str(json['email']),
+    phone: str(json['phone']),
+    name: strOrNull(json['name']),
+  );
 
   final String email;
   final String phone;
@@ -69,7 +67,9 @@ class Sighting extends Equatable {
     final urls = stringList(json['mediaUrls']);
     final List<SightingMedia> media;
     if (json['media'] is List) {
-      media = [for (final m in mapList(json['media'])) SightingMedia.fromJson(m)];
+      media = [
+        for (final m in mapList(json['media'])) SightingMedia.fromJson(m),
+      ];
     } else {
       media = [
         for (var i = 0; i < urls.length; i++)
@@ -112,29 +112,29 @@ class Sighting extends Equatable {
   DateTime get effectiveTime => seenAt ?? reportedAt;
 
   Map<String, dynamic> toJson() => compact({
-        'sightingId': sightingId,
-        'location': compact({'lat': lat, 'lon': lon, 'address': address}),
-        'description': description,
-        'seenAt': isoOrNull(seenAt),
-        'createdAt': reportedAt.toUtc().toIso8601String(),
-        'matchScore': matchScore,
-        'likelyMatch': likelyMatch,
-        'media': [for (final m in media) m.toJson()],
-        'reporter': reporter.toJson(),
-      });
+    'sightingId': sightingId,
+    'location': compact({'lat': lat, 'lon': lon, 'address': address}),
+    'description': description,
+    'seenAt': isoOrNull(seenAt),
+    'createdAt': reportedAt.toUtc().toIso8601String(),
+    'matchScore': matchScore,
+    'likelyMatch': likelyMatch,
+    'media': [for (final m in media) m.toJson()],
+    'reporter': reporter.toJson(),
+  });
 
   @override
   List<Object?> get props => [
-        sightingId,
-        lat,
-        lon,
-        address,
-        description,
-        seenAt,
-        reportedAt,
-        matchScore,
-        likelyMatch,
-        media,
-        reporter,
-      ];
+    sightingId,
+    lat,
+    lon,
+    address,
+    description,
+    seenAt,
+    reportedAt,
+    matchScore,
+    likelyMatch,
+    media,
+    reporter,
+  ];
 }

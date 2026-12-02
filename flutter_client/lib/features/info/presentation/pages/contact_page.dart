@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:belen_star/core/routing/route_codec.dart';
 import 'package:belen_star/l10n/app_localizations.dart';
+
 import '../../bloc/info_content_cubit.dart';
 import '../info_helpers.dart';
 import '../info_page_layout.dart';
@@ -44,8 +45,7 @@ class ContactPage extends StatelessWidget {
         final config = state.content?.config;
         final email = config?.contactEmail?.trim();
         final hasEmail = email != null && email.isNotEmpty;
-        final waiting =
-            state.status == InfoContentStatus.loading && !hasEmail;
+        final waiting = state.status == InfoContentStatus.loading && !hasEmail;
         final responseText =
             localizedText(
               config?.responseTimeTextEs,
@@ -65,9 +65,8 @@ class ContactPage extends StatelessWidget {
                 label: l10n.infoContactEmailLinkHint(email),
                 child: TextButton(
                   key: const Key('contact-email-link'),
-                  onPressed: () => openMailtoImpl(
-                    Uri(scheme: 'mailto', path: email),
-                  ),
+                  onPressed: () =>
+                      openMailtoImpl(Uri(scheme: 'mailto', path: email)),
                   style: TextButton.styleFrom(
                     minimumSize: const Size(48, 48),
                     alignment: Alignment.centerLeft,
@@ -131,9 +130,8 @@ class ContactPage extends StatelessWidget {
                       ),
                       TextButton(
                         key: const Key('contact-resources-link'),
-                        onPressed: () => context.go(
-                          const AppRoute.infoResources().location,
-                        ),
+                        onPressed: () =>
+                            context.go(const AppRoute.infoResources().location),
                         style: TextButton.styleFrom(
                           minimumSize: const Size(48, 48),
                         ),

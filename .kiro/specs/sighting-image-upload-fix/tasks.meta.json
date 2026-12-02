@@ -1,0 +1,124 @@
+{
+  "pbtResults": {
+    "1. Write bug condition exploration test": {
+      "status": "passed",
+      "failingExample": "presignUpload('cases/case-1/main','image/png',false,300) with SDK 3.1175.0 returns URL with x-amz-checksum-crc32=AAAAAA==&x-amz-sdk-checksum-algorithm=CRC32 (all 8 cases fail)",
+      "lastRunTimestamp": 1796089943280
+    },
+    "2. Write preservation property tests (BEFORE implementing fix)": {
+      "status": "passed",
+      "lastRunTimestamp": 1796090172692
+    }
+  },
+  "executionHistory": {
+    "1. Write bug condition exploration test": [
+      {
+        "executionId": "7458fba6-a160-44a8-8b71-f3a454873660",
+        "chatSessionId": "sess_60685937-3a3c-4c23-b76a-b111ebdf9bb4",
+        "timestamp": 1796089744131
+      },
+      {
+        "executionId": "7458fba6-a160-44a8-8b71-f3a454873660",
+        "chatSessionId": "sess_60685937-3a3c-4c23-b76a-b111ebdf9bb4",
+        "timestamp": 1796089751474
+      },
+      {
+        "executionId": "7458fba6-a160-44a8-8b71-f3a454873660",
+        "chatSessionId": "sess_60685937-3a3c-4c23-b76a-b111ebdf9bb4",
+        "timestamp": 1796089954789
+      }
+    ],
+    "2. Write preservation property tests (BEFORE implementing fix)": [
+      {
+        "executionId": "7458fba6-a160-44a8-8b71-f3a454873660",
+        "chatSessionId": "sess_60685937-3a3c-4c23-b76a-b111ebdf9bb4",
+        "timestamp": 1796089744452
+      },
+      {
+        "executionId": "7458fba6-a160-44a8-8b71-f3a454873660",
+        "chatSessionId": "sess_60685937-3a3c-4c23-b76a-b111ebdf9bb4",
+        "timestamp": 1796089957617
+      },
+      {
+        "executionId": "7458fba6-a160-44a8-8b71-f3a454873660",
+        "chatSessionId": "sess_60685937-3a3c-4c23-b76a-b111ebdf9bb4",
+        "timestamp": 1796090182314
+      }
+    ],
+    "3.1 Implement the fix": [
+      {
+        "executionId": "7458fba6-a160-44a8-8b71-f3a454873660",
+        "chatSessionId": "sess_60685937-3a3c-4c23-b76a-b111ebdf9bb4",
+        "timestamp": 1796089744919
+      },
+      {
+        "executionId": "7458fba6-a160-44a8-8b71-f3a454873660",
+        "chatSessionId": "sess_60685937-3a3c-4c23-b76a-b111ebdf9bb4",
+        "timestamp": 1796090184784
+      },
+      {
+        "executionId": "7458fba6-a160-44a8-8b71-f3a454873660",
+        "chatSessionId": "sess_60685937-3a3c-4c23-b76a-b111ebdf9bb4",
+        "timestamp": 1796090521827
+      }
+    ],
+    "3.2 Verify bug condition exploration test now passes": [
+      {
+        "executionId": "7458fba6-a160-44a8-8b71-f3a454873660",
+        "chatSessionId": "sess_60685937-3a3c-4c23-b76a-b111ebdf9bb4",
+        "timestamp": 1796089745287
+      },
+      {
+        "executionId": "7458fba6-a160-44a8-8b71-f3a454873660",
+        "chatSessionId": "sess_60685937-3a3c-4c23-b76a-b111ebdf9bb4",
+        "timestamp": 1796090522314
+      },
+      {
+        "executionId": "7458fba6-a160-44a8-8b71-f3a454873660",
+        "chatSessionId": "sess_60685937-3a3c-4c23-b76a-b111ebdf9bb4",
+        "timestamp": 1796090710438
+      }
+    ],
+    "3.3 Verify preservation tests still pass": [
+      {
+        "executionId": "7458fba6-a160-44a8-8b71-f3a454873660",
+        "chatSessionId": "sess_60685937-3a3c-4c23-b76a-b111ebdf9bb4",
+        "timestamp": 1796089745521
+      },
+      {
+        "executionId": "7458fba6-a160-44a8-8b71-f3a454873660",
+        "chatSessionId": "sess_60685937-3a3c-4c23-b76a-b111ebdf9bb4",
+        "timestamp": 1796090711003
+      },
+      {
+        "executionId": "7458fba6-a160-44a8-8b71-f3a454873660",
+        "chatSessionId": "sess_60685937-3a3c-4c23-b76a-b111ebdf9bb4",
+        "timestamp": 1796090795011
+      }
+    ],
+    "4. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "7458fba6-a160-44a8-8b71-f3a454873660",
+        "chatSessionId": "sess_60685937-3a3c-4c23-b76a-b111ebdf9bb4",
+        "timestamp": 1796089745907
+      },
+      {
+        "executionId": "7458fba6-a160-44a8-8b71-f3a454873660",
+        "chatSessionId": "sess_60685937-3a3c-4c23-b76a-b111ebdf9bb4",
+        "timestamp": 1796090796126
+      },
+      {
+        "executionId": "7458fba6-a160-44a8-8b71-f3a454873660",
+        "chatSessionId": "sess_60685937-3a3c-4c23-b76a-b111ebdf9bb4",
+        "timestamp": 1796091415442
+      }
+    ],
+    "3. Fix for sighting and case media image upload failing": [
+      {
+        "executionId": "7458fba6-a160-44a8-8b71-f3a454873660",
+        "chatSessionId": "sess_60685937-3a3c-4c23-b76a-b111ebdf9bb4",
+        "timestamp": 1796090795582
+      }
+    ]
+  }
+}

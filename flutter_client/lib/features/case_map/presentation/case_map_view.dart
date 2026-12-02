@@ -4,6 +4,10 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'package:belen_star/core/config/app_config.dart';
+import 'package:belen_star/core/config/tile_url.dart';
+import 'package:belen_star/core/theme/app_tokens.dart';
+import 'package:belen_star/core/theme/tokens_fallback.dart';
+import 'package:belen_star/core/layout/breakpoints.dart';
 import 'package:belen_star/core/layout/motion.dart';
 import 'package:belen_star/core/models/map_models.dart';
 import 'package:belen_star/core/models/sighting_models.dart';
@@ -22,6 +26,9 @@ const double kMapMinHeight = 280;
 /// Duration of the tile style switch, at most 300 ms (Req 9.22).
 const Duration kTileSwitchDuration = Duration(milliseconds: 300);
 
+/// Open animation of the Detail_Sheet, at most 300 ms (Req 8.11).
+const Duration kSheetDuration = Duration(milliseconds: 200);
+
 /// Time filter and path option bar of the Case_Map (Req 9.18, 9.19).
 class CaseMapFilterBar extends StatelessWidget {
   const CaseMapFilterBar({super.key});
@@ -36,14 +43,27 @@ class CaseMapFilterBar extends StatelessWidget {
       lastDate: now.add(const Duration(days: 1)),
     );
     if (range == null) return;
-    bloc.add(FilterChanged(SightingFilter(
-      kind: FilterKind.custom,
-      from: DateTime(range.start.year, range.start.month, range.start.day)
-          .toUtc(),
-      to: DateTime(
-              range.end.year, range.end.month, range.end.day, 23, 59, 59, 999)
-          .toUtc(),
-    )));
+    bloc.add(
+      FilterChanged(
+        SightingFilter(
+          kind: FilterKind.custom,
+          from: DateTime(
+            range.start.year,
+            range.start.month,
+            range.start.day,
+          ).toUtc(),
+          to: DateTime(
+            range.end.year,
+            range.end.month,
+            range.end.day,
+            23,
+            59,
+            59,
+            999,
+          ).toUtc(),
+        ),
+      ),
+    );
   }
 
   @override
@@ -55,42 +75,70 @@ class CaseMapFilterBar extends StatelessWidget {
       builder: (context, state) {
         final f = state.filter;
         Widget chip(String key, String label, FilterKind kind) => ChoiceChip(
-              key: Key(key),
-              label: Text(label),
-              selected: f.kind == kind,
-              onSelected: (_) =>
-                  bloc.add(FilterChanged(SightingFilter(kind: kind))),
-            );
-        final customLabel = (f.kind == FilterKind.custom &&
-                f.from != null &&
-                f.to != null)
+          key: Key(key),
+          label: Text(label),
+          selected: f.kind == kind,
+          onSelected: (_) =>
+              bloc.add(FilterChanged(SightingFilter(kind: kind))),
+        );
+        final customLabel =
+            (f.kind == FilterKind.custom && f.from != null && f.to != null)
             ? l10n.mapFilterRange(_day(f.from!), _day(f.to!))
             : l10n.mapFilterCustom;
+        final tokens = appTokensOf(context);
         return Semantics(
           container: true,
           label: l10n.mapFilterLabel,
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              chip('map-filter-all', l10n.mapFilterAll, FilterKind.all),
-              chip('map-filter-24h', l10n.mapFilter24h, FilterKind.last24h),
-              chip('map-filter-7d', l10n.mapFilter7d, FilterKind.last7d),
-              ChoiceChip(
-                key: const Key('map-filter-custom'),
-                label: Text(customLabel),
-                selected: f.kind == FilterKind.custom,
-                onSelected: (_) => _pickRange(context, bloc),
+          // Opaque overlay surface: no translucent scrim over the tiles.
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: tokens.mapOverlaySurface,
+              borderRadius: AppTokens.radius12,
+              border: Border.all(color: tokens.mapOverlayBorder),
+            ),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: AppTokens.space12,
+                vertical: AppTokens.space8,
               ),
-              FilterChip(
-                key: const Key('map-path-toggle'),
-                label: Text(l10n.mapPathToggle),
-                avatar: const Icon(Icons.timeline, size: 18),
-                selected: state.showPath,
-                onSelected: (_) => bloc.add(const PathToggled()),
+              child: IconTheme.merge(
+                data: IconThemeData(color: tokens.onMapOverlay),
+                child: DefaultTextStyle.merge(
+                  style: TextStyle(color: tokens.onMapOverlay),
+                  child: Wrap(
+                    spacing: AppTokens.space8,
+                    runSpacing: AppTokens.space4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      chip('map-filter-all', l10n.mapFilterAll, FilterKind.all),
+                      chip(
+                        'map-filter-24h',
+                        l10n.mapFilter24h,
+                        FilterKind.last24h,
+                      ),
+                      chip(
+                        'map-filter-7d',
+                        l10n.mapFilter7d,
+                        FilterKind.last7d,
+                      ),
+                      ChoiceChip(
+                        key: const Key('map-filter-custom'),
+                        label: Text(customLabel),
+                        selected: f.kind == FilterKind.custom,
+                        onSelected: (_) => _pickRange(context, bloc),
+                      ),
+                      FilterChip(
+                        key: const Key('map-path-toggle'),
+                        label: Text(l10n.mapPathToggle),
+                        avatar: const Icon(Icons.timeline, size: 18),
+                        selected: state.showPath,
+                        onSelected: (_) => bloc.add(const PathToggled()),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-            ],
+            ),
           ),
         );
       },
@@ -135,9 +183,9 @@ class _CaseMapViewState extends State<CaseMapView> {
   }
 
   List<LatLng> _points(CaseMapState s) => [
-        if (s.lastSeen != null) LatLng(s.lastSeen!.lat, s.lastSeen!.lon),
-        for (final x in s.visible) LatLng(x.lat, x.lon),
-      ];
+    if (s.lastSeen != null) LatLng(s.lastSeen!.lat, s.lastSeen!.lon),
+    for (final x in s.visible) LatLng(x.lat, x.lon),
+  ];
 
   CameraFit? _fitOf(CaseMapState s) {
     final b = MapMath.boundsOf(_points(s));
@@ -182,8 +230,9 @@ class _CaseMapViewState extends State<CaseMapView> {
   @override
   Widget build(BuildContext context) {
     final bloc = context.read<CaseMapBloc>();
-    final double height =
-        widget.mapHeight < kMapMinHeight ? kMapMinHeight : widget.mapHeight;
+    final double height = widget.mapHeight < kMapMinHeight
+        ? kMapMinHeight
+        : widget.mapHeight;
     return MultiBlocListener(
       listeners: [
         BlocListener<CaseMapBloc, CaseMapState>(
@@ -199,11 +248,11 @@ class _CaseMapViewState extends State<CaseMapView> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const CaseMapFilterBar(),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppTokens.space8),
           SizedBox(
             height: height,
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: AppTokens.radius12,
               child: BlocBuilder<CaseMapBloc, CaseMapState>(
                 builder: (context, state) => _mapStack(context, bloc, state),
               ),
@@ -217,7 +266,8 @@ class _CaseMapViewState extends State<CaseMapView> {
   Widget _mapStack(BuildContext context, CaseMapBloc bloc, CaseMapState state) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
+    final tokens = appTokensOf(context);
+    final brightness = theme.brightness;
     final lastSeen = state.lastSeen;
     final center = lastSeen == null
         ? const LatLng(0, 0)
@@ -256,13 +306,11 @@ class _CaseMapViewState extends State<CaseMapView> {
           _sightingMarker(context, bloc, state, m, byId[m.sightingId]!, l10n),
     ];
 
-    final pathPoints = [
-      for (final m in state.path) LatLng(m.lat, m.lon),
-    ];
+    final pathPoints = [for (final m in state.path) LatLng(m.lat, m.lon)];
 
     final tileLayer = TileLayer(
-      key: ValueKey(dark ? 'tiles-dark' : 'tiles-light'),
-      urlTemplate: dark ? AppConfig.tileUrlDark : AppConfig.tileUrlLight,
+      key: ValueKey(tileUrlFor(brightness)),
+      urlTemplate: tileUrlFor(brightness),
       subdomains: const ['a', 'b', 'c', 'd'],
       userAgentPackageName: 'belen_star',
       tileProvider: widget.tileProvider,
@@ -304,20 +352,26 @@ class _CaseMapViewState extends State<CaseMapView> {
                   child: tileLayer,
                 ),
                 if (pathPoints.length > 1)
-                  PolylineLayer(polylines: [
-                    Polyline(
-                      points: pathPoints,
-                      strokeWidth: 3,
-                      color: theme.colorScheme.secondary,
-                    ),
-                  ]),
+                  PolylineLayer(
+                    polylines: [
+                      Polyline(
+                        points: pathPoints,
+                        strokeWidth: 3,
+                        color: tokens.pathLine,
+                      ),
+                    ],
+                  ),
                 MarkerLayer(markers: mapMarkers),
-                const RichAttributionWidget(
-                  key: Key('map-attribution'),
+                RichAttributionWidget(
+                  key: const Key('map-attribution'),
                   alignment: AttributionAlignment.bottomRight,
                   showFlutterMapAttribution: false,
+                  popupBackgroundColor: tokens.mapOverlaySurface,
                   attributions: [
-                    TextSourceAttribution(AppConfig.tileAttribution),
+                    TextSourceAttribution(
+                      AppConfig.tileAttribution,
+                      textStyle: TextStyle(color: tokens.onMapOverlay),
+                    ),
                   ],
                 ),
               ],
@@ -330,16 +384,20 @@ class _CaseMapViewState extends State<CaseMapView> {
           bottom: 0,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: theme.colorScheme.surface.withValues(alpha: 0.8),
-              borderRadius:
-                  const BorderRadius.only(topRight: Radius.circular(8)),
+              color: tokens.mapOverlaySurface,
+              border: Border.all(color: tokens.mapOverlayBorder),
+              borderRadius: const BorderRadiusDirectional.only(
+                topEnd: Radius.circular(8),
+              ),
             ),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               child: Text(
                 AppConfig.tileAttribution,
                 key: const Key('map-attribution-text'),
-                style: theme.textTheme.labelSmall,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: tokens.onMapOverlay,
+                ),
               ),
             ),
           ),
@@ -379,20 +437,18 @@ class _CaseMapViewState extends State<CaseMapView> {
             right: 64,
             child: Material(
               key: const Key('map-tiles-banner'),
-              color: theme.colorScheme.errorContainer,
+              color: tokens.tilesErrorSurface,
               borderRadius: BorderRadius.circular(8),
               child: Padding(
                 padding: const EdgeInsets.all(8),
                 child: Row(
                   children: [
-                    Icon(Icons.map_outlined,
-                        color: theme.colorScheme.onErrorContainer),
+                    Icon(Icons.map_outlined, color: tokens.onTilesError),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         l10n.mapTilesUnavailable,
-                        style: TextStyle(
-                            color: theme.colorScheme.onErrorContainer),
+                        style: TextStyle(color: tokens.onTilesError),
                       ),
                     ),
                   ],
@@ -407,11 +463,14 @@ class _CaseMapViewState extends State<CaseMapView> {
             bottom: 28,
             child: Material(
               key: const Key('map-empty'),
-              color: theme.colorScheme.surface.withValues(alpha: 0.92),
+              color: tokens.mapOverlaySurface,
               borderRadius: BorderRadius.circular(8),
               child: Padding(
                 padding: const EdgeInsets.all(8),
-                child: Text(l10n.mapEmpty),
+                child: Text(
+                  l10n.mapEmpty,
+                  style: TextStyle(color: tokens.onMapOverlay),
+                ),
               ),
             ),
           ),
@@ -423,11 +482,16 @@ class _CaseMapViewState extends State<CaseMapView> {
     );
   }
 
-  Marker _sightingMarker(BuildContext context, CaseMapBloc bloc,
-      CaseMapState state, MapMarker m, Sighting s, AppLocalizations l10n) {
+  Marker _sightingMarker(
+    BuildContext context,
+    CaseMapBloc bloc,
+    CaseMapState state,
+    MapMarker m,
+    Sighting s,
+    AppLocalizations l10n,
+  ) {
     final style = markerStyleFor(m, showPath: state.showPath);
-    final box =
-        style.size < kMarkerMinTarget ? kMarkerMinTarget : style.size;
+    final box = style.size < kMarkerMinTarget ? kMarkerMinTarget : style.size;
     return Marker(
       point: LatLng(s.lat, s.lon),
       width: box,
@@ -437,13 +501,18 @@ class _CaseMapViewState extends State<CaseMapView> {
         key: Key('map-marker-${s.sightingId}'),
         style: style,
         selected: s.sightingId == state.selectedId,
-        semanticLabel: sightingSemanticLabel(l10n, s,
-            order: state.showPath ? m.order : null),
+        semanticLabel: sightingSemanticLabel(
+          l10n,
+          s,
+          order: state.showPath ? m.order : null,
+        ),
         onActivate: () => bloc.add(MarkerSelected(s.sightingId)),
       ),
     );
   }
 
+  /// Detail_Sheet: docked side panel at [Breakpoint.mapBesideList], bottom
+  /// sheet styled surface otherwise. Opaque map overlay tokens (Req 8.5-8.7).
   Widget _summaryCard({
     required BuildContext context,
     required Key key,
@@ -454,31 +523,60 @@ class _CaseMapViewState extends State<CaseMapView> {
   }) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
+    final tokens = appTokensOf(context);
+    final side = Breakpoint.of(MediaQuery.sizeOf(context).width).mapBesideList;
     final t = time == null ? null : timeDisplay(time);
-    return Positioned(
-      left: 8,
-      bottom: 28,
-      right: 64,
-      child: Align(
-        alignment: Alignment.bottomLeft,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 360),
-          child: Card(
-            key: key,
-            margin: EdgeInsets.zero,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
-              child: Semantics(
-                liveRegion: true,
-                container: true,
+    final radius = side
+        ? AppTokens.radius12
+        : const BorderRadius.vertical(top: Radius.circular(16));
+    final sheet = DecoratedBox(
+      key: key,
+      decoration: BoxDecoration(
+        color: tokens.mapOverlaySurface,
+        borderRadius: radius,
+        border: Border.all(color: tokens.mapOverlayBorder),
+        boxShadow: tokens.elevation2,
+      ),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(
+          AppTokens.space16,
+          AppTokens.space8,
+          AppTokens.space4,
+          AppTokens.space12,
+        ),
+        child: IconTheme.merge(
+          data: IconThemeData(color: tokens.onMapOverlay),
+          child: DefaultTextStyle.merge(
+            style: TextStyle(color: tokens.onMapOverlay),
+            child: Semantics(
+              liveRegion: true,
+              container: true,
+              child: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (!side)
+                      Center(
+                        child: Container(
+                          width: 32,
+                          height: 4,
+                          margin: const EdgeInsets.only(bottom: 4),
+                          decoration: BoxDecoration(
+                            color: tokens.mapOverlayBorder,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
                     Row(
                       children: [
                         Expanded(
-                          child: Text(title, style: theme.textTheme.titleSmall),
+                          child: Text(
+                            title,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              color: tokens.onMapOverlay,
+                            ),
+                          ),
                         ),
                         IconButton(
                           key: const Key('map-popup-close'),
@@ -499,6 +597,34 @@ class _CaseMapViewState extends State<CaseMapView> {
         ),
       ),
     );
+    final animated = TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: reduceMotion(context) ? Duration.zero : kSheetDuration,
+      curve: Curves.easeOut,
+      builder: (context, v, child) => Opacity(opacity: v, child: child),
+      child: sheet,
+    );
+    if (side) {
+      return PositionedDirectional(
+        start: 8,
+        top: 8,
+        bottom: 28,
+        width: 320,
+        child: Align(alignment: Alignment.topCenter, child: animated),
+      );
+    }
+    return Positioned(
+      left: 8,
+      bottom: 28,
+      right: 64,
+      child: Align(
+        alignment: Alignment.bottomLeft,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 360),
+          child: animated,
+        ),
+      ),
+    );
   }
 
   /// Summary of a Sighting_Marker (Req 9.16).
@@ -511,12 +637,16 @@ class _CaseMapViewState extends State<CaseMapView> {
           ? '${l10n.mapSightingType} (${l10n.mapLikelyMatch})'
           : l10n.mapSightingType,
       time: s.effectiveTime,
-      onClose: () => setState(() => _popupId = null),
+      onClose: () {
+        setState(() => _popupId = null);
+        context.read<CaseMapBloc>().add(const SelectionCleared());
+      },
       body: [
-        Text(desc.isEmpty ? l10n.mapNoDescription : desc,
-            key: const Key('map-popup-description')),
-        Text(sightingScoreText(l10n, s),
-            key: const Key('map-popup-score')),
+        Text(
+          desc.isEmpty ? l10n.mapNoDescription : desc,
+          key: const Key('map-popup-description'),
+        ),
+        Text(sightingScoreText(l10n, s), key: const Key('map-popup-score')),
         TextButton(
           key: const Key('map-popup-view-in-list'),
           onPressed: widget.onViewInList == null
@@ -529,16 +659,17 @@ class _CaseMapViewState extends State<CaseMapView> {
   }
 
   Widget _lastSeenSummary(
-      BuildContext context, AppLocalizations l10n, MapMarker m) {
+    BuildContext context,
+    AppLocalizations l10n,
+    MapMarker m,
+  ) {
     return _summaryCard(
       context: context,
       key: const Key('map-popup-last-seen'),
       title: l10n.mapLastSeenType,
       time: m.time,
       onClose: () => setState(() => _lastSeenPopup = false),
-      body: [
-        Text('${m.lat.toStringAsFixed(5)}, ${m.lon.toStringAsFixed(5)}'),
-      ],
+      body: [Text('${m.lat.toStringAsFixed(5)}, ${m.lon.toStringAsFixed(5)}')],
     );
   }
 }
@@ -557,9 +688,9 @@ class _MapButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => IconButton.filledTonal(
-        tooltip: tooltip,
-        icon: Icon(icon),
-        constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-        onPressed: onPressed,
-      );
+    tooltip: tooltip,
+    icon: Icon(icon),
+    constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+    onPressed: onPressed,
+  );
 }

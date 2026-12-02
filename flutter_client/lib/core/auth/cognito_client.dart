@@ -53,9 +53,9 @@ class CognitoClient {
     String? clientId,
     String? endpoint,
     DateTime Function()? now,
-  })  : _clientId = clientId ?? AppConfig.cognitoClientId,
-        _endpoint = endpoint ?? AppConfig.cognitoEndpoint,
-        _now = now ?? DateTime.now;
+  }) : _clientId = clientId ?? AppConfig.cognitoClientId,
+       _endpoint = endpoint ?? AppConfig.cognitoEndpoint,
+       _now = now ?? DateTime.now;
 
   final Dio _dio;
   final String _clientId;
@@ -93,18 +93,15 @@ class CognitoClient {
     );
   }
 
-  Future<void> confirmSignUp(String email, String code) =>
-      _call('ConfirmSignUp', {
-        'ClientId': _clientId,
-        'Username': email,
-        'ConfirmationCode': code,
-      });
+  Future<void> confirmSignUp(String email, String code) => _call(
+    'ConfirmSignUp',
+    {'ClientId': _clientId, 'Username': email, 'ConfirmationCode': code},
+  );
 
-  Future<void> resendConfirmation(String email) =>
-      _call('ResendConfirmationCode', {
-        'ClientId': _clientId,
-        'Username': email,
-      });
+  Future<void> resendConfirmation(String email) => _call(
+    'ResendConfirmationCode',
+    {'ClientId': _clientId, 'Username': email},
+  );
 
   /// `InitiateAuth` with `USER_PASSWORD_AUTH`. The password is only sent to Cognito.
   Future<Session> signIn(String email, String password) async {
@@ -119,7 +116,9 @@ class CognitoClient {
       if (e.type == 'NotAuthorizedException' ||
           e.type == 'UserNotFoundException') {
         throw const CognitoException(
-            'NotAuthorizedException', genericSignInMessage);
+          'NotAuthorizedException',
+          genericSignInMessage,
+        );
       }
       rethrow;
     }
@@ -129,7 +128,9 @@ class CognitoClient {
         auth['AccessToken'] is! String ||
         auth['RefreshToken'] is! String) {
       throw const CognitoException(
-          'UnsupportedChallenge', genericSignInMessage);
+        'UnsupportedChallenge',
+        genericSignInMessage,
+      );
     }
     return Session(
       idToken: auth['IdToken'] as String,
@@ -150,7 +151,9 @@ class CognitoClient {
     final auth = r['AuthenticationResult'];
     if (auth is! Map || auth['IdToken'] is! String) {
       throw const CognitoException(
-          'NotAuthorizedException', 'Session could not be refreshed.');
+        'NotAuthorizedException',
+        'Session could not be refreshed.',
+      );
     }
     return Session(
       idToken: auth['IdToken'] as String,
@@ -164,19 +167,19 @@ class CognitoClient {
     );
   }
 
-  Future<void> forgotPassword(String email) => _call('ForgotPassword', {
-        'ClientId': _clientId,
-        'Username': email,
-      });
+  Future<void> forgotPassword(String email) =>
+      _call('ForgotPassword', {'ClientId': _clientId, 'Username': email});
 
   Future<void> confirmForgotPassword(
-          String email, String code, String newPassword) =>
-      _call('ConfirmForgotPassword', {
-        'ClientId': _clientId,
-        'Username': email,
-        'ConfirmationCode': code,
-        'Password': newPassword,
-      });
+    String email,
+    String code,
+    String newPassword,
+  ) => _call('ConfirmForgotPassword', {
+    'ClientId': _clientId,
+    'Username': email,
+    'ConfirmationCode': code,
+    'Password': newPassword,
+  });
 
   DateTime _expiry(Object? expiresIn) {
     final secs = expiresIn is num ? expiresIn.toInt() : 3600;
@@ -197,7 +200,9 @@ class CognitoClient {
   }
 
   Future<Map<String, dynamic>> _call(
-      String op, Map<String, dynamic> body) async {
+    String op,
+    Map<String, dynamic> body,
+  ) async {
     try {
       final res = await _dio.post<dynamic>(
         _endpoint,
@@ -225,8 +230,10 @@ class CognitoClient {
         throw CognitoException(type, msg);
       }
       throw const CognitoException(
-          'Network', 'Could not connect. Check your connection and retry.',
-          isNetwork: true);
+        'Network',
+        'Could not connect. Check your connection and retry.',
+        isNetwork: true,
+      );
     }
   }
 }

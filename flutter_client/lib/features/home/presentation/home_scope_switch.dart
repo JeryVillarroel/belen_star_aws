@@ -5,7 +5,11 @@ import 'package:belen_star/l10n/app_localizations.dart';
 
 /// Segmented button that selects the Home scope (default view or all cases).
 class HomeScopeSwitch extends StatelessWidget {
-  const HomeScopeSwitch({super.key, required this.scope, required this.onChanged});
+  const HomeScopeSwitch({
+    super.key,
+    required this.scope,
+    required this.onChanged,
+  });
 
   final HomeScope scope;
   final ValueChanged<HomeScope> onChanged;
@@ -22,7 +26,10 @@ class HomeScopeSwitch extends StatelessWidget {
         segments: <ButtonSegment<HomeScope>>[
           ButtonSegment<HomeScope>(
             value: HomeScope.defaultView,
-            label: Text(l10n.homeScopeDefault, key: const Key('home-scope-default')),
+            label: Text(
+              l10n.homeScopeDefault,
+              key: const Key('home-scope-default'),
+            ),
           ),
           ButtonSegment<HomeScope>(
             value: HomeScope.allCases,

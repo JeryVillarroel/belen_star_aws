@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:belen_star/core/network/api_client.dart';
+import 'package:belen_star/core/network/api_routes.dart';
 import 'package:belen_star/core/network/failure.dart';
 import 'package:belen_star/features/media/bloc/media_upload_bloc.dart';
 import 'package:belen_star/features/media/data/media_uploader.dart';
@@ -41,6 +42,21 @@ void main() {
         api: _NoApi(), s3: Dio()); // would throw if touched
     expect(() => u.upload(_img('a.gif', mime: 'image/gif'), MediaKind.caseMain),
         throwsA(isA<MediaValidationException>()));
+  });
+
+  test('S3 PUT failure keeps the HTTP status and sends no Authorization',
+      () async {
+    final _FakeApi api = _FakeApi();
+    final _StatusAdapter adapter = _StatusAdapter(403);
+    final Dio s3 = Dio()..httpClientAdapter = adapter;
+    final MediaUploader u = MediaUploader(api: api, s3: s3);
+    await expectLater(
+      u.upload(_img('a.png', mime: 'image/png'), MediaKind.sighting),
+      throwsA(isA<Failure>().having((f) => f.status, 'status', 403)),
+    );
+    expect(adapter.requests, isNotEmpty);
+    expect(adapter.requests.every((o) => !o.headers.containsKey('Authorization')),
+        isTrue);
   });
 
   group('MediaUploadBloc', () {
@@ -108,3 +124,40 @@ void main() {
 }
 
 class _NoApi extends Mock implements ApiClient {}
+
+class _FakeApi extends Mock implements ApiClient {
+  @override
+  Future<Response<T>> call<T>(
+    ApiRoute route, {
+    Map<String, String> pathParams = const <String, String>{},
+    Map<String, dynamic>? query,
+    Object? data,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    bool acceptNotModified = false,
+    Duration? timeout,
+  }) async =>
+      Response<T>(
+        requestOptions: RequestOptions(path: '/'),
+        data: <String, dynamic>{
+          'uploadUrl': 'https://s3.example/put',
+          'key': 'sightings/k.png',
+        } as T,
+      );
+}
+
+class _StatusAdapter implements HttpClientAdapter {
+  _StatusAdapter(this.status);
+  final int status;
+  final List<RequestOptions> requests = <RequestOptions>[];
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options,
+      Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    requests.add(options);
+    return ResponseBody.fromString('<Error/>', status);
+  }
+
+  @override
+  void close({bool force = false}) {}
+}

@@ -11,8 +11,11 @@ const Set<String> allowedImageTypes = {'image/jpeg', 'image/png'};
 
 /// Metadata of a selected file.
 class ImageFileInfo {
-  const ImageFileInfo(
-      {required this.name, required this.mimeType, required this.size});
+  const ImageFileInfo({
+    required this.name,
+    required this.mimeType,
+    required this.size,
+  });
 
   final String name;
   final String mimeType;

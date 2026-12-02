@@ -9,6 +9,7 @@ const { buildEvent, recordActivity } = require('../shared/activity');
 const { needGroup } = require('../shared/auth');
 const { routeKeyOf } = require('../shared/guard');
 const { doc } = require('../shared/db');
+const { sqlSyncStatus, sqlSyncCases, sqlSyncErrors } = require('../shared/oracleSync/sql');
 const { resolveRange, eventKeyBounds, emptyStats, aggregate, mergeStats } = require('../shared/stats');
 const { publicProfile, buildProfile, profileFromGroups } = require('../shared/userProfile');
 const {
@@ -387,7 +388,216 @@ async function putConfig(event) {
   return res(200, item);
 }
 
+// ---- Oracle sync monitor plumbing (admin-oracle-sync-monitor task 1.2) ----
+const CASE_STATUSES = ['ACTIVO', 'EN_INVESTIGACION', 'ENCONTRADO', 'CERRADO'];
+const ERROR_STATES = ['PENDIENTE', 'REPROCESADO', 'DESCARTADO'];
+const MONITOR_TIMEOUT_MS = 20000;
+const OUT_FORMAT_OBJECT = 4002; // oracledb.OUT_FORMAT_OBJECT
+
+// Validates limit as a field-collecting step; returns undefined and records the field when invalid.
+function collectLimit(raw, fields) {
+  try {
+    return parseLimit(raw);
+  } catch {
+    fields.push('limit');
+    return undefined;
+  }
+}
+
+// Decodes a single-field cursor ({ [field]: value }); returns undefined and records 'nextToken' when invalid.
+function collectCursor(raw, field, kind, fields) {
+  if (raw === undefined) return undefined;
+  const fail = () => { fields.push('nextToken'); return undefined; };
+  if (typeof raw !== 'string' || !/^[A-Za-z0-9_-]+$/.test(raw)) return fail();
+  let key;
+  try {
+    key = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8'));
+  } catch {
+    return fail();
+  }
+  if (!key || typeof key !== 'object' || Array.isArray(key)) return fail();
+  const names = Object.keys(key);
+  if (names.length !== 1 || names[0] !== field) return fail();
+  const v = key[field];
+  if (kind === 'number') {
+    if (typeof v !== 'number' || !Number.isSafeInteger(v)) return fail();
+  } else if (typeof v !== 'string' || v === '' || v.length > 64) {
+    return fail();
+  }
+  return v;
+}
+
+function parseCasesQuery(event) {
+  const qs = event.queryStringParameters || {};
+  const fields = [];
+  const limit = collectLimit(qs.limit, fields);
+  const status = qs.status;
+  if (status !== undefined && !CASE_STATUSES.includes(status)) fields.push('status');
+  const caseId = collectCursor(qs.nextToken, 'caseId', 'string', fields);
+  if (fields.length) throw bad(fields);
+  return { limit, status, nextToken: caseId === undefined ? undefined : { caseId } };
+}
+
+function parseErrorsQuery(event) {
+  const qs = event.queryStringParameters || {};
+  const fields = [];
+  const limit = collectLimit(qs.limit, fields);
+  const state = qs.state;
+  if (state !== undefined && !ERROR_STATES.includes(state)) fields.push('state');
+  const errorId = collectCursor(qs.nextToken, 'errorId', 'number', fields);
+  if (fields.length) throw bad(fields);
+  return { limit, state, nextToken: errorId === undefined ? undefined : { errorId } };
+}
+
+// rows were fetched with limit + 1; nextToken only when the extra row exists.
+function pageOf(rows, limit, tokenField, mapRow) {
+  const mapped = rows.map(mapRow);
+  const items = mapped.slice(0, limit);
+  const body = { items };
+  if (mapped.length > limit && items.length) {
+    body.nextToken = encodeToken({ [tokenField]: items[items.length - 1][tokenField] });
+  }
+  return body;
+}
+
+const pick = (row, name) => {
+  if (!row) return undefined;
+  if (Array.isArray(row)) return undefined;
+  return row[name] !== undefined ? row[name] : row[name.toLowerCase()];
+};
+const isoOf = (v) => {
+  if (v === null || v === undefined) return null;
+  if (v instanceof Date) return Number.isNaN(v.getTime()) ? null : v.toISOString();
+  return String(v);
+};
+const numOf = (v) => (v === null || v === undefined ? 0 : Number(v));
+const strOf = (v) => (v === null || v === undefined ? null : String(v));
+
+function mapSyncStatusRow(r) {
+  return {
+    entity: strOf(pick(r, 'ENTITY')),
+    lastSeq: numOf(pick(r, 'LAST_SEQ')),
+    lastSyncAt: isoOf(pick(r, 'LAST_SYNC_AT')),
+    rowsApplied: numOf(pick(r, 'ROWS_APPLIED')),
+    rowsErrored: numOf(pick(r, 'ROWS_ERRORED')),
+    lastReconcileAt: isoOf(pick(r, 'LAST_RECONCILE_AT')),
+    lastReconcileSummary: strOf(pick(r, 'LAST_RECONCILE_SUMMARY')),
+    pendingErrors: numOf(pick(r, 'PENDING_ERRORS')),
+  };
+}
+
+function mapCaseRow(r) {
+  return {
+    caseId: strOf(pick(r, 'CASE_ID')),
+    status: strOf(pick(r, 'STATUS')),
+    personFullName: strOf(pick(r, 'PERSON_FULL_NAME')),
+    createdAt: isoOf(pick(r, 'CREATED_AT')),
+    sightingsCount: numOf(pick(r, 'SIGHTINGS_COUNT')),
+    likelyMatchCount: numOf(pick(r, 'LIKELY_MATCH_COUNT')),
+    lastSightingAt: isoOf(pick(r, 'LAST_SIGHTING_AT')),
+  };
+}
+
+function mapErrorRow(r) {
+  return {
+    errorId: numOf(pick(r, 'ERROR_ID')),
+    sourceTable: strOf(pick(r, 'SOURCE_TABLE')),
+    itemKey: strOf(pick(r, 'ITEM_KEY')),
+    errorCode: strOf(pick(r, 'ERROR_CODE')),
+    errorMessage: strOf(pick(r, 'ERROR_MESSAGE')),
+    attempts: numOf(pick(r, 'ATTEMPTS')),
+    createdAt: isoOf(pick(r, 'CREATED_AT')),
+    state: strOf(pick(r, 'STATE')),
+  };
+}
+
+function withTimeout(promise, ms, onTimeout) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      if (onTimeout) { try { onTimeout(); } catch { /* best effort */ } }
+      const e = new Error('monitor query timeout');
+      e.code = 'ORACLE_MONITOR_TIMEOUT';
+      reject(e);
+    }, ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+// Shared by the three monitor handlers. `caller` is the object returned by needGroup (has .sub).
+async function runMonitorQuery(sql, binds, shapeFn, caller) {
+  if (String(process.env.ORACLE_SYNC_ENABLED) !== 'true') {
+    throw new HttpError(503, 'La sincronización con Oracle está deshabilitada', [], { code: 'SYNC_DISABLED' });
+  }
+  const { getConnection, closeIfNeeded } = require('../shared/oracleSync/connection');
+  const { classify } = require('../shared/oracleSync/errors');
+  let conn;
+  try {
+    conn = await getConnection();
+  } catch (err) {
+    safeLog('sync_monitor_connect_failed', { name: err && err.name });
+    throw new HttpError(503, 'No se pudo conectar a Oracle', [], { code: 'ORACLE_UNAVAILABLE' });
+  }
+  let result;
+  try {
+    result = await withTimeout(
+      conn.execute(sql, binds, { outFormat: OUT_FORMAT_OBJECT }),
+      MONITOR_TIMEOUT_MS,
+      () => { if (typeof conn.break === 'function') conn.break(); },
+    );
+  } catch (err) {
+    try { await closeIfNeeded(); } catch (e) { safeLog('sync_monitor_close_failed', { name: e && e.name }); }
+    if (err && err.code === 'ORACLE_MONITOR_TIMEOUT') {
+      throw new HttpError(504, 'La consulta a Oracle superó el tiempo límite', [], { code: 'ORACLE_TIMEOUT' });
+    }
+    let kind;
+    try { kind = classify(err); } catch { kind = undefined; }
+    safeLog('sync_monitor_query_failed', { name: err && err.name, kind });
+    throw new HttpError(502, 'Falló la consulta a Oracle', [], { code: 'ORACLE_QUERY_FAILED' });
+  }
+  try { await closeIfNeeded(); } catch (e) { safeLog('sync_monitor_close_failed', { name: e && e.name }); }
+  const rows = (result && result.rows) || [];
+  const body = { ...shapeFn(rows), queriedAt: new Date().toISOString() };
+  const sub = caller && caller.sub;
+  await recordActivity(
+    buildEvent('ADMIN_SYNC_MONITOR_VIEWED', sub, { actorSub: sub, rowCount: rows.length }, body.queriedAt, crypto.randomUUID()),
+  );
+  return res(200, body);
+}
+
+async function syncStatus(event) {
+  const caller = needGroup(event, 'Administrador');
+  return runMonitorQuery(sqlSyncStatus(), {}, (rows) => ({ items: rows.map(mapSyncStatusRow) }), caller);
+}
+
+async function syncCases(event) {
+  const caller = needGroup(event, 'Administrador');
+  const { limit, nextToken, status } = parseCasesQuery(event);
+  const binds = { limit: limit + 1, ...(nextToken ? { cursor: nextToken.caseId } : {}), ...(status ? { status } : {}) };
+  return runMonitorQuery(
+    sqlSyncCases({ hasCursor: !!nextToken, hasStatus: !!status }),
+    binds,
+    (rows) => pageOf(rows, limit, 'caseId', mapCaseRow),
+    caller,
+  );
+}
+
+async function syncErrors(event) {
+  const caller = needGroup(event, 'Administrador');
+  const { limit, nextToken, state } = parseErrorsQuery(event);
+  const binds = { limit: limit + 1, ...(nextToken ? { cursor: nextToken.errorId } : {}), ...(state ? { state } : {}) };
+  return runMonitorQuery(
+    sqlSyncErrors({ hasCursor: !!nextToken, hasState: !!state }),
+    binds,
+    (rows) => pageOf(rows, limit, 'errorId', mapErrorRow),
+    caller,
+  );
+}
+
 const ROUTES = {
+  'GET /admin/sync/status': syncStatus,
+  'GET /admin/sync/cases': syncCases,
+  'GET /admin/sync/errors': syncErrors,
   'GET /admin/users': listUsers,
   'PUT /admin/users/{userSub}/status': putStatus,
   'GET /admin/stats': globalStats,
@@ -407,4 +617,6 @@ const handler = wrap(async (event, context, auth) => {
 module.exports = {
   handler, listUsers, putStatus, globalStats, userStats, cognito,
   getInfoContentAdmin, putContact, deleteContact, putConfig,
+  parseCasesQuery, parseErrorsQuery, pageOf, mapSyncStatusRow, mapCaseRow, mapErrorRow,
+  withTimeout, runMonitorQuery, syncStatus, syncCases, syncErrors,
 };

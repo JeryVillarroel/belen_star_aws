@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:belen_star/core/routing/route_codec.dart';
 import 'package:belen_star/l10n/app_localizations.dart';
+
 import 'info_page_layout.dart';
 
 enum _Cell { yes, no, own, all }
@@ -38,7 +39,10 @@ class HowItWorksPage extends StatelessWidget {
       (l10n.infoHowItWorksStage7Title, l10n.infoHowItWorksStage7Body),
     ];
     final statuses = <(String, String)>[
-      (l10n.infoHowItWorksStatusActivoName, l10n.infoHowItWorksStatusActivoDesc),
+      (
+        l10n.infoHowItWorksStatusActivoName,
+        l10n.infoHowItWorksStatusActivoDesc,
+      ),
       (
         l10n.infoHowItWorksStatusEnInvestigacionName,
         l10n.infoHowItWorksStatusEnInvestigacionDesc,
@@ -47,7 +51,10 @@ class HowItWorksPage extends StatelessWidget {
         l10n.infoHowItWorksStatusEncontradoName,
         l10n.infoHowItWorksStatusEncontradoDesc,
       ),
-      (l10n.infoHowItWorksStatusCerradoName, l10n.infoHowItWorksStatusCerradoDesc),
+      (
+        l10n.infoHowItWorksStatusCerradoName,
+        l10n.infoHowItWorksStatusCerradoDesc,
+      ),
     ];
     final actions = <String>[
       l10n.infoHowItWorksAction1,
@@ -66,11 +73,11 @@ class HowItWorksPage extends StatelessWidget {
     ];
 
     String cellText(_Cell c) => switch (c) {
-          _Cell.yes => l10n.infoHowItWorksCellYes,
-          _Cell.no => l10n.infoHowItWorksCellNo,
-          _Cell.own => l10n.infoHowItWorksCellOwn,
-          _Cell.all => l10n.infoHowItWorksCellAll,
-        };
+      _Cell.yes => l10n.infoHowItWorksCellYes,
+      _Cell.no => l10n.infoHowItWorksCellNo,
+      _Cell.own => l10n.infoHowItWorksCellOwn,
+      _Cell.all => l10n.infoHowItWorksCellAll,
+    };
 
     Widget titledList(List<(String, String)> items, {bool numbered = false}) =>
         Column(
@@ -85,9 +92,7 @@ class HowItWorksPage extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        numbered
-                            ? '${i + 1}. ${items[i].$1}'
-                            : items[i].$1,
+                        numbered ? '${i + 1}. ${items[i].$1}' : items[i].$1,
                         style: text.titleMedium,
                       ),
                       const SizedBox(height: 4),
@@ -127,9 +132,7 @@ class HowItWorksPage extends StatelessWidget {
                 for (var r = 0; r < actions.length; r++)
                   DataRow(
                     cells: [
-                      DataCell(
-                        SizedBox(width: 200, child: Text(actions[r])),
-                      ),
+                      DataCell(SizedBox(width: 200, child: Text(actions[r]))),
                       for (final c in _matrix[r]) DataCell(Text(cellText(c))),
                     ],
                   ),

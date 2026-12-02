@@ -28,6 +28,31 @@ Failure _map(int? status, Object? rawBody, bool isTimeout, bool isConnection) {
   final String? code = _str(body['code']);
   final String? envelopeMessage = _str(body['error']) ?? _str(body['message']);
 
+  // Sync monitor codes arrive on 5xx statuses, so they are matched before the
+  // generic 5xx branch. Messages are fixed; the body is never exposed (Req 4.9).
+  switch (code) {
+    case 'SYNC_DISABLED':
+      return SyncDisabledFailure(
+        status: status,
+        message: 'Oracle sync is disabled.',
+      );
+    case 'ORACLE_UNAVAILABLE':
+      return OracleUnavailableFailure(
+        status: status,
+        message: 'Oracle is unavailable.',
+      );
+    case 'ORACLE_QUERY_FAILED':
+      return OracleQueryFailedFailure(
+        status: status,
+        message: 'The Oracle query failed.',
+      );
+    case 'ORACLE_TIMEOUT':
+      return OracleTimeoutFailure(
+        status: status,
+        message: 'The Oracle query timed out.',
+      );
+  }
+
   // 500 and 502 never expose the body; only 502 exposes `step` (Req 4.9).
   if (status != null && status >= 500 && status <= 599) {
     return ServerFailure(
@@ -40,43 +65,88 @@ Failure _map(int? status, Object? rawBody, bool isTimeout, bool isConnection) {
 
   switch (code) {
     case 'WHATSAPP_NOT_VERIFIED':
-      return WhatsappNotVerifiedFailure(status: status, message: msg('WhatsApp number not verified.'));
+      return WhatsappNotVerifiedFailure(
+        status: status,
+        message: msg('WhatsApp number not verified.'),
+      );
     case 'USER_DISABLED':
-      return UserDisabledFailure(status: status, message: msg('Account disabled.'));
+      return UserDisabledFailure(
+        status: status,
+        message: msg('Account disabled.'),
+      );
     case 'CODE_INCORRECT':
       return CodeIncorrectFailure(
         status: status,
         message: msg('Incorrect code.'),
-        remainingAttempts: _int(body, const <String>['remainingAttempts', 'attemptsRemaining', 'remaining_attempts', 'remaining']),
+        remainingAttempts: _int(body, const <String>[
+          'remainingAttempts',
+          'attemptsRemaining',
+          'remaining_attempts',
+          'remaining',
+        ]),
       );
     case 'CODE_EXPIRED':
       return CodeExpiredFailure(status: status, message: msg('Code expired.'));
     case 'CODE_NOT_FOUND':
-      return CodeNotFoundFailure(status: status, message: msg('Code not found.'));
+      return CodeNotFoundFailure(
+        status: status,
+        message: msg('Code not found.'),
+      );
     case 'CODE_ATTEMPTS_EXCEEDED':
-      return CodeAttemptsExceededFailure(status: status, message: msg('Too many attempts.'));
+      return CodeAttemptsExceededFailure(
+        status: status,
+        message: msg('Too many attempts.'),
+      );
     case 'RESEND_TOO_SOON':
     case 'CODE_REQUEST_LIMIT_EXCEEDED':
       return RateLimitedFailure(
         status: status,
         code: code!,
         message: msg('Please wait before requesting a new code.'),
-        retryAfterSeconds: _int(body, const <String>['retryAfterSeconds', 'retryAfter', 'retry_after_seconds', 'secondsToWait', 'waitSeconds', 'seconds']),
+        retryAfterSeconds: _int(body, const <String>[
+          'retryAfterSeconds',
+          'retryAfter',
+          'retry_after_seconds',
+          'secondsToWait',
+          'waitSeconds',
+          'seconds',
+        ]),
       );
     case 'WHATSAPP_NUMBER_INVALID':
-      return WhatsappNumberInvalidFailure(status: status, message: msg('Invalid WhatsApp number.'));
+      return WhatsappNumberInvalidFailure(
+        status: status,
+        message: msg('Invalid WhatsApp number.'),
+      );
     case 'PHONE_ALREADY_VERIFIED':
-      return PhoneAlreadyVerifiedFailure(status: status, message: msg('Phone already verified by another user.'));
+      return PhoneAlreadyVerifiedFailure(
+        status: status,
+        message: msg('Phone already verified by another user.'),
+      );
     case 'ALREADY_VERIFIED':
-      return AlreadyVerifiedFailure(status: status, message: msg('Already verified.'));
+      return AlreadyVerifiedFailure(
+        status: status,
+        message: msg('Already verified.'),
+      );
     case 'CASE_TOKEN_REQUIRED':
-      return CaseTokenRequiredFailure(status: status, message: msg('Case token required.'));
+      return CaseTokenRequiredFailure(
+        status: status,
+        message: msg('Case token required.'),
+      );
     case 'CASE_TOKEN_INVALID':
-      return CaseTokenInvalidFailure(status: status, message: msg('Case token invalid.'));
+      return CaseTokenInvalidFailure(
+        status: status,
+        message: msg('Case token invalid.'),
+      );
     case 'CANNOT_DISABLE_SELF':
-      return CannotDisableSelfFailure(status: status, message: msg('You cannot disable yourself.'));
+      return CannotDisableSelfFailure(
+        status: status,
+        message: msg('You cannot disable yourself.'),
+      );
     case 'LAST_ADMIN':
-      return LastAdminFailure(status: status, message: msg('Cannot remove the last administrator.'));
+      return LastAdminFailure(
+        status: status,
+        message: msg('Cannot remove the last administrator.'),
+      );
   }
 
   switch (status) {
@@ -87,7 +157,10 @@ Failure _map(int? status, Object? rawBody, bool isTimeout, bool isConnection) {
         fieldErrors: _fieldErrors(body),
       );
     case 401:
-      return SessionExpiredFailure(code: code, message: msg('Session expired.'));
+      return SessionExpiredFailure(
+        code: code,
+        message: msg('Session expired.'),
+      );
     case 403:
       return ForbiddenFailure(code: code, message: msg('Access denied.'));
     case 404:
@@ -109,7 +182,8 @@ Map<String, dynamic> _asMap(Object? raw) {
   }
   if (value is Map) {
     return <String, dynamic>{
-      for (final MapEntry<dynamic, dynamic> e in value.entries) e.key.toString(): e.value,
+      for (final MapEntry<dynamic, dynamic> e in value.entries)
+        e.key.toString(): e.value,
     };
   }
   return const <String, dynamic>{};
@@ -136,13 +210,19 @@ int? _int(Map<String, dynamic> body, List<String> keys) {
 /// Reads the errors array. Items may be `{field|path|param, message|error|msg}`
 /// objects or plain strings (stored under the key `_`).
 Map<String, String> _fieldErrors(Map<String, dynamic> body) {
-  final Object? raw = body['errors'] ?? body['details'] ?? body['validationErrors'];
+  final Object? raw =
+      body['errors'] ?? body['details'] ?? body['validationErrors'];
   final Map<String, String> out = <String, String>{};
   if (raw is List) {
     for (final Object? item in raw) {
       if (item is Map) {
-        final String? field = _str(item['field']) ?? _str(item['path']) ?? _str(item['param']) ?? _str(item['name']);
-        final String? message = _str(item['message']) ?? _str(item['error']) ?? _str(item['msg']);
+        final String? field =
+            _str(item['field']) ??
+            _str(item['path']) ??
+            _str(item['param']) ??
+            _str(item['name']);
+        final String? message =
+            _str(item['message']) ?? _str(item['error']) ?? _str(item['msg']);
         if (message != null) out.putIfAbsent(field ?? '_', () => message);
       } else if (item is String && item.trim().isNotEmpty) {
         out.putIfAbsent('_', () => item);
@@ -150,7 +230,11 @@ Map<String, String> _fieldErrors(Map<String, dynamic> body) {
     }
   } else if (raw is Map) {
     for (final MapEntry<dynamic, dynamic> e in raw.entries) {
-      final String? m = _str(e.value) ?? (e.value is List && (e.value as List).isNotEmpty ? _str((e.value as List).first) : null);
+      final String? m =
+          _str(e.value) ??
+          (e.value is List && (e.value as List).isNotEmpty
+              ? _str((e.value as List).first)
+              : null);
       if (m != null) out[e.key.toString()] = m;
     }
   }

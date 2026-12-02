@@ -74,35 +74,35 @@ class PublicCase extends Equatable {
   final String? country;
 
   Map<String, dynamic> toJson() => compact({
-        'caseId': caseId,
-        'fullName': fullName,
-        'age': age,
-        'gender': gender,
-        'photoUrl': photoUrl,
-        'lastSeenAddress': lastSeenAddress,
-        'status': status,
-        'lastSeenAt': isoOrNull(lastSeenAt),
-        'lat': lat,
-        'lon': lon,
-        'distanceKm': distanceKm,
-        'country': country,
-      });
+    'caseId': caseId,
+    'fullName': fullName,
+    'age': age,
+    'gender': gender,
+    'photoUrl': photoUrl,
+    'lastSeenAddress': lastSeenAddress,
+    'status': status,
+    'lastSeenAt': isoOrNull(lastSeenAt),
+    'lat': lat,
+    'lon': lon,
+    'distanceKm': distanceKm,
+    'country': country,
+  });
 
   @override
   List<Object?> get props => [
-        caseId,
-        fullName,
-        age,
-        gender,
-        photoUrl,
-        lastSeenAddress,
-        status,
-        lastSeenAt,
-        lat,
-        lon,
-        distanceKm,
-        country,
-      ];
+    caseId,
+    fullName,
+    age,
+    gender,
+    photoUrl,
+    lastSeenAddress,
+    status,
+    lastSeenAt,
+    lat,
+    lon,
+    distanceKm,
+    country,
+  ];
 }
 
 class ComplainantContact extends Equatable {
@@ -123,8 +123,11 @@ class ComplainantContact extends Equatable {
   final String phone;
   final String email;
 
-  Map<String, dynamic> toJson() =>
-      {'fullName': fullName, 'phone': phone, 'email': email};
+  Map<String, dynamic> toJson() => {
+    'fullName': fullName,
+    'phone': phone,
+    'email': email,
+  };
 
   @override
   List<Object?> get props => [fullName, phone, email];
@@ -198,8 +201,7 @@ class CaseData extends Equatable {
       physicalDisabilities: strOrNull(m['physicalDisabilities']),
       cognitiveConditions: strOrNull(m['cognitiveConditions']),
       notes: strOrNull(m['notes']),
-      policeReportStatus:
-          strOrNull(l['policeReportStatus']) ?? 'NO_REPORTADO',
+      policeReportStatus: strOrNull(l['policeReportStatus']) ?? 'NO_REPORTADO',
       officialCaseNumber: strOrNull(l['officialCaseNumber']),
       contact: ComplainantContact.fromJson(asMap(json['complainant'])),
       country: strOrNull(json['country']),
@@ -238,75 +240,75 @@ class CaseData extends Equatable {
   final String? country;
 
   Map<String, dynamic> toJson() => {
-        if (country != null) 'country': country,
-        'person': compact({
-          'fullName': fullName,
-          'nicknames': nicknames,
-          'age': age,
-          'birthDate': birthDate,
-          'gender': gender,
-          'nationality': nationality,
-          'languages': languages,
-        }),
-        'physical': compact({
-          'heightCm': heightCm,
-          'build': build,
-          'hair': hair,
-          'facialFeatures': facialFeatures,
-          'skinTone': skinTone,
-          'distinguishingMarks': distinguishingMarks,
-        }),
-        'disappearance': compact({
-          'lastSeenAt': lastSeenAt.toUtc().toIso8601String(),
-          'location': {'lat': lat, 'lon': lon, 'address': address},
-          'clothing': clothing,
-          'circumstances': circumstances,
-        }),
-        'medical': compact({
-          'needsUrgentMedication': needsUrgentMedication,
-          'medicationDetails': medicationDetails,
-          'physicalDisabilities': physicalDisabilities,
-          'cognitiveConditions': cognitiveConditions,
-          'notes': notes,
-        }),
-        'legal': compact({
-          'policeReportStatus': policeReportStatus,
-          'officialCaseNumber': officialCaseNumber,
-        }),
-        'complainant': contact.toJson(),
-      };
+    if (country != null) 'country': country,
+    'person': compact({
+      'fullName': fullName,
+      'nicknames': nicknames,
+      'age': age,
+      'birthDate': birthDate,
+      'gender': gender,
+      'nationality': nationality,
+      'languages': languages,
+    }),
+    'physical': compact({
+      'heightCm': heightCm,
+      'build': build,
+      'hair': hair,
+      'facialFeatures': facialFeatures,
+      'skinTone': skinTone,
+      'distinguishingMarks': distinguishingMarks,
+    }),
+    'disappearance': compact({
+      'lastSeenAt': lastSeenAt.toUtc().toIso8601String(),
+      'location': {'lat': lat, 'lon': lon, 'address': address},
+      'clothing': clothing,
+      'circumstances': circumstances,
+    }),
+    'medical': compact({
+      'needsUrgentMedication': needsUrgentMedication,
+      'medicationDetails': medicationDetails,
+      'physicalDisabilities': physicalDisabilities,
+      'cognitiveConditions': cognitiveConditions,
+      'notes': notes,
+    }),
+    'legal': compact({
+      'policeReportStatus': policeReportStatus,
+      'officialCaseNumber': officialCaseNumber,
+    }),
+    'complainant': contact.toJson(),
+  };
 
   @override
   List<Object?> get props => [
-        fullName,
-        nicknames,
-        age,
-        birthDate,
-        gender,
-        nationality,
-        languages,
-        heightCm,
-        build,
-        hair,
-        facialFeatures,
-        skinTone,
-        distinguishingMarks,
-        lastSeenAt,
-        lat,
-        lon,
-        address,
-        clothing,
-        circumstances,
-        needsUrgentMedication,
-        medicationDetails,
-        physicalDisabilities,
-        cognitiveConditions,
-        notes,
-        policeReportStatus,
-        officialCaseNumber,
-        contact,
-        country,
-      ];
+    fullName,
+    nicknames,
+    age,
+    birthDate,
+    gender,
+    nationality,
+    languages,
+    heightCm,
+    build,
+    hair,
+    facialFeatures,
+    skinTone,
+    distinguishingMarks,
+    lastSeenAt,
+    lat,
+    lon,
+    address,
+    clothing,
+    circumstances,
+    needsUrgentMedication,
+    medicationDetails,
+    physicalDisabilities,
+    cognitiveConditions,
+    notes,
+    policeReportStatus,
+    officialCaseNumber,
+    contact,
+    country,
+  ];
 }
 
 /// Media of a case. URLs are the presigned URLs returned by the API and are
@@ -319,14 +321,15 @@ class MediaInfo extends Equatable {
     this.secondaryUrls = const [],
   });
 
-  factory MediaInfo.fromJson(Map<String, dynamic> json,
-          {Object? mainPhotoUrl}) =>
-      MediaInfo(
-        mainPhotoKey: strOrNull(json['mainPhotoKey']),
-        mainPhotoUrl: strOrNull(mainPhotoUrl ?? json['mainPhotoUrl']),
-        secondaryKeys: stringList(json['secondaryKeys']),
-        secondaryUrls: stringList(json['secondaryUrls']),
-      );
+  factory MediaInfo.fromJson(
+    Map<String, dynamic> json, {
+    Object? mainPhotoUrl,
+  }) => MediaInfo(
+    mainPhotoKey: strOrNull(json['mainPhotoKey']),
+    mainPhotoUrl: strOrNull(mainPhotoUrl ?? json['mainPhotoUrl']),
+    secondaryKeys: stringList(json['secondaryKeys']),
+    secondaryUrls: stringList(json['secondaryUrls']),
+  );
 
   final String? mainPhotoKey;
   final String? mainPhotoUrl;
@@ -334,15 +337,19 @@ class MediaInfo extends Equatable {
   final List<String> secondaryUrls;
 
   Map<String, dynamic> toJson() => compact({
-        'mainPhotoKey': mainPhotoKey,
-        'mainPhotoUrl': mainPhotoUrl,
-        'secondaryKeys': secondaryKeys,
-        'secondaryUrls': secondaryUrls,
-      });
+    'mainPhotoKey': mainPhotoKey,
+    'mainPhotoUrl': mainPhotoUrl,
+    'secondaryKeys': secondaryKeys,
+    'secondaryUrls': secondaryUrls,
+  });
 
   @override
-  List<Object?> get props =>
-      [mainPhotoKey, mainPhotoUrl, secondaryKeys, secondaryUrls];
+  List<Object?> get props => [
+    mainPhotoKey,
+    mainPhotoUrl,
+    secondaryKeys,
+    secondaryUrls,
+  ];
 }
 
 /// Case as returned by `GET /cases/{caseId}`.
@@ -367,8 +374,10 @@ class CaseRecord extends Equatable {
       ownerSub: str(json['ownerSub']),
       status: str(json['status']),
       data: CaseData.fromJson(json),
-      media: MediaInfo.fromJson(asMap(json['media']),
-          mainPhotoUrl: json['mainPhotoUrl']),
+      media: MediaInfo.fromJson(
+        asMap(json['media']),
+        mainPhotoUrl: json['mainPhotoUrl'],
+      ),
       publishResults: json['publishResults'] is Map
           ? parsePublishResults(json['publishResults'])
           : null,
@@ -395,37 +404,37 @@ class CaseRecord extends Equatable {
   final int? likelyMatchCount;
 
   Map<String, dynamic> toJson() => {
-        'caseId': caseId,
-        'ownerSub': ownerSub,
-        'status': status,
-        ...data.toJson(),
-        'media': compact({
-          'mainPhotoKey': media.mainPhotoKey,
-          'mainPhotoUrl': media.mainPhotoUrl,
-          'secondaryKeys': media.secondaryKeys,
-          'secondaryUrls': media.secondaryUrls,
-        }),
-        if (publishResults != null)
-          'publishResults': publishResultsToJson(publishResults!),
-        if (sightingCount != null) 'sightingCount': sightingCount,
-        if (likelyMatchCount != null) 'likelyMatchCount': likelyMatchCount,
-        'createdAt': createdAt.toUtc().toIso8601String(),
-        'updatedAt': updatedAt.toUtc().toIso8601String(),
-      };
+    'caseId': caseId,
+    'ownerSub': ownerSub,
+    'status': status,
+    ...data.toJson(),
+    'media': compact({
+      'mainPhotoKey': media.mainPhotoKey,
+      'mainPhotoUrl': media.mainPhotoUrl,
+      'secondaryKeys': media.secondaryKeys,
+      'secondaryUrls': media.secondaryUrls,
+    }),
+    if (publishResults != null)
+      'publishResults': publishResultsToJson(publishResults!),
+    if (sightingCount != null) 'sightingCount': sightingCount,
+    if (likelyMatchCount != null) 'likelyMatchCount': likelyMatchCount,
+    'createdAt': createdAt.toUtc().toIso8601String(),
+    'updatedAt': updatedAt.toUtc().toIso8601String(),
+  };
 
   @override
   List<Object?> get props => [
-        caseId,
-        ownerSub,
-        status,
-        data,
-        media,
-        publishResults,
-        sightingCount,
-        likelyMatchCount,
-        createdAt,
-        updatedAt,
-      ];
+    caseId,
+    ownerSub,
+    status,
+    data,
+    media,
+    publishResults,
+    sightingCount,
+    likelyMatchCount,
+    createdAt,
+    updatedAt,
+  ];
 }
 
 /// Entry of `GET /cases/{caseId}/history`.
@@ -441,15 +450,14 @@ class HistoryEntry extends Equatable {
   });
 
   factory HistoryEntry.fromJson(Map<String, dynamic> json) => HistoryEntry(
-        eventType: str(json['type'] ?? json['eventType']),
-        previousStatus:
-            strOrNull(json['fromStatus'] ?? json['previousStatus']),
-        newStatus: strOrNull(json['toStatus'] ?? json['newStatus']),
-        note: strOrNull(json['note']),
-        author: strOrNull(json['by'] ?? json['author']),
-        timestamp: dateOr(json['ts'] ?? json['timestamp']),
-        changedFields: stringList(json['changedFields']),
-      );
+    eventType: str(json['type'] ?? json['eventType']),
+    previousStatus: strOrNull(json['fromStatus'] ?? json['previousStatus']),
+    newStatus: strOrNull(json['toStatus'] ?? json['newStatus']),
+    note: strOrNull(json['note']),
+    author: strOrNull(json['by'] ?? json['author']),
+    timestamp: dateOr(json['ts'] ?? json['timestamp']),
+    changedFields: stringList(json['changedFields']),
+  );
 
   final String eventType;
   final String? previousStatus;
@@ -460,23 +468,23 @@ class HistoryEntry extends Equatable {
   final List<String> changedFields;
 
   Map<String, dynamic> toJson() => compact({
-        'type': eventType,
-        'fromStatus': previousStatus,
-        'toStatus': newStatus,
-        'note': note,
-        'by': author,
-        'ts': timestamp.toUtc().toIso8601String(),
-        'changedFields': changedFields,
-      });
+    'type': eventType,
+    'fromStatus': previousStatus,
+    'toStatus': newStatus,
+    'note': note,
+    'by': author,
+    'ts': timestamp.toUtc().toIso8601String(),
+    'changedFields': changedFields,
+  });
 
   @override
   List<Object?> get props => [
-        eventType,
-        previousStatus,
-        newStatus,
-        note,
-        author,
-        timestamp,
-        changedFields,
-      ];
+    eventType,
+    previousStatus,
+    newStatus,
+    note,
+    author,
+    timestamp,
+    changedFields,
+  ];
 }

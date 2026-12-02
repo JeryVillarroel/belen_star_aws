@@ -18,8 +18,10 @@ class PlaceholderPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Center(child: Text(route.location, key: const Key('placeholder-location'))),
-      );
+    body: Center(
+      child: Text(route.location, key: const Key('placeholder-location')),
+    ),
+  );
 }
 
 /// Creates the application router.
@@ -48,8 +50,7 @@ GoRouter createAppRouter({
     refreshListenable: refreshListenable,
     redirect: (context, state) =>
         decideRedirect(state.uri.toString(), session(), profile()),
-    errorBuilder: (context, state) =>
-        build(context, state, RouteKind.notFound),
+    errorBuilder: (context, state) => build(context, state, RouteKind.notFound),
     routes: [
       for (final entry in routeTemplates.entries)
         if (entry.key != RouteKind.notFound)

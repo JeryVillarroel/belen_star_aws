@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'package:belen_star/app_wiring/url_opener.dart';
+import 'package:belen_star/core/widgets/section_header.dart';
+
 import 'info_source_ref.dart';
 
 /// Lists consulted sources: name, external link and consultation date.
@@ -35,11 +37,10 @@ class SourcesSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Semantics(
-            header: true,
-            child: Text(heading, style: theme.textTheme.titleMedium),
+          SectionHeader(
+            title: heading,
+            padding: const EdgeInsetsDirectional.only(bottom: 8),
           ),
-          const SizedBox(height: 8),
           for (final s in sources)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 2),

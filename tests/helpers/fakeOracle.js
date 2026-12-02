@@ -25,7 +25,49 @@ class FakeOracle {
   rows(table) { return Array.from(this._t(table).values()); }
   get(table, ...keyParts) { return this._t(table).get(keyParts.map(String).join('\u0001')); }
 
-  async execute(text, binds) {
+  // Consultas de solo lectura del monitor (V_SYNC_STATUS, V_CASE_SUMMARY, SYNC_ERROR_LOG).
+  // Filas sembradas con claves en MAYÚSCULAS vía seedMonitor(table, rows). Valida los binds nombrados como oracledb.
+  seedMonitor(table, rows) { this._mon = this._mon || {}; this._mon[table] = rows.map((r) => ({ ...r })); }
+
+  _monitor(text, binds, options) {
+    const m = /\bFROM\s+(V_SYNC_STATUS|V_CASE_SUMMARY|SYNC_ERROR_LOG)\b/.exec(text);
+    if (!m) return null;
+    const table = m[1];
+    const b = binds || {};
+    // Cada :nombre (repetido o no) debe existir en binds y no puede sobrar ninguno.
+    const names = new Set((text.match(/:([a-z_]+)/g) || []).map((s) => s.slice(1)));
+    for (const n of names) if (!(n in b)) throw Object.assign(new Error(`NJS-098: bind ${n} ausente`), { code: 'NJS-098' });
+    for (const k of Object.keys(b)) if (!names.has(k)) throw Object.assign(new Error(`NJS-044: bind ${k} sobrante`), { code: 'NJS-044' });
+    this.monitorLog = this.monitorLog || [];
+    this.monitorLog.push({ table, text, binds: { ...b }, options });
+    if (this.failMonitor) throw this.failMonitor;
+    if (this.hangMonitor) return new Promise(() => {});
+    let rows = ((this._mon && this._mon[table]) || []).map((r) => ({ ...r }));
+    if (table === 'V_SYNC_STATUS') {
+      rows.sort((x, y) => String(x.ENTITY).localeCompare(String(y.ENTITY)));
+    } else if (table === 'V_CASE_SUMMARY') {
+      if ('status' in b) rows = rows.filter((r) => r.STATUS === b.status);
+      if ('cursor' in b) rows = rows.filter((r) => String(r.CASE_ID) < String(b.cursor));
+      rows.sort((x, y) => (String(x.CASE_ID) < String(y.CASE_ID) ? 1 : -1));
+    } else {
+      const all = (this._mon && this._mon[table]) || [];
+      if ('state' in b) rows = rows.filter((r) => r.STATE === b.state);
+      if ('cursor' in b) {
+        const cur = all.find((r) => r.ERROR_ID === b.cursor);
+        rows = cur ? rows.filter((r) => r.CREATED_AT < cur.CREATED_AT || (r.CREATED_AT === cur.CREATED_AT && r.ERROR_ID < b.cursor)) : [];
+      }
+      rows.sort((x, y) => (x.CREATED_AT === y.CREATED_AT ? y.ERROR_ID - x.ERROR_ID : (x.CREATED_AT < y.CREATED_AT ? 1 : -1)));
+    }
+    if ('limit' in b) rows = rows.slice(0, b.limit);
+    const asObject = options && options.outFormat === 4002;
+    if (asObject) return { rows };
+    const cols = rows.length ? Object.keys(rows[0]) : [];
+    return { rows: rows.map((r) => cols.map((c) => r[c])) };
+  }
+
+  async execute(text, binds, options) {
+    const mon = this._monitor(text, binds, options);
+    if (mon) return mon;
     const id = sql.idOf(text);
     if (!id) throw new Error('FakeOracle: sentencia no reconocida');
     const b = binds || {};

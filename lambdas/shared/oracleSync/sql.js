@@ -128,4 +128,42 @@ function toBinds(row, extra) {
   return Object.assign(out, extra || {});
 }
 
-module.exports = { STATEMENTS, META, MAIN, CHILD, MAIN_BY_SOURCE, CHILD_TABLES_BY_SOURCE, mergeId, getStatement, idOf, toBinds };
+// --- Consultas de solo lectura del monitor de sincronización (admin). ---
+// Solo se interpolan banderas de forma (hasCursor/hasStatus/hasState); todos los valores van por bind variables.
+function sqlSyncStatus() {
+  return [
+    'SELECT ENTITY, LAST_SEQ, LAST_SYNC_AT, ROWS_APPLIED, ROWS_ERRORED,',
+    '       LAST_RECONCILE_AT, LAST_RECONCILE_SUMMARY, PENDING_ERRORS',
+    '  FROM V_SYNC_STATUS',
+    ' ORDER BY ENTITY',
+  ].join('\n');
+}
+
+function sqlSyncCases({ hasCursor = false, hasStatus = false } = {}) {
+  return [
+    'SELECT CASE_ID, STATUS, PERSON_FULL_NAME, CREATED_AT,',
+    '       SIGHTINGS_COUNT, LIKELY_MATCH_COUNT, LAST_SIGHTING_AT',
+    '  FROM V_CASE_SUMMARY',
+    ' WHERE 1 = 1',
+    hasStatus ? '   AND STATUS = :status' : null,
+    hasCursor ? '   AND CASE_ID < :cursor' : null,
+    ' ORDER BY CASE_ID DESC',
+    ' FETCH NEXT :limit ROWS ONLY',
+  ].filter(Boolean).join('\n');
+}
+
+function sqlSyncErrors({ hasCursor = false, hasState = false } = {}) {
+  return [
+    'SELECT ERROR_ID, SOURCE_TABLE, ITEM_KEY, ERROR_CODE, ERROR_MESSAGE, ATTEMPTS, CREATED_AT, STATE',
+    '  FROM SYNC_ERROR_LOG',
+    ' WHERE 1 = 1',
+    hasState ? '   AND STATE = :state' : null,
+    // Keyset sobre (CREATED_AT, ERROR_ID) DESC; el cursor es solo ERROR_ID, su CREATED_AT se resuelve en la subconsulta.
+    hasCursor ? '   AND (CREATED_AT < (SELECT CREATED_AT FROM SYNC_ERROR_LOG WHERE ERROR_ID = :cursor)' : null,
+    hasCursor ? '        OR (CREATED_AT = (SELECT CREATED_AT FROM SYNC_ERROR_LOG WHERE ERROR_ID = :cursor) AND ERROR_ID < :cursor))' : null,
+    ' ORDER BY CREATED_AT DESC, ERROR_ID DESC',
+    ' FETCH NEXT :limit ROWS ONLY',
+  ].filter(Boolean).join('\n');
+}
+
+module.exports = { sqlSyncStatus, sqlSyncCases, sqlSyncErrors, STATEMENTS, META, MAIN, CHILD, MAIN_BY_SOURCE, CHILD_TABLES_BY_SOURCE, mergeId, getStatement, idOf, toBinds };

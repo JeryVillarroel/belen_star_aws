@@ -42,6 +42,7 @@ const Map<RouteKind, Set<ProfileGroup>> requiredGroups = {
   },
   RouteKind.adminUsers: {ProfileGroup.administrador},
   RouteKind.adminStats: {ProfileGroup.administrador},
+  RouteKind.adminSync: {ProfileGroup.administrador},
   RouteKind.adminUserStats: {ProfileGroup.administrador},
 };
 
@@ -58,13 +59,16 @@ bool hasRequiredGroup(RouteKind kind, Set<ProfileGroup> groups) {
 ///
 /// [profile] is null while `GET /users/me` has not completed: the onboarding rule
 /// is then skipped and applied once the profile arrives.
-String? decideRedirect(String location, Session? session, UserProfile? profile) =>
-    decideRedirectFor(
-      location,
-      signedIn: session != null,
-      groups: session == null ? const {} : Jwt.groupsOf(session.idToken),
-      whatsappVerified: profile?.whatsappVerified,
-    );
+String? decideRedirect(
+  String location,
+  Session? session,
+  UserProfile? profile,
+) => decideRedirectFor(
+  location,
+  signedIn: session != null,
+  groups: session == null ? const {} : Jwt.groupsOf(session.idToken),
+  whatsappVerified: profile?.whatsappVerified,
+);
 
 /// Same rule with already-resolved inputs.
 String? decideRedirectFor(

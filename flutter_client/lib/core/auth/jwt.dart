@@ -22,7 +22,9 @@ class Jwt {
       if (token == null) return JwtClaims.empty;
       final parts = token.split('.');
       if (parts.length != 3) return JwtClaims.empty;
-      final payload = utf8.decode(base64Url.decode(base64Url.normalize(parts[1])));
+      final payload = utf8.decode(
+        base64Url.decode(base64Url.normalize(parts[1])),
+      );
       final json = jsonDecode(payload);
       if (json is! Map) return JwtClaims.empty;
       final sub = json['sub'];
@@ -32,7 +34,10 @@ class Jwt {
         sub: sub is String ? sub : null,
         groups: rawGroups is List ? ProfileGroup.parseAll(rawGroups) : const {},
         exp: exp is num
-            ? DateTime.fromMillisecondsSinceEpoch(exp.toInt() * 1000, isUtc: true)
+            ? DateTime.fromMillisecondsSinceEpoch(
+                exp.toInt() * 1000,
+                isUtc: true,
+              )
             : null,
       );
     } catch (_) {
@@ -41,5 +46,6 @@ class Jwt {
   }
 
   /// Recognized groups of the token; empty for malformed tokens.
-  static Set<ProfileGroup> groupsOf(String? token) => decodeClaims(token).groups;
+  static Set<ProfileGroup> groupsOf(String? token) =>
+      decodeClaims(token).groups;
 }

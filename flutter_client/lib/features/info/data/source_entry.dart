@@ -12,18 +12,18 @@ class SourceEntry extends Equatable {
   });
 
   factory SourceEntry.fromJson(Map<String, dynamic> json) => SourceEntry(
-        sourceKey: str(json['sourceKey']),
-        sourceName: str(json['sourceName']),
-        sourceUrl: strOrNull(json['sourceUrl']),
-        consultedAt: strOrNull(json['consultedAt']),
-      );
+    sourceKey: str(json['sourceKey']),
+    sourceName: str(json['sourceName']),
+    sourceUrl: strOrNull(json['sourceUrl']),
+    consultedAt: strOrNull(json['consultedAt']),
+  );
 
   Map<String, dynamic> toJson() => compact({
-        'sourceKey': sourceKey,
-        'sourceName': sourceName,
-        'sourceUrl': sourceUrl,
-        'consultedAt': consultedAt,
-      });
+    'sourceKey': sourceKey,
+    'sourceName': sourceName,
+    'sourceUrl': sourceUrl,
+    'consultedAt': consultedAt,
+  });
 
   final String sourceKey;
   final String sourceName;

@@ -13,11 +13,11 @@ class Session extends Equatable {
   });
 
   factory Session.fromJson(Map<String, dynamic> json) => Session(
-        idToken: str(json['idToken']),
-        accessToken: str(json['accessToken']),
-        refreshToken: str(json['refreshToken']),
-        expiresAt: dateOr(json['expiresAt']),
-      );
+    idToken: str(json['idToken']),
+    accessToken: str(json['accessToken']),
+    refreshToken: str(json['refreshToken']),
+    expiresAt: dateOr(json['expiresAt']),
+  );
 
   final String idToken;
   final String accessToken;
@@ -25,24 +25,23 @@ class Session extends Equatable {
   final DateTime expiresAt;
 
   Map<String, dynamic> toJson() => {
-        'idToken': idToken,
-        'accessToken': accessToken,
-        'refreshToken': refreshToken,
-        'expiresAt': expiresAt.toUtc().toIso8601String(),
-      };
+    'idToken': idToken,
+    'accessToken': accessToken,
+    'refreshToken': refreshToken,
+    'expiresAt': expiresAt.toUtc().toIso8601String(),
+  };
 
   Session copyWith({
     String? idToken,
     String? accessToken,
     String? refreshToken,
     DateTime? expiresAt,
-  }) =>
-      Session(
-        idToken: idToken ?? this.idToken,
-        accessToken: accessToken ?? this.accessToken,
-        refreshToken: refreshToken ?? this.refreshToken,
-        expiresAt: expiresAt ?? this.expiresAt,
-      );
+  }) => Session(
+    idToken: idToken ?? this.idToken,
+    accessToken: accessToken ?? this.accessToken,
+    refreshToken: refreshToken ?? this.refreshToken,
+    expiresAt: expiresAt ?? this.expiresAt,
+  );
 
   @override
   List<Object?> get props => [idToken, accessToken, refreshToken, expiresAt];
