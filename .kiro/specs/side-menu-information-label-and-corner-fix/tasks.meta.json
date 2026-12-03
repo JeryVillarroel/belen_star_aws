@@ -1,0 +1,120 @@
+{
+  "pbtResults": {
+    "1. Write bug condition exploration test": {
+      "status": "passed",
+      "failingExample": "[light/es] fontSize = 11.0, esperado 12.0; color = onSurfaceVariant (0xFF494650), esperado blanco; drawer bottom-right radius = Radius.circular(16.0), esperado 0. Igual en light/en, dark/es y dark/en (tamaño y esquina).",
+      "lastRunTimestamp": 1796264926029
+    }
+  },
+  "executionHistory": {
+    "1. Write bug condition exploration test": [
+      {
+        "executionId": "a9749025-eb6e-4dbf-9bc6-be16cf92498a",
+        "chatSessionId": "sess_be159891-ee64-437d-b112-1cc55cec4f77",
+        "timestamp": 1796264744493
+      },
+      {
+        "executionId": "a9749025-eb6e-4dbf-9bc6-be16cf92498a",
+        "chatSessionId": "sess_be159891-ee64-437d-b112-1cc55cec4f77",
+        "timestamp": 1796264750743
+      },
+      {
+        "executionId": "a9749025-eb6e-4dbf-9bc6-be16cf92498a",
+        "chatSessionId": "sess_be159891-ee64-437d-b112-1cc55cec4f77",
+        "timestamp": 1796264938643
+      }
+    ],
+    "2. Write preservation property tests (BEFORE implementing fix)": [
+      {
+        "executionId": "a9749025-eb6e-4dbf-9bc6-be16cf92498a",
+        "chatSessionId": "sess_be159891-ee64-437d-b112-1cc55cec4f77",
+        "timestamp": 1796264744912
+      },
+      {
+        "executionId": "a9749025-eb6e-4dbf-9bc6-be16cf92498a",
+        "chatSessionId": "sess_be159891-ee64-437d-b112-1cc55cec4f77",
+        "timestamp": 1796264941794
+      },
+      {
+        "executionId": "a9749025-eb6e-4dbf-9bc6-be16cf92498a",
+        "chatSessionId": "sess_be159891-ee64-437d-b112-1cc55cec4f77",
+        "timestamp": 1796265084015
+      }
+    ],
+    "3.1 Implement the fix": [
+      {
+        "executionId": "a9749025-eb6e-4dbf-9bc6-be16cf92498a",
+        "chatSessionId": "sess_be159891-ee64-437d-b112-1cc55cec4f77",
+        "timestamp": 1796264745098
+      },
+      {
+        "executionId": "a9749025-eb6e-4dbf-9bc6-be16cf92498a",
+        "chatSessionId": "sess_be159891-ee64-437d-b112-1cc55cec4f77",
+        "timestamp": 1796265087436
+      },
+      {
+        "executionId": "a9749025-eb6e-4dbf-9bc6-be16cf92498a",
+        "chatSessionId": "sess_be159891-ee64-437d-b112-1cc55cec4f77",
+        "timestamp": 1796265161281
+      }
+    ],
+    "3.2 Verify bug condition exploration test now passes": [
+      {
+        "executionId": "a9749025-eb6e-4dbf-9bc6-be16cf92498a",
+        "chatSessionId": "sess_be159891-ee64-437d-b112-1cc55cec4f77",
+        "timestamp": 1796264745432
+      },
+      {
+        "executionId": "a9749025-eb6e-4dbf-9bc6-be16cf92498a",
+        "chatSessionId": "sess_be159891-ee64-437d-b112-1cc55cec4f77",
+        "timestamp": 1796265164082
+      },
+      {
+        "executionId": "a9749025-eb6e-4dbf-9bc6-be16cf92498a",
+        "chatSessionId": "sess_be159891-ee64-437d-b112-1cc55cec4f77",
+        "timestamp": 1796265192208
+      }
+    ],
+    "3.3 Verify preservation tests still pass": [
+      {
+        "executionId": "a9749025-eb6e-4dbf-9bc6-be16cf92498a",
+        "chatSessionId": "sess_be159891-ee64-437d-b112-1cc55cec4f77",
+        "timestamp": 1796264745768
+      },
+      {
+        "executionId": "a9749025-eb6e-4dbf-9bc6-be16cf92498a",
+        "chatSessionId": "sess_be159891-ee64-437d-b112-1cc55cec4f77",
+        "timestamp": 1796265195349
+      },
+      {
+        "executionId": "a9749025-eb6e-4dbf-9bc6-be16cf92498a",
+        "chatSessionId": "sess_be159891-ee64-437d-b112-1cc55cec4f77",
+        "timestamp": 1796266978426
+      }
+    ],
+    "4. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "a9749025-eb6e-4dbf-9bc6-be16cf92498a",
+        "chatSessionId": "sess_be159891-ee64-437d-b112-1cc55cec4f77",
+        "timestamp": 1796264746113
+      },
+      {
+        "executionId": "a9749025-eb6e-4dbf-9bc6-be16cf92498a",
+        "chatSessionId": "sess_be159891-ee64-437d-b112-1cc55cec4f77",
+        "timestamp": 1796266983194
+      },
+      {
+        "executionId": "a9749025-eb6e-4dbf-9bc6-be16cf92498a",
+        "chatSessionId": "sess_be159891-ee64-437d-b112-1cc55cec4f77",
+        "timestamp": 1796267812357
+      }
+    ],
+    "3. Fix del subtítulo \"INFORMACIÓN\" y de la esquina inferior derecha del menú lateral": [
+      {
+        "executionId": "a9749025-eb6e-4dbf-9bc6-be16cf92498a",
+        "chatSessionId": "sess_be159891-ee64-437d-b112-1cc55cec4f77",
+        "timestamp": 1796266978956
+      }
+    ]
+  }
+}

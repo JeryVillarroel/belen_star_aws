@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../branding/app_logo.dart';
 import '../theme/app_tokens.dart';
+import '../theme/tokens_fallback.dart';
 import 'breakpoints.dart';
 import 'nav_surface_scope.dart';
 
@@ -244,49 +245,62 @@ class ResponsiveShell extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Expanded(
-                              child: NavigationDrawer(
-                                selectedIndex: index,
-                                onDestinationSelected: onDestinationSelected,
-                                children: [
-                                  Padding(
-                                    padding: const EdgeInsets.fromLTRB(
-                                      28,
-                                      24,
-                                      16,
-                                      24,
-                                    ),
-                                    child: _leading(
-                                      context,
-                                      constraints.maxWidth,
-                                    ),
-                                  ),
-                                  for (
-                                    var i = 0;
-                                    i < destinations.length;
-                                    i++
-                                  ) ...[
-                                    if (groupLabel != null && i == groupStart)
-                                      _groupHeader(context, groupLabel!),
-                                    NavigationDrawerDestination(
-                                      icon: _drawerIcon(destinations[i], false),
-                                      selectedIcon: _drawerIcon(
-                                        destinations[i],
-                                        true,
+                              // NavigationDrawer has no `shape` parameter; its
+                              // inner Drawer reads it from DrawerTheme. Square
+                              // corners keep the panel flush with the edge.
+                              child: DrawerTheme(
+                                data: DrawerTheme.of(context).copyWith(
+                                  shape: const RoundedRectangleBorder(),
+                                ),
+                                child: NavigationDrawer(
+                                  selectedIndex: index,
+                                  onDestinationSelected: onDestinationSelected,
+                                  children: [
+                                    Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                        28,
+                                        24,
+                                        16,
+                                        24,
                                       ),
-                                      label: _label(
-                                        destinations[i],
-                                        maxWidth:
-                                            drawerWidth -
-                                            24 -
-                                            16 -
-                                            24 -
-                                            12 -
-                                            16 -
-                                            (destinations[i].indented ? 16 : 0),
+                                      child: _leading(
+                                        context,
+                                        constraints.maxWidth,
                                       ),
                                     ),
+                                    for (
+                                      var i = 0;
+                                      i < destinations.length;
+                                      i++
+                                    ) ...[
+                                      if (groupLabel != null && i == groupStart)
+                                        _groupHeader(context, groupLabel!),
+                                      NavigationDrawerDestination(
+                                        icon: _drawerIcon(
+                                          destinations[i],
+                                          false,
+                                        ),
+                                        selectedIcon: _drawerIcon(
+                                          destinations[i],
+                                          true,
+                                        ),
+                                        label: _label(
+                                          destinations[i],
+                                          maxWidth:
+                                              drawerWidth -
+                                              24 -
+                                              16 -
+                                              24 -
+                                              12 -
+                                              16 -
+                                              (destinations[i].indented
+                                                  ? 16
+                                                  : 0),
+                                        ),
+                                      ),
+                                    ],
                                   ],
-                                ],
+                                ),
                               ),
                             ),
                             // Pinned below the scrolling destinations so the
@@ -357,10 +371,12 @@ class ResponsiveShell extends StatelessWidget {
   }
 
   /// Subtle divider plus small uppercase label that opens the group. Built
-  /// inside [NavSurfaceScope], so the divider and the label resolve to
-  /// `navDivider` and `onNavSurfaceMuted`.
+  /// inside [NavSurfaceScope], so the divider resolves to `navDivider`. The
+  /// label is one point larger than `labelSmall`; its color comes from the
+  /// `navGroupLabel` token (white in light, `onSurfaceVariant` in dark).
   Widget _groupHeader(BuildContext context, String label) {
     final theme = Theme.of(context);
+    final base = theme.textTheme.labelSmall;
     return Semantics(
       header: true,
       label: label,
@@ -376,9 +392,10 @@ class ResponsiveShell extends StatelessWidget {
               padding: const EdgeInsetsDirectional.fromSTEB(28, 8, 16, 8),
               child: Text(
                 label.toUpperCase(),
-                style: theme.textTheme.labelSmall?.copyWith(
+                style: base?.copyWith(
+                  fontSize: (base.fontSize ?? 11) + 1,
                   letterSpacing: 0.8,
-                  color: theme.colorScheme.onSurfaceVariant,
+                  color: appTokensOf(context).navGroupLabel,
                 ),
               ),
             ),

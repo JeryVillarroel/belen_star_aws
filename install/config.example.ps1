@@ -1,4 +1,6 @@
-﻿# Copie este archivo a install\config.ps1 y complete los valores. config.ps1 NO se versiona.
+﻿# Copie este archivo a install\config.ps1 y complete SOLO valores no sensibles.
+# Secretos y datos personales NO se escriben aqui: se resuelven en ejecucion (parametro, variable de entorno o solicitud).
+# Ver INSTALL.md, seccion "Secretos y datos personales en ejecucion". Marcadores permitidos: vacio, @example.invalid, +1555555xxxx.
 $Region  = 'us-east-1'            # Región con Rekognition, SES y Cognito disponibles
 $Prefix  = 'belen-star'           # Prefijo de todos los recursos
 $Profile = ''                     # Perfil de AWS CLI (vacío = predeterminado)
@@ -8,43 +10,42 @@ $PortalUrl  = 'https://app.midominio.org'
 $PublicContact = '+502 5555 1234' # Teléfono público que aparece en el cartel
 
 # Correo (Amazon SES: el remitente debe estar verificado; en sandbox también los destinatarios)
-$SesFrom      = 'alertas@midominio.org'
-$PoliceEmails = 'policia1@gov.org,policia2@gov.org'
-$PolicePhones = '+50255500001,+50255500002'   # E.164, destinatarios WhatsApp de alertas
+$SesFrom      = ''   # Dato personal: parametro -SesFrom o solicitud (marcador: alertas@example.invalid)
+$PoliceEmails = ''   # Dato personal (marcador: policia1@example.invalid)
+$PolicePhones = ''   # Dato personal, E.164 (marcador: +15555550001)
 
 # Kapso (WhatsApp). Solo mensajes de texto e imagen (sin plantillas).
 # $KapsoMode elige el origen de los mensajes: 'sandbox' (por defecto) usa un numero sandbox de Kapso;
 # 'production' usa una cuenta de WhatsApp Business de Meta conectada en Kapso.
 $KapsoMode = 'sandbox'            # 'sandbox' | 'production' (cualquier otro valor se rechaza)
-# Si dejas el API key o el phone number id vacios, deploy.ps1 los solicita por consola (el API key no se muestra).
+# Las API keys de Kapso no van en este archivo (ver el final). El phone number id vacio se solicita por consola.
 # Sandbox: el destinatario debe unirse al sandbox de Kapso y escribir al numero (ventana de 24 h de Meta).
-$KapsoSandboxApiKey        = ''   # obligatorio si $KapsoMode = 'sandbox'
 $KapsoSandboxPhoneNumberId = ''   # id del numero sandbox (obligatorio si $KapsoMode = 'sandbox')
 # Produccion: cuenta de Meta conectada en Kapso.
-$KapsoProductionApiKey        = ''   # obligatorio si $KapsoMode = 'production'
 $KapsoProductionPhoneNumberId = ''   # obligatorio si $KapsoMode = 'production'
 $KapsoBaseUrl        = ''         # vacio = https://api.kapso.ai/meta/whatsapp/v24.0
 $KapsoMessageLanguage = 'es'      # idioma del mensaje de verificacion: 'es' | 'en'
 $WhatsappBroadcastTo = ''         # destinos de difusion separados por coma
 
-# Verificacion de WhatsApp (OBLIGATORIOS: deploy.ps1 se detiene antes de llamar a AWS si alguno esta vacio)
-$VerificationHmacSecret = ''      # Clave secreta INTERNA que inventas tu (>= 32 caracteres aleatorios). No viene de Kapso ni de AWS. Genera una: [Convert]::ToBase64String((1..48 | % { Get-Random -Max 256 }))
-$ValidationWhatsappPhone = ''     # Teléfono E.164 de pruebas que usa install\validate.ps1, ej. +50255500003
+# Verificacion de WhatsApp (el secreto HMAC se resuelve en ejecucion, ver el final)
+$ValidationWhatsappPhone = ''     # Dato personal: parametro, VALIDATION_WHATSAPP_PHONE o solicitud (marcador: +15555550003)
 
 # Facebook (Página) y TikTok
-$FbPageId = ''; $FbPageToken = ''
-$TiktokAccessToken = ''; $TiktokPostMode = 'MEDIA_UPLOAD'   # DIRECT_POST requiere app auditada
+$FbPageId = ''
+$TiktokPostMode = 'MEDIA_UPLOAD'   # DIRECT_POST requiere app auditada
 
 # Comportamiento
 $AutoPublish    = 'false'         # 'true' publica automáticamente cada caso nuevo
 $MatchThreshold = '80'            # Umbral (%) para marcar una coincidencia facial como probable
 
 # Mapa de seguimiento en install\deploy-web.ps1 (OPCIONALES; vacío = mosaicos CARTO de respaldo).
-# Precedencia: parámetro de deploy-web.ps1, luego variable de entorno (TILE_API_KEY, TILE_URL_LIGHT, TILE_URL_DARK,
-# TILE_ATTRIBUTION), luego estos valores. Use comillas simples y solo marcadores: nunca versione una clave real.
-$TileApiKey      = ''             # Preferible usar la variable de entorno TILE_API_KEY
-$TileUrlLight    = ''             # ej. 'https://tile.thunderforest.com/atlas/{z}/{x}/{y}.png?apikey=<TU_CLAVE>'
-$TileUrlDark     = ''             # ej. 'https://tile.thunderforest.com/transport-dark/{z}/{x}/{y}.png?apikey=<TU_CLAVE>'
+# Precedencia: parámetro de deploy-web.ps1, luego variable de entorno (TILE_URL_LIGHT, TILE_URL_DARK,
+# TILE_ATTRIBUTION), luego estos valores. TileApiKey no se lee de este archivo (ver el final).
+# La clave NO va en las URL: use el marcador {apikey}. deploy-web.ps1 lo reemplaza en memoria por la clave
+# resuelta en ejecución (-TileApiKey, TILE_API_KEY o solicitud oculta). Sin clave, se usan los mosaicos CARTO.
+# check-config-secrets.ps1 rechaza 'apikey=' con un valor real en estas URL.
+$TileUrlLight    = 'https://tile.thunderforest.com/atlas/{z}/{x}/{y}.png?apikey={apikey}'
+$TileUrlDark     = 'https://tile.thunderforest.com/transport-dark/{z}/{x}/{y}.png?apikey={apikey}'
 $TileAttribution = ''             # ej. '© Thunderforest, © OpenStreetMap contributors'
 
 # Fuentes del cartel (se descargan una vez a lambdas\poster\fonts)
@@ -62,25 +63,21 @@ $OracleSyncEnabled = 'false'      # 'true' habilita la sincronización; con 'fal
 # Estos valores también se pueden pasar como argumentos de deploy.ps1 y validate.ps1 (tienen prioridad), p. ej.:
 #   .\install\deploy.ps1 -OracleSyncEnabled true -OracleWalletZipPath C:\ruta\Wallet_BelenStarDB.zip
 # Con la sincronización habilitada, lo que falte (incluidas las contraseñas) se pide por consola; las contraseñas, ocultas.
-# Se recomienda dejar las contraseñas vacías aquí y escribirlas cuando el script las pida.
+# Las contraseñas no se escriben aqui: parametro, variable de entorno o solicitud oculta.
 
 # Wallet de ADB (ZIP descargado desde la consola de OCI: "Database connection" > "Download wallet")
 $OracleWalletZipPath = ''         # Ruta al ZIP del Wallet; debe contener ewallet.pem y tnsnames.ora. Nunca se versiona (*.wallet.zip, Wallet_*.zip)
-# OJO: esta es la contraseña que eligió al DESCARGAR el Wallet. NO es la contraseña del usuario ADMIN.
-$OracleWalletPassword = ''
+# La contraseña del Wallet (la elegida al DESCARGARLO, distinta de la de ADMIN) se resuelve en ejecucion.
 $OracleServiceName    = ''        # Alias de tnsnames.ora, ej. belenstar_high
 
 # Administrador de ADB: solo lo usa el instalador para crear el esquema y los usuarios (no se guarda en AWS)
 $OracleAdminUser     = 'ADMIN'
-$OracleAdminPassword = ''         # Contraseña del usuario ADMIN de la base (distinta de la del Wallet)
 
 # Esquema de la aplicación
 $OracleAppUser = 'BELENSTAR'      # CONSTANTE: el esquema siempre se llama BELENSTAR. NO cambie este valor.
 # Reglas de contraseña (aplican a $OracleAppPassword, 17.4): 12 a 30 caracteres; al menos una mayúscula,
 # una minúscula y un dígito; sin comillas dobles (") ni espacios; sin la palabra BELENSTAR en ninguna
-# combinación de mayúsculas y minúsculas. Este archivo (config.ps1) NO se versiona.
-$OracleAppPassword    = ''
-$OracleReaderPassword = ''        # Contraseña del usuario de solo lectura; mismas reglas que $OracleAppPassword
+# combinación de mayúsculas y minúsculas. Las contraseñas se resuelven en ejecucion (ver el final).
 $OracleResetSchemaPassword = 'false'   # 'true' restablece la contraseña del esquema BELENSTAR si ya existe
 
 # Operación de la sincronización
@@ -91,5 +88,15 @@ $SyncReservedConcurrency = '1'    # Concurrencia reservada de la Lambda replicad
 $SyncMaxRetryAttempts    = '5'    # Reintentos antes de enviar el lote a la DLQ
 $OracleSkipBackfill      = 'false'   # 'true' omite la carga inicial de datos existentes
 $OracleReconcileSchedule = ''     # Expresión de EventBridge Scheduler, ej. rate(1 day); vacío = sin reconciliación programada
-$SyncAlarmEmail          = ''     # Correo que recibe las alarmas de sincronización (SNS); vacío = sin suscripción
+$SyncAlarmEmail          = ''     # Dato personal (parametro o solicitud). Correo que recibe las alarmas de sincronización (SNS); vacío = sin suscripción
 $OracleKeepConnection    = 'true' # 'true' reutiliza la conexión entre invocaciones de la Lambda
+
+# ---------------------------------------------------------------------------
+# Se resuelven en ejecucion (NO escribir aqui): parametro de los scripts o variable de entorno
+#   FbPageToken            -> -FbPageToken / FB_PAGE_TOKEN
+#   VerificationHmacSecret -> -VerificationHmacSecret / VERIFICATION_HMAC_SECRET (o generarlo al solicitarlo)
+#   KapsoSandboxApiKey    -> -KapsoApiKey / KAPSO_SANDBOX_API_KEY (con $KapsoMode = 'sandbox')
+#   KapsoProductionApiKey -> -KapsoApiKey / KAPSO_PRODUCTION_API_KEY (con $KapsoMode = 'production')
+#   TiktokAccessToken      -> -TiktokAccessToken / TIKTOK_ACCESS_TOKEN
+#   TileApiKey             -> -TileApiKey (deploy-web.ps1) / TILE_API_KEY
+#   Oracle: parametros homonimos / ORACLE_WALLET_PASSWORD, ORACLE_ADMIN_PASSWORD, ORACLE_APP_PASSWORD, ORACLE_READER_PASSWORD

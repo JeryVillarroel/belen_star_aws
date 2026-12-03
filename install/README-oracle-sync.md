@@ -17,29 +17,29 @@ La replicación copia las tablas `cases`, `sightings` y `history` hacia el esque
 
 `deploy.ps1` y `validate.ps1` aceptan los datos de Oracle como argumentos. La lógica está en `install/lib/oracle-settings.ps1`, que usan los dos scripts.
 
-| Argumento | Variable de `config.ps1` | Si falta |
+| Argumento | Variable de entorno / `config.ps1` | Si falta |
 |---|---|---|
-| `-OracleSyncEnabled` | `$OracleSyncEnabled` | `'false'`: no se despliega ni valida la sincronización |
-| `-OracleWalletZipPath` | `$OracleWalletZipPath` | Se pide por consola |
-| `-OracleWalletPassword` | `$OracleWalletPassword` | Se pide oculta |
-| `-OracleServiceName` | `$OracleServiceName` | Se pide; Enter acepta `belenstardb_medium` |
-| `-OracleAdminUser` | `$OracleAdminUser` | Se pide; Enter acepta `ADMIN` |
-| `-OracleAdminPassword` | `$OracleAdminPassword` | Se pide oculta |
-| `-OracleAppPassword` | `$OracleAppPassword` | Se pide oculta y dos veces |
-| `-OracleReaderPassword` | `$OracleReaderPassword` | Se pide oculta y dos veces |
+| `-OracleSyncEnabled` | `$OracleSyncEnabled` (`config.ps1`) | `'false'`: no se despliega ni valida la sincronización |
+| `-OracleWalletZipPath` | `$OracleWalletZipPath` (`config.ps1`) | Se pide por consola |
+| `-OracleWalletPassword` | `ORACLE_WALLET_PASSWORD` | Se pide oculta |
+| `-OracleServiceName` | `$OracleServiceName` (`config.ps1`) | Se pide; Enter acepta `belenstardb_medium` |
+| `-OracleAdminUser` | `$OracleAdminUser` (`config.ps1`) | Se pide; Enter acepta `ADMIN` |
+| `-OracleAdminPassword` | `ORACLE_ADMIN_PASSWORD` | Se pide oculta |
+| `-OracleAppPassword` | `ORACLE_APP_PASSWORD` | Se pide oculta y dos veces |
+| `-OracleReaderPassword` | `ORACLE_READER_PASSWORD` | Se pide oculta y dos veces |
 
-- **Prioridad:** primero el argumento de la llamada, después `config.ps1` y por último la consola.
+- **Prioridad:** primero el argumento de la llamada, después la variable de entorno (o el valor no sensible de `config.ps1`) y por último la consola.
 - **Consola:** solo se pregunta si la sincronización está activa y la sesión es interactiva. En una ejecución no interactiva no se pregunta, y `deploy.ps1` se detiene antes de llamar a AWS indicando los valores que faltan.
-- **Contraseñas:** se recomienda dejarlas vacías en `config.ps1` y escribirlas cuando el script las pida. No las pase como argumento en texto plano (sección 1, aviso sobre PSReadLine). Los argumentos de contraseña también aceptan un `SecureString`.
+- **Contraseñas:** no se escriben en `config.ps1` (el archivo se versiona y el validador `install/lib/check-config-secrets.ps1` lo rechaza). Páselas por parámetro como `SecureString`, por variable de entorno de la sesión o escríbalas cuando el script las pida. No las pase como argumento en texto plano (sección 1, aviso sobre PSReadLine).
 
 Qué es cada contraseña:
 
 | Contraseña | Quién la define | Uso |
 |---|---|---|
-| Wallet (`$OracleWalletPassword`) | Usted, al descargar el Wallet | Abre el Wallet para la conexión mTLS. Se guarda en el secreto `<prefijo>/oracle/wallet-password`. |
-| `ADMIN` (`$OracleAdminPassword`) | Usted, al crear la base | Solo la usa el instalador para crear usuarios y otorgar privilegios. No se guarda en AWS. |
-| `BELENSTAR` (`$OracleAppPassword`) | Usted, nueva | Dueño de tablas y vistas. Las Lambdas de sincronización se conectan con este usuario. Se guarda en el secreto `<prefijo>/oracle/app-credentials`. |
-| `BELENSTAR_READER` (`$OracleReaderPassword`) | Usted, nueva | Solo lectura sobre las vistas enmascaradas `VR_*`, para consultas e informes. No se guarda en AWS. |
+| Wallet (`-OracleWalletPassword`) | Usted, al descargar el Wallet | Abre el Wallet para la conexión mTLS. Se guarda en el secreto `<prefijo>/oracle/wallet-password`. |
+| `ADMIN` (`-OracleAdminPassword`) | Usted, al crear la base | Solo la usa el instalador para crear usuarios y otorgar privilegios. No se guarda en AWS. |
+| `BELENSTAR` (`-OracleAppPassword`) | Usted, nueva | Dueño de tablas y vistas. Las Lambdas de sincronización se conectan con este usuario. Se guarda en el secreto `<prefijo>/oracle/app-credentials`. |
+| `BELENSTAR_READER` (`-OracleReaderPassword`) | Usted, nueva | Solo lectura sobre las vistas enmascaradas `VR_*`, para consultas e informes. No se guarda en AWS. |
 
 Las contraseñas de `BELENSTAR` y `BELENSTAR_READER` siguen las reglas de la sección 1. Si el usuario ya existe, el instalador conserva su contraseña (sección 2.1 para cambiarla).
 
@@ -129,7 +129,7 @@ Una contraseña escrita en texto plano como argumento queda en el historial de P
 - Si ya lo hizo, borre la línea del archivo de historial y cambie esa contraseña (sección 2).
 - Para impedir que PSReadLine guarde líneas con contraseñas durante una sesión: `Set-PSReadLineOption -HistorySaveStyle SaveNothing`.
 
-`config.ps1` guarda las contraseñas en texto plano y no se versiona (está en `.gitignore`). Manténgalo solo en la máquina del operador, con permisos restringidos.
+`config.ps1` se versiona, así que no debe contener contraseñas ni otros secretos. Se resuelven en ejecución (parámetro, variable de entorno o solicitud oculta). Una variable de entorno fijada con `$env:` dura solo esa sesión de PowerShell.
 
 ## 2. Rotación de credenciales
 
@@ -137,7 +137,7 @@ La única barrera de acceso a Oracle es el Wallet, su contraseña y las credenci
 
 ### 2.1 Contraseña de `BELENSTAR` (`$OracleResetSchemaPassword`)
 
-1. En `config.ps1` ponga `$OracleResetSchemaPassword = 'true'`. Escriba la nueva contraseña cuando `deploy.ps1` pida la de `BELENSTAR` (o póngala en `$OracleAppPassword`). Debe cumplir las reglas de la sección 1.
+1. En `config.ps1` ponga `$OracleResetSchemaPassword = 'true'`. Escriba la nueva contraseña cuando `deploy.ps1` pida la de `BELENSTAR` (o páselas con `-OracleAppPassword` o `ORACLE_APP_PASSWORD`). Debe cumplir las reglas de la sección 1.
 2. Ejecute `.\install\deploy.ps1`. El instalador recibe `-ResetPassword`, cambia la contraseña en Oracle y `deploy.ps1` actualiza el secreto `<prefijo>/oracle/app-credentials`.
 3. Vuelva a poner `$OracleResetSchemaPassword = 'false'` para que los despliegues siguientes no cambien la contraseña.
 
@@ -150,7 +150,7 @@ Los entornos de ejecución de la Lambda ya iniciados conservan el secreto anteri
 El Wallet se descarga de la consola de Oracle Cloud con una contraseña propia. Esa contraseña (`$OracleWalletPassword`) es distinta de la de `ADMIN`.
 
 1. Descargue un Wallet nuevo en la consola de Oracle Cloud y elija una contraseña nueva.
-2. Ejecute `deploy.ps1 -OracleSyncEnabled true -OracleWalletZipPath <ruta del ZIP nuevo>` y escriba la contraseña nueva del Wallet cuando la pida (o actualice `$OracleWalletZipPath` y `$OracleWalletPassword` en `config.ps1`). Sube el ZIP a `s3://<prefijo>-oracle-wallet-<cuenta>/wallet/wallet.zip` y actualiza el secreto `<prefijo>/oracle/wallet-password`. No hace falta cambiar el código.
+2. Ejecute `deploy.ps1 -OracleSyncEnabled true -OracleWalletZipPath <ruta del ZIP nuevo>` y escriba la contraseña nueva del Wallet cuando la pida (o actualice `$OracleWalletZipPath` en `config.ps1` y pase la contraseña con `-OracleWalletPassword` o `ORACLE_WALLET_PASSWORD`). Sube el ZIP a `s3://<prefijo>-oracle-wallet-<cuenta>/wallet/wallet.zip` y actualiza el secreto `<prefijo>/oracle/wallet-password`. No hace falta cambiar el código.
 3. Alternativa manual: suba el ZIP a esa clave con `aws s3api put-object` y actualice el secreto con `aws secretsmanager put-secret-value --secret-id <prefijo>/oracle/wallet-password`.
 4. La Replicator compara el ETag del objeto y descarga el Wallet de nuevo en la siguiente invocación en frío. Un error de autenticación o de handshake TLS también fuerza la descarga. Para aplicar el cambio de inmediato, actualice una variable de entorno de la Lambda.
 5. Con la rotación de certificados de Oracle, rote el Wallet y vuelva a ejecutar el paso anterior. Oracle permite rotar el Wallet desde la consola, lo que invalida los Wallets descargados antes.

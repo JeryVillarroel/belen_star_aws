@@ -12,14 +12,17 @@
 #     -TileUrlDark 'https://tile.thunderforest.com/transport-dark/{z}/{x}/{y}.png?apikey=<TU_CLAVE>' `
 #     -TileAttribution '© Thunderforest, © OpenStreetMap contributors'
 #   (<TU_CLAVE> es un marcador: nunca escriba una clave real en este archivo ni en el repositorio)
+#   Alternativa preferida: use el marcador {apikey} en las URL (?apikey={apikey}); el script lo reemplaza en memoria
+#   por la clave resuelta (parámetro, TILE_API_KEY o solicitud oculta) y no imprime la URL compuesta.
 # Notas:
 #   -UrlStrategy: 'path' o 'hash' (vacío = 'path').
 #   -TileApiKey: se acepta como parámetro (texto o SecureString), pero se recomienda la variable de entorno
 #     TILE_API_KEY, porque un parámetro queda en el historial de la consola.
 #   -TileUrlLight / -TileUrlDark: URL completas entre comillas SIMPLES, con {z}/{x}/{y} literales
 #     (las comillas dobles harían que PowerShell interprete llaves y signos) y ?apikey=<clave>.
-#   Precedencia de cada valor de mosaico: parámetro, luego variable de entorno (TILE_API_KEY, TILE_URL_LIGHT,
-#   TILE_URL_DARK, TILE_ATTRIBUTION), luego install\config.ps1. Si falta alguno se usan los mosaicos CARTO de respaldo.
+#   Precedencia de TILE_URL_LIGHT, TILE_URL_DARK y TILE_ATTRIBUTION: parámetro, variable de entorno, install\config.ps1.
+#   La clave (TileApiKey) es un secreto: parámetro, variable TILE_API_KEY o solicitud oculta; nunca se lee de config.ps1.
+#   Si falta alguno se usan los mosaicos CARTO de respaldo.
 param(
   [string]$Region,
   [string]$Profile,
@@ -143,6 +146,16 @@ function Resolve-TileValue($Param, [string]$EnvName, $ConfigValue) {
   return ''
 }
 
+# Reemplaza el marcador {apikey} (o <apikey>) de una URL de mosaicos por la clave resuelta en ejecución.
+# Solo en memoria: no escribe ni imprime nada. Sin marcador la URL no cambia. Con marcador y sin clave devuelve ''
+# (el mapa usa los mosaicos CARTO de respaldo en lugar de una URL con el marcador sin resolver).
+function Expand-TileUrlApiKey([string]$Url, [string]$Key) {
+  if (([string]$Url) -notmatch '(?i)\{apikey\}|<apikey>') { return $Url }
+  if (-not ([string]$Key).Trim()) { return '' }
+  $plain = $Key.Trim()
+  return [regex]::Replace($Url, '(?i)\{apikey\}|<apikey>', [System.Text.RegularExpressions.MatchEvaluator]{ param($m) $plain })
+}
+
 # Nombres (nunca valores) de los ajustes de mosaicos que están vacíos.
 function Get-MissingTileSettings([string]$TileApiKey, [string]$TileUrlLight, [string]$TileUrlDark, [string]$TileAttribution) {
   $missing = @()
@@ -177,14 +190,15 @@ function Resolve-Param($Value, [string]$Name, [string]$PromptText, [string]$Defa
 
 # Lee Region, Profile y Prefix de config.ps1 (solo lectura) en un ámbito aislado; no altera las variables del script.
 function Read-ConfigDefaults([string]$Path) {
-  $result = @{ Region = ''; Profile = ''; Prefix = ''; CorsOrigin = ''; PortalUrl = ''; TileApiKey = ''; TileUrlLight = ''; TileUrlDark = ''; TileAttribution = '' }
+  $result = @{ Region = ''; Profile = ''; Prefix = ''; CorsOrigin = ''; PortalUrl = ''; TileUrlLight = ''; TileUrlDark = ''; TileAttribution = '' }
   if (-not (Test-Path -LiteralPath $Path)) { return $result }
   & {
     param($cfgPath)
     # Evita heredar los parámetros del script con el mismo nombre si config.ps1 no los define.
-    $TileApiKey = $null; $TileUrlLight = $null; $TileUrlDark = $null; $TileAttribution = $null
+    # La clave de teselas (secreto) no se lee del archivo: parámetro, TILE_API_KEY o solicitud oculta.
+    $TileUrlLight = $null; $TileUrlDark = $null; $TileAttribution = $null
     . $cfgPath
-    foreach ($n in 'TileApiKey', 'TileUrlLight', 'TileUrlDark', 'TileAttribution') {
+    foreach ($n in 'TileUrlLight', 'TileUrlDark', 'TileAttribution') {
       $v = Get-Variable -Name $n -ValueOnly -ErrorAction SilentlyContinue
       if ($null -ne $v) { $result[$n] = [string]$v }
     }
@@ -218,8 +232,8 @@ if ($MyInvocation.InvocationName -ne '.') {
   $CognitoPoolId = Resolve-Param $CognitoPoolId 'CognitoPoolId' 'COGNITO_POOL_ID' (Get-OutputsDefault $outputs 'userPoolId')
   $CognitoClientId = Resolve-Param $CognitoClientId 'CognitoClientId' 'COGNITO_CLIENT_ID' (Get-OutputsDefault $outputs 'appClientId')
   $UrlStrategy = Resolve-Param $UrlStrategy 'UrlStrategy' 'Estrategia de URL (path|hash)' 'path'
-  # Clave: parámetro > $env:TILE_API_KEY > config.ps1 > prompt oculto (solo en sesión interactiva).
-  $TileApiKeyResolved = Resolve-TileValue $TileApiKey 'TILE_API_KEY' $cfg.TileApiKey
+  # Clave: parámetro > $env:TILE_API_KEY > prompt oculto (solo en sesión interactiva). Nunca desde config.ps1.
+  $TileApiKeyResolved = Resolve-TileValue $TileApiKey 'TILE_API_KEY' ''
   $TileApiKeySecure = Resolve-Param $TileApiKeyResolved 'TileApiKey' 'Tile_Api_Key (opcional, entrada oculta)' '' -Secure
   $TileUrlLight = Resolve-TileValue $TileUrlLight 'TILE_URL_LIGHT' $cfg.TileUrlLight
   $TileUrlDark = Resolve-TileValue $TileUrlDark 'TILE_URL_DARK' $cfg.TileUrlDark
@@ -243,6 +257,10 @@ if ($MyInvocation.InvocationName -ne '.') {
     try { $TileApiKeyPlain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr) }
     finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
   }
+
+  # Marcador {apikey} en las URL de teselas: se compone en memoria con la clave resuelta; nunca se imprime.
+  $TileUrlLight = Expand-TileUrlApiKey $TileUrlLight $TileApiKeyPlain
+  $TileUrlDark = Expand-TileUrlApiKey $TileUrlDark $TileApiKeyPlain
 
   # ---------- Verificaciones previas y cuenta de AWS
   Step 'Verificando requisitos y cuenta de AWS' {

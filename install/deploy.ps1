@@ -4,7 +4,7 @@
 # Maven usa $JavaHome de install\config.ps1 (o la variable de entorno JAVA_HOME) para compilar.
 # Uso: .\install\deploy.ps1
 #      .\install\deploy.ps1 -OracleSyncEnabled true -OracleWalletZipPath C:\ruta\Wallet_BelenStarDB.zip
-#        (las contraseñas de Oracle se solicitan por consola si no están en config.ps1)
+#        (las contraseñas de Oracle y demás secretos se toman de parámetro, variable de entorno o solicitud oculta; nunca de config.ps1)
 param(
   # Oracle (opcionales): tienen prioridad sobre install\config.ps1. Con -OracleSyncEnabled true, lo que falte
   # se pide por consola; las contraseñas se piden ocultas (no las escriba en la línea de comandos: quedan en el historial).
@@ -15,11 +15,26 @@ param(
   [string]$OracleAdminUser,
   [object]$OracleAdminPassword,
   [object]$OracleAppPassword,
-  [object]$OracleReaderPassword
+  [object]$OracleReaderPassword,
+  # Secretos (opcionales, texto o SecureString): parámetro > variable de entorno > solicitud oculta. Nunca se leen de config.ps1.
+  [object]$FbPageToken,                # FB_PAGE_TOKEN
+  [object]$VerificationHmacSecret,     # VERIFICATION_HMAC_SECRET
+  [object]$KapsoApiKey,                # KAPSO_SANDBOX_API_KEY / KAPSO_PRODUCTION_API_KEY según $KapsoMode
+  [object]$TiktokAccessToken,          # TIKTOK_ACCESS_TOKEN
+  # Datos personales (opcionales): parámetro > variable de entorno > solicitud (Enter para omitir)
+  [string]$PoliceEmails,               # POLICE_EMAILS
+  [string]$PolicePhones,               # POLICE_PHONES
+  [string]$WhatsappBroadcastTo,        # WHATSAPP_BROADCAST_TO
+  [string]$ValidationWhatsappPhone,    # VALIDATION_WHATSAPP_PHONE
+  [string]$SesFrom,                    # SES_FROM_EMAIL
+  [string]$SyncAlarmEmail              # SYNC_ALARM_EMAIL
 )
-# Argumentos de Oracle recibidos (config.ps1 los sobrescribiría al cargarse; se reaplican después)
+# Argumentos recibidos (config.ps1 los sobrescribiría al cargarse; se reaplican después)
 $OracleCli = @{}
-foreach ($k in @($PSBoundParameters.Keys)) { if ($k -like 'Oracle*') { $OracleCli[$k] = $PSBoundParameters[$k] } }
+$RuntimeCli = @{}
+foreach ($k in @($PSBoundParameters.Keys)) {
+  if ($k -like 'Oracle*') { $OracleCli[$k] = $PSBoundParameters[$k] } else { $RuntimeCli[$k] = $PSBoundParameters[$k] }
+}
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path $PSScriptRoot -Parent
 $Utf8 = New-Object Text.UTF8Encoding($false)
@@ -28,14 +43,38 @@ function Fail($msg) { Write-Host "ERROR: $msg" -ForegroundColor Red; exit 1 }
 
 # ---------- 0. Validación local (ninguna llamada a AWS antes de terminar este bloque)
 if (-not (Test-Path "$PSScriptRoot\config.ps1")) { Fail 'Falta install\config.ps1. Copie install\config.example.ps1 a install\config.ps1 y complételo.' }
+. "$PSScriptRoot\lib\runtime-values.ps1"
 . "$PSScriptRoot\config.ps1"
+if (Test-Path "$PSScriptRoot\config.local.ps1") { . "$PSScriptRoot\config.local.ps1" }
+# Los secretos y datos personales no se toman de archivos de configuración: se descartan los valores cargados
+# y se reaplican los parámetros recibidos.
+foreach ($n in 'FbPageToken', 'VerificationHmacSecret', 'KapsoApiKey', 'KapsoSandboxApiKey', 'KapsoProductionApiKey', 'TiktokAccessToken',
+  'OracleWalletPassword', 'OracleAdminPassword', 'OracleAppPassword', 'OracleReaderPassword',
+  'PoliceEmails', 'PolicePhones', 'WhatsappBroadcastTo', 'ValidationWhatsappPhone', 'SesFrom', 'SyncAlarmEmail') {
+  Set-Variable -Name $n -Value $null
+}
+foreach ($k in @($RuntimeCli.Keys)) { Set-Variable -Name $k -Value $RuntimeCli[$k] }
 . "$PSScriptRoot\lib\oracle-settings.ps1"
 # Kapso: $KapsoMode = 'sandbox' (por defecto) o 'production'; elige el juego de credenciales
 $KapsoModeValue = if (([string]$KapsoMode).Trim()) { ([string]$KapsoMode).Trim().ToLowerInvariant() } else { 'sandbox' }
 if ($KapsoModeValue -notin 'sandbox', 'production') { Fail "KapsoMode inválido ('$KapsoMode'): use 'sandbox' o 'production'." }
-if ($KapsoModeValue -eq 'sandbox') { $KapsoApiKey = $KapsoSandboxApiKey; $KapsoPhoneNumberId = $KapsoSandboxPhoneNumberId }
-else { $KapsoApiKey = $KapsoProductionApiKey; $KapsoPhoneNumberId = $KapsoProductionPhoneNumberId }
+if ($KapsoModeValue -eq 'sandbox') { $KapsoPhoneNumberId = $KapsoSandboxPhoneNumberId; $kapsoEnvName = 'KAPSO_SANDBOX_API_KEY' }
+else { $KapsoPhoneNumberId = $KapsoProductionPhoneNumberId; $kapsoEnvName = 'KAPSO_PRODUCTION_API_KEY' }
+$KapsoApiKey = ConvertFrom-RuntimeSecret $KapsoApiKey
+if (-not $KapsoApiKey.Trim()) { $KapsoApiKey = [string][Environment]::GetEnvironmentVariable($kapsoEnvName) }
 $kapsoPrefix = if ($KapsoModeValue -eq 'sandbox') { 'KapsoSandbox' } else { 'KapsoProduction' }
+# Resto de secretos y datos personales: parámetro > variable de entorno > solicitud (solo en sesión interactiva).
+# El token de Facebook, el de TikTok (retirado) y los datos personales son opcionales: Enter los deja vacíos.
+$FbPageToken = Resolve-RuntimeValue -Name 'FbPageToken' -EnvName 'FB_PAGE_TOKEN' -CliValue $FbPageToken -Secret -Prompt 'Facebook: token de página (Enter para omitir)'
+$TiktokAccessToken = Resolve-RuntimeValue -Name 'TiktokAccessToken' -EnvName 'TIKTOK_ACCESS_TOKEN' -CliValue $TiktokAccessToken -Secret -Prompt 'TikTok: access token (Enter para omitir)'
+$PoliceEmails = Resolve-RuntimeValue -Name 'PoliceEmails' -EnvName 'POLICE_EMAILS' -CliValue $PoliceEmails -Prompt 'Correos de Policía separados por coma (Enter para omitir)'
+$PolicePhones = Resolve-RuntimeValue -Name 'PolicePhones' -EnvName 'POLICE_PHONES' -CliValue $PolicePhones -Prompt 'Teléfonos de Policía separados por coma (Enter para omitir)'
+$WhatsappBroadcastTo = Resolve-RuntimeValue -Name 'WhatsappBroadcastTo' -EnvName 'WHATSAPP_BROADCAST_TO' -CliValue $WhatsappBroadcastTo -Prompt 'WhatsApp de difusión (Enter para omitir)'
+$SesFrom = Resolve-RuntimeValue -Name 'SesFrom' -EnvName 'SES_FROM_EMAIL' -CliValue $SesFrom -Prompt 'SES: remitente verificado (Enter para omitir)'
+$SyncAlarmEmail = Resolve-RuntimeValue -Name 'SyncAlarmEmail' -EnvName 'SYNC_ALARM_EMAIL' -CliValue $SyncAlarmEmail -Prompt 'Correo para alarmas de sincronización (Enter para omitir)'
+$ValidationWhatsappPhone = Resolve-RuntimeValue -Name 'ValidationWhatsappPhone' -EnvName 'VALIDATION_WHATSAPP_PHONE' -CliValue $ValidationWhatsappPhone -Prompt 'WhatsApp de validación (obligatorio)'
+# VerificationHmacSecret: mismo orden que validate.ps1. En sesión no interactiva no se genera: falla en la validación siguiente.
+$VerificationHmacSecret = Resolve-VerificationHmacSecret -CliValue $VerificationHmacSecret -AllowGenerate
 # Si falta el API key o el phone number id del modo elegido, se solicitan por consola (el API key no se muestra).
 # En una sesión no interactiva no se pregunta y la validación siguiente se detiene indicando el valor que falta.
 if ([Environment]::UserInteractive -and -not [Console]::IsInputRedirected) {
@@ -53,7 +92,7 @@ $required = [ordered]@{
   ValidationWhatsappPhone = $ValidationWhatsappPhone
 }
 $empty = @($required.Keys | Where-Object { -not ([string]$required[$_]).Trim() })
-if ($empty.Count) { Fail "Valores obligatorios vacíos en install\config.ps1: $($empty -join ', ')" }
+if ($empty.Count) { Fail "Valores obligatorios sin resolver (parámetro, variable de entorno o solicitud): $($empty -join ', ')" }
 if ($Prefix -notmatch '^[a-z0-9][a-z0-9-]*$') { Fail 'Prefix inválido: use minúsculas, números y guiones.' }
 
 # ---------- 0.1 Sincronización Oracle: validación local (solo si $OracleSyncEnabled = 'true')
@@ -66,7 +105,7 @@ if ($SyncEnabled) {
     OracleAppPassword = $OracleAppPassword; OracleReaderPassword = $OracleReaderPassword
   }
   $oracleEmpty = @($oracleRequired.Keys | Where-Object { -not ([string]$oracleRequired[$_]).Trim() })
-  if ($oracleEmpty.Count) { Fail "La sincronización Oracle está habilitada y faltan valores obligatorios (argumentos de deploy.ps1 o install\config.ps1): $($oracleEmpty -join ', ')" }
+  if ($oracleEmpty.Count) { Fail "La sincronización Oracle está habilitada y faltan valores obligatorios (argumentos de deploy.ps1, variables de entorno ORACLE_* o solicitud): $($oracleEmpty -join ', ')" }
   if (([string]$OracleAppUser).Trim() -and ([string]$OracleAppUser).Trim() -cne 'BELENSTAR') { Fail 'OracleAppUser debe ser BELENSTAR; el nombre del esquema no se puede cambiar.' }
   if (-not (Test-Path -LiteralPath $OracleWalletZipPath -PathType Leaf)) { Fail "No existe el archivo del Wallet de Oracle: $OracleWalletZipPath" }
   if (-not (Test-Path -LiteralPath "$PSScriptRoot\oracle-install.ps1" -PathType Leaf)) { Fail 'Falta install\oracle-install.ps1.' }
@@ -115,7 +154,7 @@ $script:AwsExe = (Get-Command aws -CommandType Application -ErrorAction Silently
 function Aws {
   $ErrorActionPreference = 'Continue'
   $o = & $script:AwsExe @(NativeArgs $args) 2>&1
-  if ($LASTEXITCODE -ne 0) { throw "aws $($args -join ' ') falló: $(($o | Out-String).Trim())" }
+  if ($LASTEXITCODE -ne 0) { throw "aws $(@(Redact-AwsArgs $args) -join ' ') falló (código $LASTEXITCODE): $(($o | Out-String).Trim())" }
   ($o | Where-Object { $_ -isnot [Management.Automation.ErrorRecord] }) -join "`n"
 }
 function AwsTry { $ErrorActionPreference = 'Continue'; $o = & $script:AwsExe @(NativeArgs $args) 2>$null; if ($LASTEXITCODE -eq 0) { if ($o) { $o } else { ' ' } } else { $null } }
@@ -601,7 +640,7 @@ if ($SyncEnabled) {
     $email = ([string]$SyncAlarmEmail).Trim()
     if ($email) {
       Aws sns subscribe --topic-arn $script:SyncTopicArn --protocol email --notification-endpoint $email | Out-Null
-      Write-Host "  suscripción solicitada a $email (confirme el correo recibido)"
+      Write-Host "  suscripción solicitada a $(Format-MaskedValue $email) (SyncAlarmEmail; confirme el correo recibido)"
     }
     $Outputs['syncTopicArn'] = $script:SyncTopicArn
   }

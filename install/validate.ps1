@@ -23,11 +23,19 @@ param(
   [string]$OracleAdminUser,
   [object]$OracleAdminPassword,
   [object]$OracleAppPassword,
-  [object]$OracleReaderPassword
+  [object]$OracleReaderPassword,
+  # Secreto y dato de validación (opcionales): parámetro > variable de entorno > solicitud (VERIFICATION_HMAC_SECRET oculta).
+  # El secreto debe ser el mismo desplegado en las Lambdas users y cases. Nunca se genera ni se lee de config.ps1.
+  [object]$VerificationHmacSecret,    # VERIFICATION_HMAC_SECRET (SecureString o texto)
+  [string]$ValidationWhatsappPhone    # VALIDATION_WHATSAPP_PHONE
 )
-# Argumentos de Oracle recibidos (config.ps1 los sobrescribiría al cargarse; se reaplican después)
+# Argumentos recibidos (config.ps1 los sobrescribiría al cargarse; se reaplican después)
 $OracleCli = @{}
-foreach ($k in @($PSBoundParameters.Keys)) { if ($k -like 'Oracle*') { $OracleCli[$k] = $PSBoundParameters[$k] } }
+$RuntimeCli = @{}
+foreach ($k in @($PSBoundParameters.Keys)) {
+  if ($k -like 'Oracle*') { $OracleCli[$k] = $PSBoundParameters[$k] }
+  elseif ($k -in 'VerificationHmacSecret', 'ValidationWhatsappPhone') { $RuntimeCli[$k] = $PSBoundParameters[$k] }
+}
 
 $ErrorActionPreference = 'Stop'
 $Utf8 = New-Object Text.UTF8Encoding($false)
@@ -35,13 +43,34 @@ $Root = Split-Path $PSScriptRoot -Parent
 
 if (-not (Test-Path "$PSScriptRoot\config.ps1")) { Write-Host 'ERROR: falta install\config.ps1' -ForegroundColor Red; exit 1 }
 if (-not (Test-Path "$PSScriptRoot\.outputs.json")) { Write-Host 'ERROR: falta install\.outputs.json (ejecute deploy.ps1)' -ForegroundColor Red; exit 1 }
+
+# Guarda de secretos: falla antes de usar AWS si hay secretos o datos personales en archivos versionados (no imprime valores).
+$secretsCheck = & "$PSScriptRoot\lib\check-config-secrets.ps1" -RepoRoot $Root
+$secretsCheck | ForEach-Object { Write-Host $_ }
+if ($LASTEXITCODE -ne 0) { Write-Host 'ERROR: check-config-secrets.ps1 encontró violaciones' -ForegroundColor Red; exit 1 }
+
+. "$PSScriptRoot\lib\runtime-values.ps1"
 . "$PSScriptRoot\config.ps1"
+if (Test-Path "$PSScriptRoot\config.local.ps1") { . "$PSScriptRoot\config.local.ps1" }
+# Los secretos y datos personales no se toman de archivos de configuración: se descartan los valores cargados
+# y se reaplican los parámetros recibidos.
+foreach ($n in 'FbPageToken', 'VerificationHmacSecret', 'KapsoApiKey', 'KapsoSandboxApiKey', 'KapsoProductionApiKey', 'TiktokAccessToken',
+  'OracleWalletPassword', 'OracleAdminPassword', 'OracleAppPassword', 'OracleReaderPassword',
+  'PoliceEmails', 'PolicePhones', 'WhatsappBroadcastTo', 'ValidationWhatsappPhone', 'SesFrom', 'SyncAlarmEmail') {
+  Set-Variable -Name $n -Value $null
+}
+foreach ($k in @($RuntimeCli.Keys)) { Set-Variable -Name $k -Value $RuntimeCli[$k] }
 $o = Get-Content "$PSScriptRoot\.outputs.json" -Raw | ConvertFrom-Json
 # Si deploy.ps1 desplegó la sincronización (hay Wallet bucket) y no se indicó lo contrario, se valida Oracle también.
 if (-not $OracleCli.ContainsKey('OracleSyncEnabled') -and $o.walletBucket -and ([string]$OracleSyncEnabled).Trim().ToLowerInvariant() -ne 'true') {
   $OracleCli['OracleSyncEnabled'] = 'true'; Write-Host 'Sincronización Oracle desplegada: se incluye su validación.'
 }
 . "$PSScriptRoot\lib\oracle-settings.ps1"
+# VerificationHmacSecret: mismo orden que deploy.ps1 (parámetro, VERIFICATION_HMAC_SECRET, solicitud oculta), sin generar.
+$hmacFromPrompt = -not ((ConvertFrom-RuntimeSecret $VerificationHmacSecret).Trim()) -and -not ([string]$env:VERIFICATION_HMAC_SECRET).Trim() -and (Test-InteractiveSession)
+$VerificationHmacSecret = Resolve-VerificationHmacSecret -CliValue $VerificationHmacSecret
+if ($hmacFromPrompt -and $VerificationHmacSecret) { Write-Host 'Recuerde: el valor debe ser el mismo desplegado en VERIFICATION_HMAC_SECRET de las Lambdas users y cases.' -ForegroundColor Yellow }
+$ValidationWhatsappPhone = Resolve-RuntimeValue -Name 'ValidationWhatsappPhone' -EnvName 'VALIDATION_WHATSAPP_PHONE' -CliValue $ValidationWhatsappPhone -Prompt 'WhatsApp de validación'
 $Region = $o.region
 if ($Profile) { $env:AWS_PROFILE = $Profile }
 $env:AWS_DEFAULT_REGION = $Region
@@ -241,8 +270,8 @@ $DisabledProfile = $null
 $exitCode = 1
 try {
   Write-Host 'Preparando fixtures...'
-  if (-not $VerificationHmacSecret) { FixtureFail 'VerificationHmacSecret vacío en config.ps1' }
-  if (-not $ValidationWhatsappPhone) { FixtureFail 'ValidationWhatsappPhone vacío en config.ps1' }
+  if (-not $VerificationHmacSecret) { FixtureFail 'VerificationHmacSecret no resuelto (parámetro, VERIFICATION_HMAC_SECRET o solicitud)' }
+  if (-not $ValidationWhatsappPhone) { FixtureFail 'ValidationWhatsappPhone no resuelto (parámetro, VALIDATION_WHATSAPP_PHONE o solicitud)' }
 
   # El usuario a deshabilitar nunca es el administrador del validador ni otro usuario de la corrida.
   if ($DisableEmail) {
@@ -275,9 +304,9 @@ try {
       if ($cj.Item.userSub.S -eq $unver.Sub) {
         $del = AwsCli dynamodb delete-item --table-name $TClaims --key $claimKey --condition-expression 'userSub = :s' `
           --expression-attribute-values (WriteJsonFile 'claim-cond.json' @{ ':s' = @{ S = $unver.Sub } })
-        if ($del) { Write-Host "  teléfono de pruebas liberado: $ValidationWhatsappPhone" }
+        if ($del) { Write-Host "  teléfono de pruebas liberado: $(Format-MaskedValue $ValidationWhatsappPhone)" }
         else { FixtureFail "no se pudo liberar el teléfono de pruebas: $script:LastAwsError" }
-      } else { FixtureFail "el teléfono de pruebas $ValidationWhatsappPhone está verificado por otro usuario ($($cj.Item.userSub.S)); use otro ValidationWhatsappPhone" }
+      } else { FixtureFail "el teléfono de pruebas (ValidationWhatsappPhone) está verificado por otro usuario (userSub $(Format-MaskedValue $cj.Item.userSub.S)); use otro ValidationWhatsappPhone" }
     }
   }
   # Usuario sin verificar, con el teléfono de pruebas y un código conocido (WHATSAPP_VERIFY)
@@ -345,7 +374,7 @@ try {
 } finally {
   # Limpieza: rehabilitar al usuario fixture y borrar el caso fixture
   if ($DisabledProfile) {
-    if (-not (Set-UserFlags 'reenable' $DisabledProfile '' 'ENABLED' '')) { Write-Host "ADVERTENCIA: rehabilite manualmente a $($DisabledProfile.Email)" -ForegroundColor Yellow }
+    if (-not (Set-UserFlags 'reenable' $DisabledProfile '' 'ENABLED' '')) { Write-Host "ADVERTENCIA: rehabilite manualmente al usuario fixture $(Format-MaskedValue $DisabledProfile.Email)" -ForegroundColor Yellow }
   }
   # Casos de prueba: el caso fixture y los "Persona de Prueba" del dueño (validate-api.js los crea con POST /cases),
   # incluidos los que hayan quedado de corridas anteriores. Se borran con su historial, cartel y PDF.

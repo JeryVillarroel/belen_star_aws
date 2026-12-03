@@ -7,6 +7,7 @@ inclusion: always
 Plataforma serverless en AWS para publicar y buscar personas desaparecidas. El idioma del proyecto (documentación, mensajes, specs) es español, con soporte `es` y `en` en el cliente y en los PDF/carteles.
 
 Documentos de referencia (leerlos antes de cambios grandes):
+- `INSTALL.md`: prerrequisitos, configuración, instalación y despliegue (backend y frontend) paso a paso. Mantenerlo actualizado si cambian los scripts de `install/` o `config.example.ps1`.
 - `design/architecture.md`: diagramas y flujos completos.
 - `design/description-tech.md`: inventario de tecnologías.
 - `design/report-contract.md`: contrato del PDF y parámetro `lang`.
@@ -88,7 +89,7 @@ DynamoDB Streams (cases, sightings, history) -> replicator -> Oracle ADB (opcion
 
 ## Despliegue y operación
 
-- `install/config.ps1` y `install/.outputs.json` son locales y no se versionan. Usar `config.example.ps1` como plantilla.
+- `install/.outputs.json` es local y no se versiona. `install/config.ps1` se versiona sin secretos ni datos personales; los valores sensibles se pasan por parámetro, variable de entorno o solicitud. Usar `config.example.ps1` como plantilla.
 - IAM de mínimo privilegio en `install/iam-policy.json` y `trust-policy.json`. Ajustarlos al agregar permisos AWS.
 - `destroy.ps1` elimina recursos AWS y no toca Oracle.
 - El frontend se despliega con `install/deploy-web.ps1` (build con `--dart-define`, sync a S3, invalidación de CloudFront). Archivos con hash: `Cache-Control: immutable`. Entrada (`index.html`, `flutter_bootstrap.js`): `no-cache`.
@@ -103,7 +104,8 @@ DynamoDB Streams (cases, sightings, history) -> replicator -> Oracle ADB (opcion
 
 ## Seguridad
 
-- Secretos, wallets, `.env`, `*.pem`, `*.key` y `config.ps1` están en `.gitignore`. No leerlos para mostrarlos ni escribirlos en código, logs o specs.
+- Wallets, `.env`, `*.pem`, `*.key`, `deploy.config.ps1` e `install/.outputs.json` están en `.gitignore`. No leerlos para mostrarlos ni escribirlos en código, logs o specs.
+- `install/config.ps1` se versiona sin secretos ni datos personales (solo vacíos o marcadores de `ALLOWED_PLACEHOLDERS`). Los secretos se resuelven en ejecución por parámetro, variable de entorno o solicitud oculta. `install/lib/check-config-secrets.ps1` valida esa regla.
 - Buckets privados con Block Public Access, solo TLS y acceso por URL prefirmada u OAC.
 - Datos personales (teléfono, correo, ubicación) no aparecen en logs, DLQ ni vistas `VR_*`.
 - Antes de desplegar, destruir o tocar datos reales, pedir confirmación al usuario.

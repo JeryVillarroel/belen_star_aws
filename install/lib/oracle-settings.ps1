@@ -1,6 +1,7 @@
 ﻿# Resuelve los valores de Oracle para deploy.ps1 y validate.ps1. Se carga con dot-source DESPUÉS de config.ps1.
-# Prioridad: 1) argumentos de la llamada ($OracleCli), 2) install\config.ps1, 3) solicitud por consola.
-# Las contraseñas se piden ocultas y nunca se muestran ni se escriben en archivos.
+# Contraseñas: 1) argumentos de la llamada ($OracleCli), 2) variables de entorno ORACLE_*_PASSWORD, 3) solicitud oculta.
+# Los archivos de configuración no son fuente de contraseñas: el llamador descarta los valores cargados antes de este script.
+# Las contraseñas nunca se muestran ni se escriben en archivos.
 # Requiere en el ámbito del llamador: $OracleCli (hashtable con los parámetros recibidos).
 
 foreach ($k in @($OracleCli.Keys)) { Set-Variable -Name $k -Value $OracleCli[$k] }
@@ -26,6 +27,17 @@ function Read-OracleSecret([string]$label, [bool]$confirm) {
 
 foreach ($n in 'OracleWalletPassword', 'OracleAdminPassword', 'OracleAppPassword', 'OracleReaderPassword') {
   Set-Variable -Name $n -Value (ConvertFrom-OracleSecret (Get-Variable -Name $n -ValueOnly -ErrorAction SilentlyContinue))
+}
+# Variables de entorno para las contraseñas que aún no tienen valor (los parámetros ya aplicados tienen prioridad)
+$OracleEnvNames = @{
+  OracleWalletPassword = 'ORACLE_WALLET_PASSWORD'; OracleAdminPassword = 'ORACLE_ADMIN_PASSWORD'
+  OracleAppPassword = 'ORACLE_APP_PASSWORD'; OracleReaderPassword = 'ORACLE_READER_PASSWORD'
+}
+foreach ($n in $OracleEnvNames.Keys) {
+  if (-not ([string](Get-Variable -Name $n -ValueOnly -ErrorAction SilentlyContinue)).Trim()) {
+    $e = [Environment]::GetEnvironmentVariable($OracleEnvNames[$n])
+    if ($e -and $e.Trim()) { Set-Variable -Name $n -Value $e }
+  }
 }
 
 $OracleInteractive = [Environment]::UserInteractive -and -not [Console]::IsInputRedirected

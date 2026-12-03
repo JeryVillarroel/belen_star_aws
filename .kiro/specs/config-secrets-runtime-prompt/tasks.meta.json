@@ -1,0 +1,329 @@
+{
+  "pbtResults": {
+    "1. Write bug condition exploration test": {
+      "status": "failed",
+      "failingExample": "16/16 fallan en código sin corregir. Read-ConfigDefaults devuelve TileApiKey 'TILEKEY-<guid>' desde un config.ps1 temporal; no existen install/lib/check-config-secrets.ps1 ni install/lib/runtime-values.ps1; validate.ps1 no usa Resolve-VerificationHmacSecret; deploy.ps1 no tiene el parámetro VerificationHmacSecret.",
+      "lastRunTimestamp": 1796249935528
+    }
+  },
+  "executionHistory": {
+    "1. Write bug condition exploration test": [
+      {
+        "executionId": "4420cdf6-39da-4817-8002-6c96106c3bf6",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796249804389
+      },
+      {
+        "executionId": "4420cdf6-39da-4817-8002-6c96106c3bf6",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796249816249
+      },
+      {
+        "executionId": "4420cdf6-39da-4817-8002-6c96106c3bf6",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796249947085
+      }
+    ],
+    "2. Write preservation property tests (BEFORE implementing fix)": [
+      {
+        "executionId": "4420cdf6-39da-4817-8002-6c96106c3bf6",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796249804891
+      },
+      {
+        "executionId": "4420cdf6-39da-4817-8002-6c96106c3bf6",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796249950693
+      },
+      {
+        "executionId": "4420cdf6-39da-4817-8002-6c96106c3bf6",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796250132192
+      }
+    ],
+    "3.1 Crear `install/lib/runtime-values.ps1`": [
+      {
+        "executionId": "4420cdf6-39da-4817-8002-6c96106c3bf6",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796249805507
+      },
+      {
+        "executionId": "4420cdf6-39da-4817-8002-6c96106c3bf6",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796250141289
+      },
+      {
+        "executionId": "4420cdf6-39da-4817-8002-6c96106c3bf6",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796250260262
+      }
+    ],
+    "3.2 Crear `install/lib/check-config-secrets.ps1` y completar su prueba Pester": [
+      {
+        "executionId": "4420cdf6-39da-4817-8002-6c96106c3bf6",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796249806205
+      },
+      {
+        "executionId": "4420cdf6-39da-4817-8002-6c96106c3bf6",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796250263873
+      },
+      {
+        "executionId": "4420cdf6-39da-4817-8002-6c96106c3bf6",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796250946595
+      }
+    ],
+    "3.3 Actualizar `install/deploy.ps1` y `install/lib/oracle-settings.ps1`": [
+      {
+        "executionId": "4420cdf6-39da-4817-8002-6c96106c3bf6",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796249806755
+      },
+      {
+        "executionId": "4420cdf6-39da-4817-8002-6c96106c3bf6",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796250949719
+      },
+      {
+        "executionId": "4420cdf6-39da-4817-8002-6c96106c3bf6",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796251147363
+      }
+    ],
+    "3.4 Actualizar `install/validate.ps1`": [
+      {
+        "executionId": "4420cdf6-39da-4817-8002-6c96106c3bf6",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796249807207
+      },
+      {
+        "executionId": "4420cdf6-39da-4817-8002-6c96106c3bf6",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796251151486
+      },
+      {
+        "executionId": "4420cdf6-39da-4817-8002-6c96106c3bf6",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796251325844
+      }
+    ],
+    "3.5 Actualizar `install/deploy-web.ps1`": [
+      {
+        "executionId": "4420cdf6-39da-4817-8002-6c96106c3bf6",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796249807578
+      },
+      {
+        "executionId": "4420cdf6-39da-4817-8002-6c96106c3bf6",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796251329229
+      },
+      {
+        "executionId": "4420cdf6-39da-4817-8002-6c96106c3bf6",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796251372970
+      }
+    ],
+    "3.6 Vaciar y limpiar los archivos de configuración sin leer ni mostrar sus valores": [
+      {
+        "executionId": "4420cdf6-39da-4817-8002-6c96106c3bf6",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796249808236
+      },
+      {
+        "executionId": "4420cdf6-39da-4817-8002-6c96106c3bf6",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796251376548
+      }
+    ],
+    "3.7 Ajustar `.gitignore` de la raíz": [
+      {
+        "executionId": "4420cdf6-39da-4817-8002-6c96106c3bf6",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796249808653
+      }
+    ],
+    "3.8 Actualizar la documentación": [
+      {
+        "executionId": "4420cdf6-39da-4817-8002-6c96106c3bf6",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796249809031
+      },
+      {
+        "executionId": "4c3b16eb-2b1f-4e0e-b060-069999a589bf",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796260150052
+      }
+    ],
+    "3.9 Verify bug condition exploration test now passes": [
+      {
+        "executionId": "4420cdf6-39da-4817-8002-6c96106c3bf6",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796249809695
+      }
+    ],
+    "3.10 Verify preservation tests still pass": [
+      {
+        "executionId": "4420cdf6-39da-4817-8002-6c96106c3bf6",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796249810022
+      }
+    ],
+    "4. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "4420cdf6-39da-4817-8002-6c96106c3bf6",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796249810399
+      },
+      {
+        "executionId": "4c3b16eb-2b1f-4e0e-b060-069999a589bf",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796262649156
+      },
+      {
+        "executionId": "4c3b16eb-2b1f-4e0e-b060-069999a589bf",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796262992971
+      }
+    ],
+    "3.6 Verificar la limpieza de los archivos de configuración con `check-config-secrets.ps1`": [
+      {
+        "executionId": "4c3b16eb-2b1f-4e0e-b060-069999a589bf",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796259838718
+      },
+      {
+        "executionId": "4c3b16eb-2b1f-4e0e-b060-069999a589bf",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796259838904
+      },
+      {
+        "executionId": "4c3b16eb-2b1f-4e0e-b060-069999a589bf",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796259847270
+      },
+      {
+        "executionId": "4c3b16eb-2b1f-4e0e-b060-069999a589bf",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796259942723
+      }
+    ],
+    "3.7 Verificar que `.gitignore` cumple `GITIGNORE_RULES`": [
+      {
+        "executionId": "4c3b16eb-2b1f-4e0e-b060-069999a589bf",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796259947297
+      },
+      {
+        "executionId": "4c3b16eb-2b1f-4e0e-b060-069999a589bf",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796260023634
+      }
+    ],
+    "3.8.1 Actualizar la regla de workspace en `.kiro/steering`": [
+      {
+        "executionId": "4c3b16eb-2b1f-4e0e-b060-069999a589bf",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796260036331
+      },
+      {
+        "executionId": "4c3b16eb-2b1f-4e0e-b060-069999a589bf",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796260149915
+      }
+    ],
+    "3.9 Dejar de imprimir datos personales y redactar argumentos en el wrapper `Aws`": [
+      {
+        "executionId": "4c3b16eb-2b1f-4e0e-b060-069999a589bf",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796260154177
+      },
+      {
+        "executionId": "4c3b16eb-2b1f-4e0e-b060-069999a589bf",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796260474938
+      }
+    ],
+    "3.10 Tratar la clave de teselas dentro de `TileUrlLight` y `TileUrlDark`": [
+      {
+        "executionId": "4c3b16eb-2b1f-4e0e-b060-069999a589bf",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796260478659
+      },
+      {
+        "executionId": "4c3b16eb-2b1f-4e0e-b060-069999a589bf",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796261179497
+      }
+    ],
+    "3.11 Ajustar el menú y el entorno de `Resolve-VerificationHmacSecret -AllowGenerate`": [
+      {
+        "executionId": "4c3b16eb-2b1f-4e0e-b060-069999a589bf",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796261183764
+      },
+      {
+        "executionId": "4c3b16eb-2b1f-4e0e-b060-069999a589bf",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796261474187
+      }
+    ],
+    "3.12 Alinear la documentación de Kapso en `config.example.ps1`": [
+      {
+        "executionId": "4c3b16eb-2b1f-4e0e-b060-069999a589bf",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796261478229
+      },
+      {
+        "executionId": "4c3b16eb-2b1f-4e0e-b060-069999a589bf",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796261663189
+      }
+    ],
+    "3.13 Ampliar `check-config-secrets.ps1` a `$env:` y `Set-Variable`": [
+      {
+        "executionId": "4c3b16eb-2b1f-4e0e-b060-069999a589bf",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796261667169
+      },
+      {
+        "executionId": "4c3b16eb-2b1f-4e0e-b060-069999a589bf",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796262318267
+      }
+    ],
+    "3.14 Verify bug condition exploration test now passes": [
+      {
+        "executionId": "4c3b16eb-2b1f-4e0e-b060-069999a589bf",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796262322378
+      },
+      {
+        "executionId": "4c3b16eb-2b1f-4e0e-b060-069999a589bf",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796262599912
+      }
+    ],
+    "3.15 Verify preservation tests still pass": [
+      {
+        "executionId": "4c3b16eb-2b1f-4e0e-b060-069999a589bf",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796262603941
+      },
+      {
+        "executionId": "4c3b16eb-2b1f-4e0e-b060-069999a589bf",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796262645346
+      }
+    ],
+    "3. Fix: secretos y datos personales resueltos en ejecución y fuera de archivos versionados": [
+      {
+        "executionId": "4c3b16eb-2b1f-4e0e-b060-069999a589bf",
+        "chatSessionId": "sess_f7c82dde-f1ab-425c-8063-bbb775a7d2c3",
+        "timestamp": 1796262645461
+      }
+    ]
+  }
+}

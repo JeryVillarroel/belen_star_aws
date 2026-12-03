@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../models/case_models.dart' show CaseStatus;
 import 'brand_colors.dart';
@@ -53,6 +53,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     required this.navIndicator,
     required this.navIndicatorBar,
     required this.navHoverOverlay,
+    required this.navGroupLabel,
     this.navLogoPlate,
   });
 
@@ -199,6 +200,10 @@ class AppTokens extends ThemeExtension<AppTokens> {
   /// Hover and focus overlay on [navSurface].
   final Color navHoverOverlay;
 
+  /// Group label (e.g. Information) in the expanded side menu: white in the
+  /// light theme, the ambient onSurfaceVariant (= [text]) in the dark theme.
+  final Color navGroupLabel;
+
   /// Light plate behind the logo on [navSurface]; null when not needed.
   final Color? navLogoPlate;
 
@@ -306,6 +311,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     final Color navIndicator;
     final Color navIndicatorBar;
     final Color navHoverOverlay;
+    final Color navGroupLabel;
     final Color? navLogoPlate;
     if (dark) {
       navSurface = surface;
@@ -322,6 +328,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
       navDivider = hairline;
       navIndicatorBar = primary;
       navHoverOverlay = hoverBase.withValues(alpha: 0.08);
+      navGroupLabel = text;
       navLogoPlate = null;
     } else {
       navSurface = BrandColors.forestGreen;
@@ -339,6 +346,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
       );
       navIndicatorBar = BrandColors.goldenAmber;
       navHoverOverlay = onNavSurface.withValues(alpha: 0.12);
+      navGroupLabel = Colors.white;
       navLogoPlate = BrandColors.lightSurface;
     }
 
@@ -412,6 +420,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
       navIndicator: navIndicator,
       navIndicatorBar: navIndicatorBar,
       navHoverOverlay: navHoverOverlay,
+      navGroupLabel: navGroupLabel,
       navLogoPlate: navLogoPlate,
     );
   }
@@ -455,6 +464,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     Color? navIndicator,
     Color? navIndicatorBar,
     Color? navHoverOverlay,
+    Color? navGroupLabel,
     Color? navLogoPlate,
   }) {
     return AppTokens(
@@ -497,6 +507,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
       navIndicator: navIndicator ?? this.navIndicator,
       navIndicatorBar: navIndicatorBar ?? this.navIndicatorBar,
       navHoverOverlay: navHoverOverlay ?? this.navHoverOverlay,
+      navGroupLabel: navGroupLabel ?? this.navGroupLabel,
       navLogoPlate: navLogoPlate ?? this.navLogoPlate,
     );
   }
@@ -578,6 +589,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
       navIndicator: Color.lerp(navIndicator, other.navIndicator, t)!,
       navIndicatorBar: Color.lerp(navIndicatorBar, other.navIndicatorBar, t)!,
       navHoverOverlay: Color.lerp(navHoverOverlay, other.navHoverOverlay, t)!,
+      navGroupLabel: Color.lerp(navGroupLabel, other.navGroupLabel, t)!,
       navLogoPlate: Color.lerp(navLogoPlate, other.navLogoPlate, t),
     );
   }

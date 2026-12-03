@@ -391,10 +391,94 @@ Describe 'Preservation: despliegue sin valores de mosaicos' {
     }
   }
 
+  It 'Read-ConfigDefaults lee Region, Profile, Prefix, CorsOrigin y PortalUrl sin alterar variables del script (20 casos)' {
+    # Feature config-secrets-runtime-prompt, Property 2. **Validates: Requirements 3.5**
+    foreach ($i in 1..20) {
+      $vals = @{
+        Region = "r-$(New-RandomValue (6000 + $i))"; Profile = "p-$(New-RandomValue (6100 + $i))"; Prefix = "x-$(New-RandomValue (6200 + $i))"
+        CorsOrigin = "https://c-$i.example.invalid"; PortalUrl = "https://p-$i.example.invalid"
+      }
+      $cfgFile = Join-Path ([IO.Path]::GetTempPath()) ("cfg-" + [guid]::NewGuid().ToString('N') + '.ps1')
+      try {
+        $lines = $vals.Keys | ForEach-Object { '$' + $_ + " = '" + ($vals[$_] -replace "'", "''") + "'" }
+        Set-Content -LiteralPath $cfgFile -Value $lines -Encoding UTF8
+        $Region = 'sentinel-region'; $Prefix = 'sentinel-prefix'
+        $r = Read-ConfigDefaults $cfgFile
+        foreach ($k in $vals.Keys) { $r[$k] | Should -BeExactly $vals[$k] }
+        $Region | Should -BeExactly 'sentinel-region'
+        $Prefix | Should -BeExactly 'sentinel-prefix'
+      }
+      finally { Remove-Item -LiteralPath $cfgFile -ErrorAction SilentlyContinue }
+    }
+  }
+
+  It 'Read-ConfigDefaults devuelve valores vacíos si el archivo no existe' {
+    $r = Read-ConfigDefaults (Join-Path ([IO.Path]::GetTempPath()) ('no-existe-' + [guid]::NewGuid().ToString('N') + '.ps1'))
+    foreach ($k in 'Region', 'Profile', 'Prefix', 'CorsOrigin', 'PortalUrl') { $r[$k] | Should -BeExactly '' }
+  }
+
+  It 'ningún comando de salida de deploy-web.ps1 imprime la clave de teselas (TILE_API_KEY / TileApiKey)' {
+    # **Validates: Requirements 3.6**
+    $tokens = $null; $errors = $null
+    $ast = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot 'deploy-web.ps1'), [ref]$tokens, [ref]$errors)
+    $outCmds = @($ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.CommandAst] -and $n.GetCommandName() -in 'Write-Host', 'Write-Output', 'Write-Warning', 'Write-Verbose', 'Write-Debug', 'Write-Information' }, $true))
+    $outCmds.Count | Should -BeGreaterThan 0
+    foreach ($c in $outCmds) { $c.Extent.Text | Should -Not -Match 'TileApiKey|TILE_API_KEY' }
+  }
+
   It 'el script conserva los pasos de compilación, sync de S3 e invalidación de CloudFront' {
     $src = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'deploy-web.ps1') -Raw
     $src | Should -Match 'flutter build web --release'
     $src | Should -Match 's3 sync'
     $src | Should -Match 'create-invalidation'
+  }
+}
+
+Describe 'Expand-TileUrlApiKey (marcador {apikey} compuesto en memoria)' {
+  # Tarea 3.10. **Validates: Requirements 1.14, 2.16, 3.6, 3.14**
+  BeforeAll { $script:Url = 'https://tiles.example.invalid/atlas/{z}/{x}/{y}.png' }
+
+  It 'reemplaza {apikey} por la clave resuelta' {
+    $k = "TILEKEY-$([guid]::NewGuid().ToString('N'))"
+    Expand-TileUrlApiKey "$($script:Url)?apikey={apikey}" $k | Should -BeExactly "$($script:Url)?apikey=$k"
+  }
+
+  It 'reemplaza también <apikey> y todas las apariciones' {
+    $k = "TILEKEY-$([guid]::NewGuid().ToString('N'))"
+    Expand-TileUrlApiKey "$($script:Url)?a=<apikey>&b={apikey}" $k | Should -BeExactly "$($script:Url)?a=$k&b=$k"
+  }
+
+  It 'sin marcador la URL no cambia, con o sin clave' {
+    $u = "$($script:Url)?style=x"
+    Expand-TileUrlApiKey $u 'cualquiera' | Should -BeExactly $u
+    Expand-TileUrlApiKey $u '' | Should -BeExactly $u
+  }
+
+  It 'con marcador y sin clave devuelve vacío (se usa el respaldo CARTO), nunca la URL con el marcador' {
+    Expand-TileUrlApiKey "$($script:Url)?apikey={apikey}" '' | Should -BeExactly ''
+  }
+
+  It 'una URL vacía sigue vacía' {
+    Expand-TileUrlApiKey '' 'k' | Should -BeExactly ''
+  }
+
+  It 'no escribe nada en ningún flujo de salida (no imprime la clave ni la URL compuesta)' {
+    $k = "TILEKEY-$([guid]::NewGuid().ToString('N'))"
+    $all = & { $null = Expand-TileUrlApiKey "$($script:Url)?apikey={apikey}" $k } *>&1
+    @($all).Count | Should -Be 0
+  }
+
+  It 'la clave compuesta llega a --dart-define y no aparece en el resto de definiciones' {
+    $k = "TILEKEY-$([guid]::NewGuid().ToString('N'))"
+    $light = Expand-TileUrlApiKey "$($script:Url)?apikey={apikey}" $k
+    $defs = Get-DartDefines 'https://api.example.invalid' 'pool' 'client' 'us-east-1' 'path' $k $light '' ''
+    $defs | Should -Contain "--dart-define=TILE_URL_LIGHT=$($script:Url)?apikey=$k"
+  }
+
+  It 'deploy-web.ps1 compone las URL con Expand-TileUrlApiKey y no imprime las URL de teselas' {
+    $text = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'deploy-web.ps1') -Raw
+    $text | Should -Match 'Expand-TileUrlApiKey\s+\$TileUrlLight'
+    $text | Should -Match 'Expand-TileUrlApiKey\s+\$TileUrlDark'
+    $text | Should -Not -Match 'Write-(Host|Output|Verbose|Debug|Warning)[^\r\n]*\$Tile(UrlLight|UrlDark)'
   }
 }

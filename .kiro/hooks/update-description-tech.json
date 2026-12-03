@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Actualizar description-tech.md tras una spec",
+      "trigger": "PostFileSave",
+      "description": "Al guardar install/deploy.ps1 o install/deploy-web.ps1, y solo si se terminó de implementar una Kiro Spec, agrega a design/description-tech.md las tecnologías nuevas en su orden correspondiente.",
+      "matcher": "install[\\\\/]deploy(-web)?\\.ps1$",
+      "action": {
+        "type": "agent",
+        "prompt": "Se guardó install/deploy.ps1 o install/deploy-web.ps1. Actúa solo si se cumple esta condición: el cambio pertenece a una Kiro Spec en .kiro/specs/<nombre>/ cuya implementación terminó, es decir, todas las tareas de su tasks.md están marcadas como completadas. Si no hay una spec asociada, o aún quedan tareas pendientes, no hagas nada y no lo comentes.\n\nSi se cumple, haz lo siguiente:\n1. Lee design/description-tech.md y revisa lo que la spec añadió o cambió en install/deploy.ps1, install/deploy-web.ps1 y los archivos que la spec tocó (package.json, pom.xml, pubspec.yaml, install/iam-policy.json, install/lib/*, lambdas/*).\n2. Identifica las tecnologías, servicios de AWS, librerías o herramientas relevantes que aún no aparecen en el documento. No agregues lo que ya está listado (a lo sumo, ajusta su descripción si cambió) ni TikTok, que está retirado.\n3. Inserta cada tecnología nueva en la sección y posición que le corresponda según el criterio de importancia del documento (de lo que sostiene la aplicación a lo que la apoya). Renumera la lista para que siga consecutiva y actualiza las fuentes del encabezado si hace falta.\n4. Mantén el estilo del documento: español, una viñeta numerizada por tecnología, con el nombre en negrita y una explicación breve de para qué se usa en Belen Star. No incluyas secretos ni datos personales.\n5. Si no hay tecnologías nuevas, no modifiques el archivo. Al terminar, informa en una línea qué se agregó."
+      }
+    }
+  ]
+}

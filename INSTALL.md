@@ -88,7 +88,7 @@ Si usa un perfil con nombre, escriba ese nombre en `$Profile` de `install\config
 2. **Kapso:** cree la cuenta y obtenga el API key y el phone number id.
    - En modo `sandbox`, cada número que reciba mensajes debe unirse antes al sandbox de Kapso y escribirle al número. Los mensajes de texto libre solo se entregan dentro de las 24 horas posteriores al último mensaje del destinatario.
    - En modo `production`, conecte la cuenta de WhatsApp Business de Meta en Kapso.
-3. **Clave interna HMAC:** genere un secreto de al menos 32 caracteres. No viene de AWS ni de Kapso:
+3. **Clave interna HMAC:** genere un secreto de al menos 32 caracteres. No viene de AWS ni de Kapso. No lo escriba en `config.ps1`; pásela por `-VerificationHmacSecret`, `VERIFICATION_HMAC_SECRET` o escríbala cuando `deploy.ps1` la pida (también puede generarla ese menú):
 
 ```powershell
 [Convert]::ToBase64String((1..48 | % { Get-Random -Max 256 }))
@@ -109,13 +109,13 @@ cd ..
 
 ## 5. Configurar `install\config.ps1`
 
-Copie la plantilla. El archivo `config.ps1` no se versiona (está en `.gitignore`).
+Copie la plantilla. `install\config.ps1` se versiona, así que solo lleva valores no sensibles. Los secretos y los datos personales no se escriben en el archivo: se resuelven en ejecución (ver "Secretos y datos personales en ejecución" más abajo).
 
 ```powershell
 Copy-Item install\config.example.ps1 install\config.ps1
 ```
 
-Edite `install\config.ps1`. Estos son los valores que debe revisar:
+Edite `install\config.ps1`. Estos son los valores que debe revisar (las filas marcadas "en ejecución" no se escriben en el archivo):
 
 | Variable | Obligatoria | Descripción |
 |---|---|---|
@@ -125,18 +125,77 @@ Edite `install\config.ps1`. Estos son los valores que debe revisar:
 | `$CorsOrigin` | Sí | Origen permitido del frontend. En el primer despliegue deje `'*'`; en el paso 7 se cambia a la URL de CloudFront. |
 | `$PortalUrl` | No | URL pública del portal. Se actualiza igual que `$CorsOrigin`. |
 | `$PublicContact` | No | Teléfono público que aparece en el cartel. |
-| `$SesFrom`, `$PoliceEmails`, `$PolicePhones` | Según uso | Remitente SES y destinatarios de alertas (teléfonos en formato E.164). |
+| `$SesFrom`, `$PoliceEmails`, `$PolicePhones` | Según uso | Datos personales, en ejecución: remitente SES y destinatarios de alertas (teléfonos en formato E.164). En el archivo solo van vacíos o marcadores. |
 | `$KapsoMode` | Sí | `'sandbox'` o `'production'`. |
-| `$KapsoSandboxApiKey`, `$KapsoSandboxPhoneNumberId` | Con `sandbox` | Si quedan vacíos, `deploy.ps1` los pide por consola. |
-| `$KapsoProductionApiKey`, `$KapsoProductionPhoneNumberId` | Con `production` | Igual que arriba. |
-| `$VerificationHmacSecret` | Sí | Secreto de la sección 3 (32 caracteres o más). |
-| `$ValidationWhatsappPhone` | Sí | Teléfono E.164 de pruebas que usa `validate.ps1`. |
+| `$KapsoSandboxPhoneNumberId` | Con `sandbox` | Si queda vacío, `deploy.ps1` lo pide por consola. La API key va en ejecución (`KAPSO_SANDBOX_API_KEY`). |
+| `$KapsoProductionPhoneNumberId` | Con `production` | Igual. La API key va en ejecución (`KAPSO_PRODUCTION_API_KEY`). |
+| `$VerificationHmacSecret` | Sí, en ejecución | Secreto de la sección 3 (32 caracteres o más). Ver la tabla de abajo. |
+| `$ValidationWhatsappPhone` | Sí, en ejecución | Teléfono E.164 de pruebas que usa `validate.ps1` (`VALIDATION_WHATSAPP_PHONE` o solicitud). |
 | `$JavaHome` | Según entorno | Ruta del JDK 17+ (vacío = `JAVA_HOME`). |
 | `$ReportTimeZone` | No | Zona horaria de las fechas del PDF. Por defecto `America/Guatemala`. |
 | `$AutoPublish` | No | `'true'` publica cada caso nuevo de forma automática. |
 | `$MatchThreshold` | No | Umbral (%) para marcar una coincidencia facial como probable. Por defecto `80`. |
-| `$TileApiKey`, `$TileUrlLight`, `$TileUrlDark`, `$TileAttribution` | No | Mapa. Preferible pasar la clave con la variable de entorno `TILE_API_KEY`. |
+| `$TileUrlLight`, `$TileUrlDark`, `$TileAttribution` | No | Mapa. La clave `$TileApiKey` va en ejecución (`-TileApiKey` o `TILE_API_KEY`). |
 | `$OracleSyncEnabled` | No | `'false'` por defecto. Ver `install/README-oracle-sync.md`. |
+
+### Secretos y datos personales en ejecución
+
+`install\config.ps1` se versiona y no debe contener secretos ni datos personales. Cada valor sensible se resuelve en este orden: parámetro del script, variable de entorno y solicitud oculta por consola (o valor vacío si es opcional). Los valores no se escriben en disco, en `.outputs.json` ni en logs.
+
+| Variable | Parámetro | Variable de entorno | Rotación |
+|---|---|---|---|
+| `$FbPageToken` | `-FbPageToken` | `FB_PAGE_TOKEN` | Manual, en Meta (ver abajo). |
+| `$VerificationHmacSecret` | `-VerificationHmacSecret` | `VERIFICATION_HMAC_SECRET` | Manual: secreto nuevo y redespliegue. |
+| `$KapsoSandboxApiKey` | `-KapsoApiKey` | `KAPSO_SANDBOX_API_KEY` | Nueva clave en Kapso y redespliegue. |
+| `$KapsoProductionApiKey` | `-KapsoApiKey` | `KAPSO_PRODUCTION_API_KEY` | Nueva clave en Kapso y redespliegue. |
+| `$TiktokAccessToken` | `-TiktokAccessToken` | `TIKTOK_ACCESS_TOKEN` | Sin uso en esta etapa (TikTok retirado). |
+| `$TileApiKey` | `-TileApiKey` (`deploy-web.ps1`) | `TILE_API_KEY` | Nueva clave en el proveedor y `deploy-web.ps1`. |
+| `$OracleWalletPassword` | `-OracleWalletPassword` | `ORACLE_WALLET_PASSWORD` | `install/README-oracle-sync.md`, sección 2.2. |
+| `$OracleAdminPassword` | `-OracleAdminPassword` | `ORACLE_ADMIN_PASSWORD` | Se cambia en la consola de Oracle Cloud. |
+| `$OracleAppPassword` | `-OracleAppPassword` | `ORACLE_APP_PASSWORD` | `install/README-oracle-sync.md`, sección 2.1. |
+| `$OracleReaderPassword` | `-OracleReaderPassword` | `ORACLE_READER_PASSWORD` | Igual que la anterior, con `-ResetPassword`. |
+
+Los datos personales (`$PoliceEmails`, `$PolicePhones`, `$WhatsappBroadcastTo`, `$ValidationWhatsappPhone`, `$SesFrom`, `$SyncAlarmEmail`) siguen la misma regla: parámetro, variable de entorno o solicitud.
+
+**Marcadores permitidos (`ALLOWED_PLACEHOLDERS`).** En los archivos versionados un secreto solo puede quedar vacío. Un dato personal puede quedar vacío o llevar un marcador: correos `@example.invalid` (por ejemplo `policia1@example.invalid`) y teléfonos `+1555555xxxx` (por ejemplo `+15555550001`).
+
+**Variable de entorno solo de la sesión.** Para fijar una variable escriba `$env:KAPSO_SANDBOX_API_KEY = '<valor>'` solo en la ventana de PowerShell que ejecuta el despliegue. No la ponga en un archivo de perfil ni en archivos del repositorio. El validador rechaza asignaciones `$env:` y `Set-Variable` de estos nombres en los archivos de configuración versionados.
+
+**Clave interna HMAC (`Resolve-VerificationHmacSecret`).** Con `-VerificationHmacSecret` o `VERIFICATION_HMAC_SECRET` ya presentes, `deploy.ps1` no muestra menú. Si falta, `deploy.ps1` ofrece un menú:
+
+1. Escribir el valor oculto (opción por defecto: basta Enter).
+2. Generar uno nuevo. Hay que elegir esta opción de forma explícita y confirmarla, y el aviso indica que los códigos de verificación y los `caseToken` pendientes quedan invalidados. El valor generado no se imprime salvo petición explícita.
+
+Cuando el valor se resuelve por solicitud o por generación, queda en `$env:VERIFICATION_HMAC_SECRET` solo durante esa sesión de PowerShell, para que `validate.ps1` lo reutilice. Si llegó por parámetro no se escribe en el entorno. `validate.ps1` nunca genera el secreto.
+
+**`$FbPageToken` y `$VerificationHmacSecret` se consideran expuestos.** Estuvieron en un `config.ps1` local y no se pueden dar por privados. Rótelos aunque no haya evidencia de fuga.
+
+**Rotación (manual, la hace el usuario; ningún script la ejecuta):**
+
+1. `$FbPageToken`: genere un token de Página nuevo en Meta, revoque el anterior y redespliegue `deploy.ps1` con el valor nuevo.
+2. `$VerificationHmacSecret`: genere un secreto nuevo (comando de la sección 3), ejecute `deploy.ps1` con él y luego `validate.ps1` **con el mismo valor**. Los códigos de verificación y los `caseToken` pendientes quedan invalidados y los usuarios deben pedirlos otra vez.
+3. Kapso: cree una API key nueva en Kapso, revoque la anterior y redespliegue (`KAPSO_SANDBOX_API_KEY` o `KAPSO_PRODUCTION_API_KEY` según `$KapsoMode`).
+4. `$TileApiKey`: emita una clave nueva en el proveedor de mapas, revoque la anterior y ejecute `deploy-web.ps1`.
+5. Oracle: siga `install/README-oracle-sync.md`, sección 2.
+
+**Antes del primer push: buscar secretos en el historial.** Revise todo el historial de git, no solo el árbol actual. Los comandos listan commits y rutas, sin imprimir los valores (no agregue `-p`):
+
+```powershell
+git log --all --oneline -G "(FbPageToken|VerificationHmacSecret|ApiKey|Password)\s*=\s*'[^']+'" -- install/config.ps1
+git log --all --oneline -G "(FbPageToken|VerificationHmacSecret|ApiKey|Password)\s*=\s*'[^']+'" -- install/config.example.ps1
+git log --all --name-only --pretty=format: | Sort-Object -Unique | Select-String 'config\.ps1|\.outputs\.json|\.env|Wallet_|\.pem$|\.key$'
+```
+
+Si aparece un secreto en el historial, rótelo primero. Limpiar el historial con `git filter-repo` es **destructivo**: reescribe todos los commits, cambia sus hashes y obliga a un `push --force` y a que cada colaborador clone de nuevo. Requiere confirmación explícita del equipo y una copia de seguridad del repositorio. Esta guía no lo ejecuta, y rotar el secreto sigue siendo obligatorio aunque se reescriba el historial.
+
+**Hook de pre-commit (opcional).** Para detectar secretos antes de cada commit, cree `.git/hooks/pre-commit` (no se versiona):
+
+```sh
+#!/bin/sh
+pwsh -NoProfile -File install/lib/check-config-secrets.ps1 || exit 1
+```
+
+El script sale con código 1 si encuentra una violación y solo imprime nombres de variable y archivo, nunca valores. También puede ejecutarlo a mano antes de cada push: `.\install\lib\check-config-secrets.ps1`.
 
 `deploy.ps1` se detiene antes de llamar a AWS si falta algún valor obligatorio y nombra los que faltan. Las fuentes del cartel (`$FontRegularUrl`, `$FontBoldUrl`) se descargan una vez a `lambdas\poster\fonts`, así que el equipo necesita acceso a Internet en el primer empaquetado.
 
@@ -305,7 +364,7 @@ Es destructivo: borra tablas (datos), el bucket de medios, Lambdas, Cognito y la
 | Síntoma | Causa y solución |
 |---|---|
 | `Falta install\config.ps1` | Copie `config.example.ps1` a `config.ps1`. |
-| `Valores obligatorios vacíos en install\config.ps1` | Complete los valores que el mensaje lista (Kapso, `$VerificationHmacSecret`, `$ValidationWhatsappPhone`). |
+| `Valores obligatorios vacíos en install\config.ps1` | Complete los valores no sensibles que el mensaje lista. Los secretos (`$VerificationHmacSecret`, claves de Kapso) y `$ValidationWhatsappPhone` se pasan por parámetro, variable de entorno o solicitud. |
 | `No se encontró Apache Maven (mvn)` o error de JDK | Instale Maven y un JDK 17+, y defina `$JavaHome` o `JAVA_HOME`. |
 | `No hay fuentes .ttf` | No se pudo descargar la fuente. Copie un `.ttf` a `lambdas\poster\fonts`. |
 | El navegador bloquea las llamadas a la API o la subida de fotos | Falta el paso de CORS de la sección 7. |
