@@ -121,7 +121,8 @@ Describe 'Preservación: despliegue (análisis estático de deploy.ps1; 3.3, 3.8
   }
 
   It 'los mapas de variables de entorno por Lambda conservan <env> = <var>' -ForEach @(
-    @{ env = 'FB_PAGE_TOKEN'; var = '$FbPageToken' }
+    @{ env = 'FB_PAGE_TOKEN'; var = '$fb.FB_PAGE_TOKEN' }
+    @{ env = 'FB_PAGE_ID'; var = '$fb.FB_PAGE_ID' }
     @{ env = 'VERIFICATION_HMAC_SECRET'; var = '$VerificationHmacSecret' }
     @{ env = 'KAPSO_API_KEY'; var = '$KapsoApiKey' }
     @{ env = 'KAPSO_MODE'; var = '$KapsoModeValue' }
@@ -140,7 +141,7 @@ Describe 'Preservación: despliegue (análisis estático de deploy.ps1; 3.3, 3.8
   It 'users y cases reciben VERIFICATION_HMAC_SECRET y publisher recibe FB_PAGE_TOKEN' {
     $script:DeploySrc | Should -Match 'users\s*=\s*\$kapso \+ @\{ VERIFICATION_HMAC_SECRET = \$VerificationHmacSecret \}'
     $script:DeploySrc | Should -Match 'cases\s*=\s*@\{[^}]*VERIFICATION_HMAC_SECRET = \$VerificationHmacSecret'
-    $script:DeploySrc | Should -Match 'publisher\s*=\s*\$kapso \+ @\{[^}]*FB_PAGE_TOKEN = \$FbPageToken'
+    $script:DeploySrc | Should -Match 'publisher\s*=\s*\$kapso \+ @\{[^}]*FB_PAGE_TOKEN = \$fb\.FB_PAGE_TOKEN'
   }
 
   It 'todo Read-Host de deploy.ps1 está protegido por la comprobación de sesión interactiva (sin entrada en sesiones no interactivas)' {
@@ -386,5 +387,145 @@ Describe 'Resolve-VerificationHmacSecret -AllowGenerate: menu y entorno (1.15, 2
     $r = [string](Resolve-VerificationHmacSecret -CliValue '')
     $r | Should -BeExactly $script:Typed
     Should -Invoke Read-Host -ParameterFilter { -not $AsSecureString } -Times 0 -Exactly
+  }
+}
+
+# Preservación (Property 2) de la spec facebook-publish-not-configured-fix: observado sobre deploy.ps1 SIN corregir.
+# Con ambos valores de Facebook proporcionados el entorno de publisher no cambia, las demás Lambdas no reciben variables
+# de Facebook y check-config-secrets.ps1 sigue rechazando $FbPageToken (sin imprimirlo) y permitiendo $FbPageId.
+# No llama a AWS ni ejecuta deploy.ps1. **Validates: Requirements 3.4, 3.5, 3.6, 3.7**
+Describe 'Preservación: entorno de Facebook en deploy.ps1 (facebook-publish-not-configured-fix)' {
+  BeforeAll {
+    $deployText = [IO.File]::ReadAllText((Join-Path $script:InstallDir 'deploy.ps1'), $script:Utf8)
+    $m = [regex]::Match($deployText, '(?s)(\r?\n\s*\$kapso = @\{.*?)(\r?\n\s*foreach \(\$fn in \$functions\))')
+    if (-not $m.Success) { throw 'No se encontró la construcción de $extra del paso 8 en install\deploy.ps1' }
+    $script:Step8Pre = $m.Groups[1].Value
+    $v = [regex]::Match($deployText, '(?m)^\s*foreach \(\$k in \$extra\[\$fn\]\.Keys\).*$')
+    if (-not $v.Success) { throw 'No se encontró el armado de $vars del paso 8' }
+    $script:Step8VarsLine = $v.Value
+
+    # Devuelve el $vars (valores no vacíos) de cada Lambda según el paso 8, con valores ficticios.
+    function script:Get-Step8Vars([string]$PageId, [string]$PageToken) {
+      & {
+        param($Pre, $VarsLine, $FbPageId, $FbPageToken)
+        $KapsoModeValue = 'sandbox'; $KapsoApiKey = 'kapso-key'; $KapsoPhoneNumberId = 'kapso-phone'; $KapsoBaseUrl = 'https://kapso.invalid'
+        $KapsoMessageLanguage = 'es'; $WhatsappBroadcastTo = '+15555550001'; $TiktokAccessToken = 'tiktok-tok'; $TiktokPostMode = 'MEDIA_UPLOAD'
+        $VerificationHmacSecret = 'hmac'; $SesFrom = 'a@example.invalid'; $PoliceEmails = 'p@example.invalid'; $PolicePhones = '+15555550002'
+        $PoolId = 'pool'; $Collection = 'col'; $AutoPublish = 'true'; $MatchThreshold = '90'; $ReportTimeZone = 'UTC'
+        $SyncEnabled = $false; $SyncFunctions = @(); $common = @{}
+        . (Join-Path $script:InstallDir 'lib\runtime-values.ps1')
+        function Aws { 'null' }   # simulacro: la Lambda no tiene entorno previo; no se llama a AWS
+        Invoke-Expression $Pre
+        $res = @{}
+        foreach ($fn in $extra.Keys) { $vars = @{}; Invoke-Expression $VarsLine; $res[$fn] = $vars }
+        $res
+      } $script:Step8Pre $script:Step8VarsLine $PageId $PageToken
+    }
+  }
+
+  It 'con ambos valores, publisher incluye FB_PAGE_ID, FB_PAGE_TOKEN y las claves de Kapso y TikTok' {
+    $r = Get-Step8Vars 'page-111' 'SENTINEL-FBTOKEN'
+    $p = $r['publisher']
+    $p['FB_PAGE_ID'] | Should -BeExactly 'page-111'
+    $p['FB_PAGE_TOKEN'] | Should -BeExactly 'SENTINEL-FBTOKEN'
+    foreach ($k in 'KAPSO_MODE', 'KAPSO_API_KEY', 'KAPSO_PHONE_NUMBER_ID', 'KAPSO_BASE_URL', 'KAPSO_MESSAGE_LANG', 'WHATSAPP_BROADCAST_TO', 'TIKTOK_ACCESS_TOKEN', 'TIKTOK_POST_MODE') {
+      $p.ContainsKey($k) | Should -BeTrue -Because "publisher debe conservar $k"
+    }
+    $p['TIKTOK_ACCESS_TOKEN'] | Should -BeExactly 'tiktok-tok'
+  }
+
+  It 'las demás Lambdas no reciben variables de Facebook (valores generados, 12 casos)' {
+    foreach ($i in 1..12) {
+      $r = Get-Step8Vars (New-RandomText (1000 + $i) 4 20) "SENTINEL-$(New-RandomText (1100 + $i) 8 30)"
+      foreach ($fn in ($r.Keys | Where-Object { $_ -ne 'publisher' })) {
+        $r[$fn].ContainsKey('FB_PAGE_ID') | Should -BeFalse -Because "$fn no debe recibir FB_PAGE_ID"
+        $r[$fn].ContainsKey('FB_PAGE_TOKEN') | Should -BeFalse -Because "$fn no debe recibir FB_PAGE_TOKEN"
+      }
+    }
+    $r['users']['VERIFICATION_HMAC_SECRET'] | Should -BeExactly 'hmac'
+    $r['notifier']['SES_FROM_EMAIL'] | Should -BeExactly 'a@example.invalid'
+  }
+}
+
+Describe 'Preservación: check-config-secrets.ps1 y Facebook (facebook-publish-not-configured-fix, 3.4)' {
+  BeforeAll {
+    $script:Validator = Join-Path $script:InstallDir 'lib\check-config-secrets.ps1'
+    $script:PwshExe2 = (Get-Process -Id $PID).Path
+    function script:New-FbRepo([string]$ConfigLine) {
+      $root = Join-Path ([IO.Path]::GetTempPath()) ("fbcfg-" + [guid]::NewGuid().ToString('N'))
+      New-Item -ItemType Directory -Path (Join-Path $root 'install') -Force | Out-Null
+      New-Item -ItemType Directory -Path (Join-Path $root 'flutter_client') -Force | Out-Null
+      Set-Content -LiteralPath (Join-Path $root 'install\config.ps1') -Value $ConfigLine -Encoding UTF8
+      Set-Content -LiteralPath (Join-Path $root '.gitignore') -Value "deploy.config.ps1`ninstall/.outputs.json" -Encoding UTF8
+      Set-Content -LiteralPath (Join-Path $root 'flutter_client\.gitignore') -Value 'deploy.config.ps1' -Encoding UTF8
+      $root
+    }
+    function script:Invoke-FbValidator([string]$Root) {
+      $out = & $script:PwshExe2 -NoProfile -NonInteractive -File $script:Validator -RepoRoot $Root *>&1 | Out-String
+      @{ Exit = $LASTEXITCODE; Output = $out }
+    }
+  }
+
+  It 'rechaza $FbPageToken no vacío sin imprimir el valor' {
+    $s = "FBTOKEN-$([guid]::NewGuid().ToString('N'))"
+    $root = New-FbRepo "`$FbPageToken = '$s'"
+    try {
+      $r = Invoke-FbValidator $root
+      $r.Exit | Should -Not -Be 0
+      $r.Output | Should -Match 'FbPageToken'
+      $r.Output | Should -Not -Match ([regex]::Escape($s))
+    } finally { Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue }
+  }
+
+  It 'permite $FbPageId con valor (no es secreto)' {
+    $root = New-FbRepo "`$FbPageId = '123456789012345'`n`$FbPageToken = ''"
+    try { (Invoke-FbValidator $root).Exit | Should -Be 0 } finally { Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue }
+  }
+}
+
+# Merge-FacebookEnv (facebook-publish-not-configured-fix). Función pura: no llama a AWS ni imprime valores.
+# **Validates: Requirements 2.1, 2.2, 2.3, 2.4, 2.5**
+Describe 'Merge-FacebookEnv' {
+  BeforeAll { . (Join-Path $script:InstallDir 'lib\runtime-values.ps1') }
+
+  It 'PageId=<id>|Token=<tok>|Existente=<ex> => id=<expId> token=<expTok> faltan=<miss>' -ForEach @(
+    @{ id = 'p1'; tok = 't1'; ex = @{ FB_PAGE_ID = 'oldp'; FB_PAGE_TOKEN = 'oldt' }; expId = 'p1'; expTok = 't1'; miss = '' }
+    @{ id = ''; tok = ''; ex = @{ FB_PAGE_ID = 'oldp'; FB_PAGE_TOKEN = 'oldt' }; expId = 'oldp'; expTok = 'oldt'; miss = '' }
+    @{ id = '   '; tok = '   '; ex = @{ FB_PAGE_ID = 'oldp'; FB_PAGE_TOKEN = 'oldt' }; expId = 'oldp'; expTok = 'oldt'; miss = '' }
+    @{ id = ''; tok = 't1'; ex = $null; expId = ''; expTok = 't1'; miss = 'FB_PAGE_ID' }
+    @{ id = 'p1'; tok = $null; ex = @{}; expId = 'p1'; expTok = ''; miss = 'FB_PAGE_TOKEN' }
+    @{ id = ''; tok = ''; ex = $null; expId = ''; expTok = ''; miss = 'FB_PAGE_ID,FB_PAGE_TOKEN' }
+    @{ id = ''; tok = ''; ex = ([pscustomobject]@{ FB_PAGE_TOKEN = 'oldt' }); expId = ''; expTok = 'oldt'; miss = 'FB_PAGE_ID' }
+  ) {
+    $r = Merge-FacebookEnv -PageId $id -PageToken $tok -Existing $ex
+    $r.FB_PAGE_ID | Should -BeExactly $expId
+    $r.FB_PAGE_TOKEN | Should -BeExactly $expTok
+    ($r.Missing -join ',') | Should -BeExactly $miss
+  }
+
+  It 'acepta SecureString como token' {
+    $ss = ConvertTo-SecureString 'SENTINEL-SS' -AsPlainText -Force
+    (Merge-FacebookEnv -PageId 'p' -PageToken $ss -Existing $null).FB_PAGE_TOKEN | Should -BeExactly 'SENTINEL-SS'
+  }
+}
+
+Describe 'deploy.ps1: advertencia de Facebook sin configurar (facebook-publish-not-configured-fix)' {
+  It 'nombra las variables faltantes y no contiene el valor del token' {
+    $deployText = [IO.File]::ReadAllText((Join-Path $script:InstallDir 'deploy.ps1'), $script:Utf8)
+    $m = [regex]::Match($deployText, '(?s)(\r?\n\s*\$fbExisting = \$null.*?)(\r?\n\s*\$extra = @\{)')
+    $m.Success | Should -BeTrue
+    $warn = & {
+      param($Pre, $RV)
+      . $RV
+      $script:w = @()
+      function Write-Warning { param([Parameter(ValueFromRemainingArguments)]$M) $script:w += ($M -join ' ') }
+      function Aws { '{"FB_PAGE_TOKEN":"SENTINEL-OLD"}' }
+      $fnName = @{ publisher = 'x-publisher' }; $FbPageId = ''; $FbPageToken = ''
+      Invoke-Expression $Pre
+      $script:w -join "`n"
+    } $m.Groups[1].Value (Join-Path $script:InstallDir 'lib\runtime-values.ps1')
+    $warn | Should -Match 'FB_PAGE_ID'
+    $warn | Should -Not -Match 'FB_PAGE_TOKEN:'
+    $warn | Should -Not -Match 'SENTINEL'
   }
 }

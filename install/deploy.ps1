@@ -22,6 +22,7 @@ param(
   [object]$KapsoApiKey,                # KAPSO_SANDBOX_API_KEY / KAPSO_PRODUCTION_API_KEY según $KapsoMode
   [object]$TiktokAccessToken,          # TIKTOK_ACCESS_TOKEN
   # Datos personales (opcionales): parámetro > variable de entorno > solicitud (Enter para omitir)
+  [string]$FbPageId,                   # FB_PAGE_ID (no es secreto)
   [string]$PoliceEmails,               # POLICE_EMAILS
   [string]$PolicePhones,               # POLICE_PHONES
   [string]$WhatsappBroadcastTo,        # WHATSAPP_BROADCAST_TO
@@ -65,7 +66,9 @@ if (-not $KapsoApiKey.Trim()) { $KapsoApiKey = [string][Environment]::GetEnviron
 $kapsoPrefix = if ($KapsoModeValue -eq 'sandbox') { 'KapsoSandbox' } else { 'KapsoProduction' }
 # Resto de secretos y datos personales: parámetro > variable de entorno > solicitud (solo en sesión interactiva).
 # El token de Facebook, el de TikTok (retirado) y los datos personales son opcionales: Enter los deja vacíos.
-$FbPageToken = Resolve-RuntimeValue -Name 'FbPageToken' -EnvName 'FB_PAGE_TOKEN' -CliValue $FbPageToken -Secret -Prompt 'Facebook: token de página (Enter para omitir)'
+$FbPageToken = Resolve-RuntimeValue -Name 'FbPageToken' -EnvName 'FB_PAGE_TOKEN' -CliValue $FbPageToken -Secret -Prompt 'Facebook: token de página (Enter para conservar el actual u omitir)'
+# FbPageId no es secreto: el valor de config.ps1 es la base y parámetro o variable de entorno lo reemplazan.
+$FbPageId = Resolve-RuntimeValue -Name 'FbPageId' -EnvName 'FB_PAGE_ID' -CliValue $FbPageId -Default ([string]$FbPageId) -Prompt 'Facebook: ID de página (Enter para conservar el actual u omitir)'
 $TiktokAccessToken = Resolve-RuntimeValue -Name 'TiktokAccessToken' -EnvName 'TIKTOK_ACCESS_TOKEN' -CliValue $TiktokAccessToken -Secret -Prompt 'TikTok: access token (Enter para omitir)'
 $PoliceEmails = Resolve-RuntimeValue -Name 'PoliceEmails' -EnvName 'POLICE_EMAILS' -CliValue $PoliceEmails -Prompt 'Correos de Policía separados por coma (Enter para omitir)'
 $PolicePhones = Resolve-RuntimeValue -Name 'PolicePhones' -EnvName 'POLICE_PHONES' -CliValue $PolicePhones -Prompt 'Teléfonos de Policía separados por coma (Enter para omitir)'
@@ -497,6 +500,22 @@ Step '[8/10] Lambdas' {
     FN_REPORT_RENDERER = "$($fnName['jasper_renderer']):live"   # alias que apunta a la versión publicada (SnapStart)
   }
   $kapso = @{ KAPSO_MODE = $KapsoModeValue; KAPSO_API_KEY = $KapsoApiKey; KAPSO_PHONE_NUMBER_ID = $KapsoPhoneNumberId; KAPSO_BASE_URL = $KapsoBaseUrl; KAPSO_MESSAGE_LANG = $KapsoMessageLanguage }
+  # Facebook: el entorno de la Lambda se reemplaza completo, así que se leen (solo en memoria, nunca se muestran ni se
+  # guardan) FB_PAGE_ID y FB_PAGE_TOKEN actuales de publisher para conservarlos cuando no se proporcionan de nuevo.
+  $fbExisting = $null
+  try {
+    $fbJson = Aws lambda get-function-configuration --function-name $fnName['publisher'] --query Environment.Variables --output json 2>$null
+    if ($fbJson) { $fbExisting = ($fbJson -join "`n") | ConvertFrom-Json }
+  } catch { $fbExisting = $null }
+  $fb = Merge-FacebookEnv -PageId $FbPageId -PageToken $FbPageToken -Existing $fbExisting
+  $fbExisting = $null
+  if ($fb.Missing.Count -gt 0) {
+    $fbHints = @{
+      FB_PAGE_ID    = 'FB_PAGE_ID: use -FbPageId, la variable de entorno FB_PAGE_ID o $FbPageId en install\config.ps1'
+      FB_PAGE_TOKEN = 'FB_PAGE_TOKEN: use -FbPageToken, la variable de entorno FB_PAGE_TOKEN o la solicitud oculta (nunca config.ps1)'
+    }
+    Write-Warning ("Facebook queda sin configurar en publisher: la publicación responderá not_configured. Falta: " + (($fb.Missing | ForEach-Object { $fbHints[$_] }) -join '; '))
+  }
   $extra = @{
     users        = $kapso + @{ VERIFICATION_HMAC_SECRET = $VerificationHmacSecret }
     admin        = @{ USER_POOL_ID = $PoolId }
@@ -505,7 +524,7 @@ Step '[8/10] Lambdas' {
     sightings    = @{ MATCH_THRESHOLD = $MatchThreshold }
     'info-content' = @{}
     poster       = @{ FONT_FAMILY = 'Noto Sans' }
-    publisher    = $kapso + @{ WHATSAPP_BROADCAST_TO = $WhatsappBroadcastTo; FB_PAGE_ID = $FbPageId; FB_PAGE_TOKEN = $FbPageToken; TIKTOK_ACCESS_TOKEN = $TiktokAccessToken; TIKTOK_POST_MODE = $TiktokPostMode }
+    publisher    = $kapso + @{ WHATSAPP_BROADCAST_TO = $WhatsappBroadcastTo; FB_PAGE_ID = $fb.FB_PAGE_ID; FB_PAGE_TOKEN = $fb.FB_PAGE_TOKEN; TIKTOK_ACCESS_TOKEN = $TiktokAccessToken; TIKTOK_POST_MODE = $TiktokPostMode }
     notifier     = $kapso + @{ SES_FROM_EMAIL = $SesFrom; POLICE_EMAILS = $PoliceEmails; POLICE_PHONES = $PolicePhones }
     report       = @{ TZ_NAME = $ReportTimeZone }
     jasper_renderer = @{ JAVA_TOOL_OPTIONS = '-Djava.awt.headless=true -XX:+TieredCompilation -XX:TieredStopAtLevel=1' }

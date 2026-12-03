@@ -1,0 +1,120 @@
+{
+  "pbtResults": {
+    "3.2 Verify bug condition exploration test now passes": {
+      "status": "failed",
+      "failingExample": "Fresh process (powershell -NoProfile), facebook-env.Tests.ps1 alone: 32/72 fail, e.g. PageId='' Token='' existing token='SENTINEL-TOKEN-OLD' -> FB_PAGE_TOKEN expected existing value, got $null; PageId='' existing id='page-OLD' -> FB_PAGE_ID got $null. Cause: the test harness never defines $fnName; fixed deploy.ps1 step 8 evaluates $fnName['publisher'] inside try{}, which throws 'Cannot index into a null array' on PS 5.1, the catch sets $fbExisting=$null and the Aws mock is never called. It passes only when a $fnName exists in an outer scope (leaked global in a persistent shell). With $global:fnName=@{publisher='x-publisher'} it passes 72/72 alone and 140/140 combined with runtime-values.Tests.ps1.",
+      "lastRunTimestamp": 1796275750514
+    }
+  },
+  "executionHistory": {
+    "1. Write bug condition exploration test": [
+      {
+        "executionId": "43d0b4d0-0715-47b9-b71a-cbb27ef5958d",
+        "chatSessionId": "sess_9a44a12c-dfb9-4a93-9e5f-f471b55963e1",
+        "timestamp": 1796272612110
+      },
+      {
+        "executionId": "43d0b4d0-0715-47b9-b71a-cbb27ef5958d",
+        "chatSessionId": "sess_9a44a12c-dfb9-4a93-9e5f-f471b55963e1",
+        "timestamp": 1796272617249
+      },
+      {
+        "executionId": "43d0b4d0-0715-47b9-b71a-cbb27ef5958d",
+        "chatSessionId": "sess_9a44a12c-dfb9-4a93-9e5f-f471b55963e1",
+        "timestamp": 1796273016164
+      }
+    ],
+    "2. Write preservation property tests (BEFORE implementing fix)": [
+      {
+        "executionId": "43d0b4d0-0715-47b9-b71a-cbb27ef5958d",
+        "chatSessionId": "sess_9a44a12c-dfb9-4a93-9e5f-f471b55963e1",
+        "timestamp": 1796272612268
+      },
+      {
+        "executionId": "43d0b4d0-0715-47b9-b71a-cbb27ef5958d",
+        "chatSessionId": "sess_9a44a12c-dfb9-4a93-9e5f-f471b55963e1",
+        "timestamp": 1796273020903
+      },
+      {
+        "executionId": "43d0b4d0-0715-47b9-b71a-cbb27ef5958d",
+        "chatSessionId": "sess_9a44a12c-dfb9-4a93-9e5f-f471b55963e1",
+        "timestamp": 1796273681056
+      }
+    ],
+    "3.1 Implement the fix": [
+      {
+        "executionId": "43d0b4d0-0715-47b9-b71a-cbb27ef5958d",
+        "chatSessionId": "sess_9a44a12c-dfb9-4a93-9e5f-f471b55963e1",
+        "timestamp": 1796272612465
+      },
+      {
+        "executionId": "43d0b4d0-0715-47b9-b71a-cbb27ef5958d",
+        "chatSessionId": "sess_9a44a12c-dfb9-4a93-9e5f-f471b55963e1",
+        "timestamp": 1796273686863
+      },
+      {
+        "executionId": "43d0b4d0-0715-47b9-b71a-cbb27ef5958d",
+        "chatSessionId": "sess_9a44a12c-dfb9-4a93-9e5f-f471b55963e1",
+        "timestamp": 1796273923724
+      }
+    ],
+    "3.2 Verify bug condition exploration test now passes": [
+      {
+        "executionId": "43d0b4d0-0715-47b9-b71a-cbb27ef5958d",
+        "chatSessionId": "sess_9a44a12c-dfb9-4a93-9e5f-f471b55963e1",
+        "timestamp": 1796272612662
+      },
+      {
+        "executionId": "43d0b4d0-0715-47b9-b71a-cbb27ef5958d",
+        "chatSessionId": "sess_9a44a12c-dfb9-4a93-9e5f-f471b55963e1",
+        "timestamp": 1796273926538
+      },
+      {
+        "executionId": "43d0b4d0-0715-47b9-b71a-cbb27ef5958d",
+        "chatSessionId": "sess_9a44a12c-dfb9-4a93-9e5f-f471b55963e1",
+        "timestamp": 1796275834669
+      }
+    ],
+    "3.3 Verify preservation tests still pass": [
+      {
+        "executionId": "43d0b4d0-0715-47b9-b71a-cbb27ef5958d",
+        "chatSessionId": "sess_9a44a12c-dfb9-4a93-9e5f-f471b55963e1",
+        "timestamp": 1796272612861
+      },
+      {
+        "executionId": "43d0b4d0-0715-47b9-b71a-cbb27ef5958d",
+        "chatSessionId": "sess_9a44a12c-dfb9-4a93-9e5f-f471b55963e1",
+        "timestamp": 1796275837613
+      },
+      {
+        "executionId": "43d0b4d0-0715-47b9-b71a-cbb27ef5958d",
+        "chatSessionId": "sess_9a44a12c-dfb9-4a93-9e5f-f471b55963e1",
+        "timestamp": 1796276241250
+      }
+    ],
+    "4. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "43d0b4d0-0715-47b9-b71a-cbb27ef5958d",
+        "chatSessionId": "sess_9a44a12c-dfb9-4a93-9e5f-f471b55963e1",
+        "timestamp": 1796272613021
+      },
+      {
+        "executionId": "43d0b4d0-0715-47b9-b71a-cbb27ef5958d",
+        "chatSessionId": "sess_9a44a12c-dfb9-4a93-9e5f-f471b55963e1",
+        "timestamp": 1796276244833
+      },
+      {
+        "executionId": "43d0b4d0-0715-47b9-b71a-cbb27ef5958d",
+        "chatSessionId": "sess_9a44a12c-dfb9-4a93-9e5f-f471b55963e1",
+        "timestamp": 1796276365852
+      }
+    ],
+    "3. Fix: `deploy.ps1` pierde o no configura `FB_PAGE_ID` y `FB_PAGE_TOKEN` en `publisher`": [
+      {
+        "executionId": "43d0b4d0-0715-47b9-b71a-cbb27ef5958d",
+        "chatSessionId": "sess_9a44a12c-dfb9-4a93-9e5f-f471b55963e1",
+        "timestamp": 1796276241754
+      }
+    ]
+  }
+}

@@ -48,6 +48,32 @@ function global:Resolve-RuntimeValue {
   $Default
 }
 
+# Fusiona los valores de Facebook del despliegue con los que ya tiene la Lambda publisher.
+# Regla por variable: el valor nuevo no vacío (tras Trim) gana; si no, gana el existente; si no, queda vacío y su nombre
+# entra en Missing. -Existing admite hashtable, PSCustomObject o $null. Función pura: no imprime ni persiste valores.
+function global:Merge-FacebookEnv {
+  param($PageId, $PageToken, $Existing)
+  $get = {
+    param($o, $k)
+    if ($null -eq $o) { return '' }
+    $v = if ($o -is [System.Collections.IDictionary]) { $o[$k] } else { $p = $o.PSObject.Properties[$k]; if ($p) { $p.Value } }
+    if ($null -eq $v) { '' } else { [string]$v }
+  }
+  $pick = {
+    param($new, $old)
+    $n = if ($null -eq $new) { '' } else { ConvertFrom-RuntimeSecret $new }
+    if ($n.Trim()) { return $n }
+    if (([string]$old).Trim()) { return [string]$old }
+    ''
+  }
+  $id = & $pick $PageId (& $get $Existing 'FB_PAGE_ID')
+  $tok = & $pick $PageToken (& $get $Existing 'FB_PAGE_TOKEN')
+  $missing = @()
+  if (-not $id.Trim()) { $missing += 'FB_PAGE_ID' }
+  if (-not $tok.Trim()) { $missing += 'FB_PAGE_TOKEN' }
+  @{ FB_PAGE_ID = $id; FB_PAGE_TOKEN = $tok; Missing = $missing }
+}
+
 # Función única para deploy.ps1 y validate.ps1. -AllowGenerate (solo deploy.ps1) ofrece generar un valor aleatorio.
 function global:Resolve-VerificationHmacSecret {
   param($CliValue, [switch]$AllowGenerate)

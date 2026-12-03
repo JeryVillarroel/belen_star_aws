@@ -65,7 +65,7 @@ flutter --version
 |---|---|---|
 | Amazon SES | Sí, para correo | Remitente (`$SesFrom`) verificado. En sandbox de SES también hay que verificar cada destinatario (`$PoliceEmails`). |
 | Kapso (WhatsApp) | Sí | API key y phone number id. Modo `sandbox` (número de pruebas) o `production` (cuenta de Meta conectada en Kapso). |
-| Facebook (Página) | No | `$FbPageId` y `$FbPageToken` para publicar carteles. |
+| Facebook (Página) | No | `$FbPageId` y `$FbPageToken`, necesarios para publicar carteles en Facebook. El ID se da por `-FbPageId`, `FB_PAGE_ID` o `$FbPageId` de `config.ps1`; el token por `-FbPageToken`, `FB_PAGE_TOKEN` o solicitud oculta. Sin ellos `publisher` responde `not_configured` y `deploy.ps1` muestra una advertencia con el nombre de lo que falta. |
 | Proveedor de mosaicos del mapa | No | Sin clave se usan los mosaicos CARTO. |
 | Oracle Autonomous Database | No | Solo con sincronización a Oracle. Ver `install/README-oracle-sync.md`. |
 
@@ -154,6 +154,8 @@ Edite `install\config.ps1`. Estos son los valores que debe revisar (las filas ma
 | `$OracleAdminPassword` | `-OracleAdminPassword` | `ORACLE_ADMIN_PASSWORD` | Se cambia en la consola de Oracle Cloud. |
 | `$OracleAppPassword` | `-OracleAppPassword` | `ORACLE_APP_PASSWORD` | `install/README-oracle-sync.md`, sección 2.1. |
 | `$OracleReaderPassword` | `-OracleReaderPassword` | `ORACLE_READER_PASSWORD` | Igual que la anterior, con `-ResetPassword`. |
+
+**Facebook y redespliegues.** `$FbPageId` no es secreto: parámetro `-FbPageId` > variable `FB_PAGE_ID` > `config.ps1` > solicitud opcional. `update-function-configuration` reemplaza todo el entorno de la Lambda, por eso `deploy.ps1` lee en memoria el `FB_PAGE_ID` y el `FB_PAGE_TOKEN` que ya tiene `publisher` (sin mostrarlos ni guardarlos) y los conserva si no se proporcionan de nuevo (Enter en la solicitud). Si tras la fusión alguno sigue vacío, `deploy.ps1` emite una advertencia que nombra la variable y cómo proporcionarla, también en sesiones no interactivas. La consulta usa `lambda:GetFunctionConfiguration` con las credenciales de quien despliega; `install/iam-policy.json` define solo los roles de ejecución de las Lambdas y no cambia.
 
 Los datos personales (`$PoliceEmails`, `$PolicePhones`, `$WhatsappBroadcastTo`, `$ValidationWhatsappPhone`, `$SesFrom`, `$SyncAlarmEmail`) siguen la misma regla: parámetro, variable de entorno o solicitud.
 

@@ -31,6 +31,9 @@ $WhatsappBroadcastTo = ''         # destinos de difusion separados por coma
 $ValidationWhatsappPhone = ''     # Dato personal: parametro, VALIDATION_WHATSAPP_PHONE o solicitud (marcador: +15555550003)
 
 # Facebook (Página) y TikTok
+# $FbPageId es necesario para publicar en Facebook (no es secreto). Tambien se puede dar con -FbPageId o FB_PAGE_ID.
+# El token de pagina NUNCA va en este archivo: -FbPageToken, FB_PAGE_TOKEN o solicitud oculta.
+# Un redespliegue conserva el FB_PAGE_ID y el FB_PAGE_TOKEN que la Lambda publisher ya tiene si no se proporcionan.
 $FbPageId = ''
 $TiktokPostMode = 'MEDIA_UPLOAD'   # DIRECT_POST requiere app auditada
 
