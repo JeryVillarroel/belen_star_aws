@@ -9,13 +9,13 @@ Hoy los avisos se dispersan en mensajes sueltos, los avistamientos llegan sin ve
 
 ## ¿Qué es Belen Star?
 
-Belen Star es una plataforma que te ayudará a registrar casos de desaparición de personas, enviar avisos sobre personas desaparecidas a través de Facebook y WhatsApp, además de recibir reportes sobre posibles avistamientos que incluirán un análisis de reconocimiento facial para determinar una probabilidad de identificación positiva. También genera un mapa de seguimiento de estos avistamientos con un orden cronológico que ayuda a mejorar la trazabilidad sobre la ubicación de la persona que se ha extraviado. Incluye además un perfil que puede ser utilizado por la institución policial para dar seguimiento a estos casos y a los reportes que la comunidad pueda realizar al respecto.
+Belen Star es una plataforma que te ayudará a registrar casos de desaparición de personas, enviar avisos sobre personas desaparecidas a través de Facebook y Whatsapp, además de recibir reportes sobre posibles avistamientos que incluirán un análisis de reconocimiento facial para determinar una probabilidad de identificación positiva. También genera un mapa de seguimiento de estos avistamientos con un orden cronológico que ayuda a mejorar la trazabilidad sobre la ubicación de la persona que se ha extraviado. Incluye además un perfil que puede ser utilizado por la institución policial para dar seguimiento a estos casos y a los reportes que la comunidad pueda realizar al respecto.
 
 ### Perfiles de usuario
 
 | Grupo | Qué hace |
 |---|---|
-| Denunciante | Crea y edita casos (con verificación por código de WhatsApp), genera cartel y PDF, publica y reintenta publicaciones. |
+| Denunciante | Crea y edita casos (con verificación por código de Whatsapp), genera cartel y PDF, publica y reintenta publicaciones. |
 | Reportador | Consulta casos y reporta avistamientos con foto o video como evidencia. |
 | Policía | Consulta casos y cambia su estado. |
 | Administrador | Gestiona usuarios, estadísticas, contenido del sitio y el monitor de sincronización. |
@@ -25,11 +25,11 @@ Además existe un portal público (sin inicio de sesión) con los casos activos 
 ### Funciones principales
 
 - **Registro de casos** con fotos, historial de cambios y estados.
-- **Publicación** del cartel (PNG con código QR) en Facebook y WhatsApp, con resultado por canal (`success`, `failed`, `not_configured`) y reintento.
+- **Publicación** del cartel (PNG con código QR) en Facebook y Whatsapp, con resultado por canal (`success`, `failed`, `not_configured`) y reintento.
 - **Avistamientos con reconocimiento facial**: Amazon Rekognition compara la foto del avistamiento con la del caso y marca `likelyMatch` según un umbral.
 - **Mapa de seguimiento** cronológico, con detalle del avistamiento (reportante, contacto, fotos o videos).
 - **Documentos PDF** de la ficha del caso y de los avistamientos, en español o inglés (parámetro `lang`).
-- **Notificaciones** por correo (SES) y WhatsApp (Kapso) al denunciante.
+- **Notificaciones** por correo (SES) y Whatsapp (Kapso) al denunciante.
 - **Interfaz bilingüe** (es/en) y réplica opcional a Oracle para consulta y respaldo.
 
 ## Tecnologías utilizadas en Belen Star
@@ -43,8 +43,8 @@ Además existe un portal público (sin inicio de sesión) con los casos activos 
 | Datos | Amazon DynamoDB (8 tablas, con TTL en verificaciones) y Amazon S3 privado con URLs prefirmadas |
 | Hosting web | S3 privado + Amazon CloudFront con Origin Access Control |
 | IA | Amazon Rekognition (`IndexFaces`, `CompareFaces`) |
-| Mensajería | Amazon SES (correo) y Kapso (WhatsApp) |
-| Publicación | WhatsApp a través de Kapso, Facebook Graph API y carteles PNG con QR (`qrcode`) |
+| Mensajería | Amazon SES (correo) y Kapso (Whatsapp) |
+| Publicación | Whatsapp a través de Kapso, Facebook Graph API y carteles PNG con QR (`qrcode`) |
 | Documentos | JasperReports en una Lambda Java 17 con Maven |
 | Réplica | Oracle Autonomous Database 26ai (esquema `BELENSTAR`, mTLS), DynamoDB Streams, Secrets Manager, SQS (DLQ), CloudWatch, SNS y EventBridge Scheduler |
 | Mapas | Mosaicos de OpenStreetMap, CARTO o un proveedor configurable |
@@ -61,8 +61,8 @@ Plataforma serverless en AWS:
 ```
 Flutter Web --JWT--> API Gateway REST (authorizer Cognito) --> Lambdas Node.js --> DynamoDB / S3
                                                                   |-> Rekognition (IndexFaces / CompareFaces)
-                                                                  |-> notifier -> SES + Kapso (WhatsApp)
-                                                                  |-> publisher -> poster -> Facebook / WhatsApp (Kapso)
+                                                                  |-> notifier -> SES + Kapso (Whatsapp)
+                                                                  |-> publisher -> poster -> Facebook / Whatsapp (Kapso)
                                                                   |-> report -> jasper-renderer (Java) -> S3
 DynamoDB Streams (cases, sightings, history) -> replicator -> Oracle ADB
 ```
@@ -72,7 +72,7 @@ Puntos clave:
 - **Frontend:** bucket S3 privado detrás de CloudFront con OAC.
 - **API:** 36 rutas definidas en `api_gateway/routes.json`. Solo `GET /public/cases` y `GET /public/info-content` son públicas. El resto valida el JWT de Cognito.
 - **Orden de comprobación del backend:** 401, `USER_DISABLED`, `WHATSAPP_NOT_VERIFIED`, permiso de grupo y propiedad.
-- **Crear un caso:** el Denunciante confirma un código de WhatsApp nuevo y recibe un `caseToken` de un solo uso (10 minutos) que `POST /cases` consume en una transacción.
+- **Crear un caso:** el Denunciante confirma un código de Whatsapp nuevo y recibe un `caseToken` de un solo uso (10 minutos) que `POST /cases` consume en una transacción.
 - **Archivos:** se suben directo a S3 con URL prefirmada y luego se confirman por API.
 - **Llamadas entre Lambdas:** síncronas (`report` → `jasper-renderer`, `publisher` → `poster`) o asíncronas con `InvocationType: Event` (`notifier`, `publisher`). No hay colas en el flujo de negocio. La única cola es la DLQ de la réplica.
 - **Réplica a Oracle 26ai:** DynamoDB sigue siendo la fuente de verdad. `replicator` aplica `MERGE` condicional por `LAST_SEQ`, `backfiller` hace la carga inicial y `reconciler` compara y repara diferencias. Los datos sensibles (`caseToken`, `codeHash`, `tokenHash`) no se replican.
@@ -86,6 +86,11 @@ Puntos clave:
 - **Desarrollo guiado por specs (SDD):** cada funcionalidad o corrección tiene su carpeta en `.kiro/specs/<nombre>/` con requisitos (o `bugfix.md`), diseño y tareas. Se siguió ese orden y se mantuvo `tasks.md` actualizado.
 - **Reglas de proyecto (steering):** una regla de definiciones y arquitectura fijó la estructura del repositorio, las convenciones de backend, API, Flutter y Oracle, y las reglas de seguridad. Así cada sesión partió con el mismo contexto.
 - **Skills especializadas:** las skills de Flutter y Dart (`.agents/skills`, `.kiro/skills`) guiaron diseño, accesibilidad, pruebas y arquitectura del cliente.
+- **Hooks:** se implementó un Kiro Hook que actualiza automáticamente la documentación de las tecnologías utilizadas cada vez que se modifican los archivos de despliegue.
+- **Memories:** se crearon "memories" específicas para guardar las reglas de despliegue que, tras varias rondas de pruebas, funcionaron exactamente como se esperaba.
+- **MCP:** se usaron servidores MCP, en concreto el servidor MCP de SQLcl y `aws-mcp`, para conectarse a la base de datos Oracle y a los servicios de AWS.
+- **Reviewer:** se empleó Kiro Reviewer para detectar vulnerabilidades de seguridad en el código antes de subirlo al control de versiones. Fue un paso crítico, dado que algunos archivos de configuración podían contener información sensible o confidencial.
+- **Extensiones:** la extensión "SQL Developer" de Oracle se instaló mediante un archivo `.vsix`.
 - **Sesiones independientes por spec:** cada spec se trabajó en su propia sesión, lo que permitió avanzar en tecnologías distintas (Flutter, Node.js, Java, Oracle, scripts de AWS) sin mezclar contextos.
 - **Utilitarios de despliegue:** con Kiro se construyeron scripts de PowerShell que despliegan y actualizan el software por etapas, con validación (`validate.ps1`) y verificación de que no haya secretos en la configuración.
 - **Pruebas y documentación:** cada cambio de lógica llevó pruebas nuevas o actualizadas, y los diagramas Mermaid de `design/` se mantuvieron junto al código. Además, se utilizó un Kiro Hook para actualizar la documentación de Tecnologías utilizadas.
