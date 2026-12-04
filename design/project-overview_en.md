@@ -97,7 +97,10 @@ I also believe I have used Kiro and the tools it offers efficiently to build an 
 
 ## What Have I Learned?
 
-Thanks to Kiro, development felt like working with a full team of experts. Developing with SDD produces orderly, documented software that makes it easier to implement, fix and deploy applications. Building utilities into the application that handle tasks such as deploying and updating software, with validation stages, is an excellent practice.
+Thanks to Kiro, software development felt like working with a full team of experts. Developing with SDD produces orderly, documented software that makes it easier to implement, fix and deploy applications. 
+
+Creating additional tools or scripts, separate from the application, helps in managing tasks such as software deployment and updates; furthermore, these should include validation stages as part of their implementation—I believe this is an excellent practice.
+
 
 Using Skills to implement specialized tasks across multiple technologies seemed like it would be very complicated, but with Kiro and independent "Specs" sessions it was very easy to implement.
 
@@ -105,4 +108,4 @@ Using Skills to implement specialized tasks across multiple technologies seemed 
 
 I hope to push Belen Star into production so it helps improve the chances of finding missing people.
 There are still challenges to get there, such as formalizing the project as an organization and spreading the word so the tool can be used, among other related matters. But everything starts with a first step, and this first step taken at Kiroween 2026 is really a leap that drives me to make Belen Star a reality.
-And because I enjoy the technical side, I also want to improve the user interface and add other notification channels that extend the reach of the publications.
+I also enjoy software development, so I want to improve the user interface and add other notification channels that expand the reach of the posts.
