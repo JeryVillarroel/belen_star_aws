@@ -83,6 +83,11 @@ Key points:
 - **Spec-driven development (SDD):** each feature or fix has its folder in `.kiro/specs/<name>/` with requirements (or `bugfix.md`), design and tasks. That order was followed and `tasks.md` was kept up to date.
 - **Project rules (steering):** a definitions and architecture rule set the repository structure, the backend, API, Flutter and Oracle conventions, and the security rules. Every session started with the same context.
 - **Specialized skills:** the Flutter and Dart skills (`.agents/skills`, `.kiro/skills`) guided design, accessibility, testing and client architecture.
+- **Hooks:** a Kiro Hook was implemented to automatically update the documentation regarding the technologies used whenever deployment files were modified.
+- **Memories:** specific "memories" were created to store deployment rules, which, following several rounds of testing, functioned exactly as intended.
+- **MCP:** MCP servers, specifically the SQLcl MCP server and `aws-mcp`, were used to connect to the Oracle database and AWS services.
+- **Reviewer:** Kiro Reviewer was employed to scan for security vulnerabilities in the code prior to version control. This was a critical step, given that some configuration files potentially contained sensitive or confidential information.
+- **Extensions:** the Oracle "SQL Developer" extension was installed using a `.vsix` file.
 - **Independent session per spec:** each spec was worked in its own session, which allowed progress across different technologies (Flutter, Node.js, Java, Oracle, AWS scripts) without mixing contexts.
 - **Deployment utilities:** with Kiro, PowerShell scripts were built that deploy and update the software in stages, with validation (`validate.ps1`) and a check that configuration holds no secrets.
 - **Tests and documentation:** every logic change came with new or updated tests, and the Mermaid diagrams in `design/` were kept next to the code. A Kiro Hook was also used to keep the Technologies Used documentation up to date.

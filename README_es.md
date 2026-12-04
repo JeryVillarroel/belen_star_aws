@@ -84,6 +84,11 @@ Puntos clave:
 - **Desarrollo guiado por specs (SDD):** cada funcionalidad o corrección tiene su carpeta en `.kiro/specs/<nombre>/` con requisitos (o `bugfix.md`), diseño y tareas. Se siguió ese orden y se mantuvo `tasks.md` actualizado.
 - **Reglas de proyecto (steering):** una regla de definiciones y arquitectura fijó la estructura del repositorio, las convenciones de backend, API, Flutter y Oracle, y las reglas de seguridad. Así cada sesión partió con el mismo contexto.
 - **Skills especializadas:** las skills de Flutter y Dart (`.agents/skills`, `.kiro/skills`) guiaron diseño, accesibilidad, pruebas y arquitectura del cliente.
+- **Hooks:** se implementó un Kiro Hook que actualiza automáticamente la documentación de las tecnologías utilizadas cada vez que se modifican los archivos de despliegue.
+- **Memories:** se crearon "memories" específicas para guardar las reglas de despliegue que, tras varias rondas de pruebas, funcionaron exactamente como se esperaba.
+- **MCP:** se usaron servidores MCP, en concreto el servidor MCP de SQLcl y `aws-mcp`, para conectarse a la base de datos Oracle y a los servicios de AWS.
+- **Reviewer:** se empleó Kiro Reviewer para detectar vulnerabilidades de seguridad en el código antes de subirlo al control de versiones. Fue un paso crítico, dado que algunos archivos de configuración podían contener información sensible o confidencial.
+- **Extensiones:** la extensión "SQL Developer" de Oracle se instaló mediante un archivo `.vsix`.
 - **Sesiones independientes por spec:** cada spec se trabajó en su propia sesión, lo que permitió avanzar en tecnologías distintas (Flutter, Node.js, Java, Oracle, scripts de AWS) sin mezclar contextos.
 - **Utilitarios de despliegue:** con Kiro se construyeron scripts de PowerShell que despliegan y actualizan el software por etapas, con validación (`validate.ps1`) y verificación de que no haya secretos en la configuración.
 - **Pruebas y documentación:** cada cambio de lógica llevó pruebas nuevas o actualizadas, y los diagramas Mermaid de `design/` se mantuvieron junto al código. Además, se utilizó un Kiro Hook para actualizar la documentación de Tecnologías utilizadas.
